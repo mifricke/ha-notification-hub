@@ -23,13 +23,13 @@ from .const import (
     CONF_DELETE_ADMIN_ONLY,
     CONF_EXTERNAL_URL,
     CONF_MAX_ENTRIES,
-    CONF_MEDIA_DAYS,
+    CONF_RETENTION_DAYS,
     CONF_SYSTEM_RECIPIENTS,
     CONF_TAP_URL,
     DEFAULT_CLIP_DURATION,
     DEFAULT_CLIP_LOOKBACK,
     DEFAULT_MAX_ENTRIES,
-    DEFAULT_MEDIA_DAYS,
+    DEFAULT_RETENTION_DAYS,
     DOMAIN,
 )
 
@@ -39,7 +39,7 @@ DEFAULT_OPTIONS: dict[str, Any] = {
     CONF_TAP_URL: "",
     CONF_EXTERNAL_URL: "",
     CONF_MAX_ENTRIES: DEFAULT_MAX_ENTRIES,
-    CONF_MEDIA_DAYS: DEFAULT_MEDIA_DAYS,
+    CONF_RETENTION_DAYS: DEFAULT_RETENTION_DAYS,
     CONF_CLIP_DURATION: DEFAULT_CLIP_DURATION,
     CONF_CLIP_LOOKBACK: DEFAULT_CLIP_LOOKBACK,
     CONF_DELETE_ADMIN_ONLY: True,
@@ -87,7 +87,7 @@ def _schema(values: dict[str, Any]) -> vol.Schema:
             vol.Required(CONF_MAX_ENTRIES, default=v[CONF_MAX_ENTRIES]): _number(
                 1, 500, ""
             ),
-            vol.Required(CONF_MEDIA_DAYS, default=v[CONF_MEDIA_DAYS]): _number(
+            vol.Required(CONF_RETENTION_DAYS, default=v[CONF_RETENTION_DAYS]): _number(
                 1, 365, "d"
             ),
             vol.Required(CONF_CLIP_DURATION, default=v[CONF_CLIP_DURATION]): _number(
@@ -108,7 +108,7 @@ def _clean(user_input: dict[str, Any]) -> dict[str, Any]:
     options = {**DEFAULT_OPTIONS, **user_input}
     for key in (
         CONF_MAX_ENTRIES,
-        CONF_MEDIA_DAYS,
+        CONF_RETENTION_DAYS,
         CONF_CLIP_DURATION,
         CONF_CLIP_LOOKBACK,
     ):
@@ -135,6 +135,7 @@ class NotificationHubConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up Notification Hub from the UI."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None

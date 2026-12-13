@@ -96,3 +96,20 @@ async def test_invalid_url_in_user_step(hass: HomeAssistant) -> None:
         result["flow_id"], {CONF_EXTERNAL_URL: "example.org"}
     )
     assert result["errors"] == {CONF_EXTERNAL_URL: "invalid_url"}
+
+
+async def test_migrate_media_days_to_retention(hass: HomeAssistant) -> None:
+    """Options of 1.0/1.1 are moved to the new names on update."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=1,
+        minor_version=1,
+        options={"media_days": 14, "legacy_card_name": False, CONF_MAX_ENTRIES: 50},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.minor_version == 2
+    assert entry.options == {"retention_days": 14, CONF_MAX_ENTRIES: 50}

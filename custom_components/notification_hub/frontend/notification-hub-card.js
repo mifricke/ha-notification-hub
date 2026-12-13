@@ -12,7 +12,7 @@ const NH_TEXTS = {
     confirm: 'Bestätigen', confirming: 'Wird bestätigt …',
     delete_title: 'Eintrag löschen', delete_question: 'Löschen?',
     empty: 'Noch keine Benachrichtigungen.', error: 'Die Benachrichtigungszentrale ist nicht eingerichtet.',
-    title: 'Titel', media_days: 'Bilder und Videos höchstens anzeigen für', days: 'Tage',
+    title: 'Titel', max_entries: 'Angezeigte Einträge (leer: alle)',
     admin_only: 'Löschen nur für Administratoren', stub_title: 'Benachrichtigungen',
   },
   en: {
@@ -21,7 +21,7 @@ const NH_TEXTS = {
     confirm: 'Confirm', confirming: 'Confirming …',
     delete_title: 'Delete entry', delete_question: 'Delete?',
     empty: 'No notifications yet.', error: 'Notification Hub is not set up.',
-    title: 'Title', media_days: 'Show images and videos for at most', days: 'days',
+    title: 'Title', max_entries: 'Entries shown (empty: all)',
     admin_only: 'Deleting only for administrators', stub_title: 'Notifications',
   },
 };
@@ -248,11 +248,12 @@ class NotificationHubCard extends HTMLElement {
   // List of the wanted elements (day headings and entries), each with key and HTML.
   _parts() {
     const tx = nhTexts(this._hass);
-    const list = Array.isArray(this._entries) ? this._entries : [];
+    // The integration decides how long entries are kept; the card can show fewer.
+    const all = Array.isArray(this._entries) ? this._entries : [];
+    const limit = Math.floor(Number(this._cfg.max_entries)) || 0;
+    const list = limit > 0 ? all.slice(0, limit) : all;
     const now = new Date();
     const today = nhDay(now);
-    // Optional limit of the card; the integration removes deleted files from the entries.
-    const mediaDays = Number(this._cfg.media_days) || 0;
     const parts = [];
     let lastDay = null;
     list.forEach((e) => {
@@ -282,11 +283,10 @@ class NotificationHubCard extends HTMLElement {
         else if (e.open_until && new Date(e.open_until) > now) button = `<br><button class="confirm" data-action="confirm" data-id="${nhEscape(e.id)}"><ha-icon icon="mdi:check"></ha-icon>${tx.confirm}</button>`;
         else if (e.open_until) badges += `<span class="badge b-unconfirmed">${tx.unconfirmed}</span>`;
       }
-      const showMedia = (e.image || e.video) && (!mediaDays || (now - t) < mediaDays * 86400000);
       let media = '';
-      if (showMedia && e.video) {
+      if (e.video) {
         media = `<div class="media video" data-action="video"><video src="${nhEscape(e.video)}"${e.image ? ` poster="${nhEscape(e.image)}"` : ''} playsinline webkit-playsinline muted preload="none" disablepictureinpicture disableremoteplayback></video>${e.image ? `<img class="preview" src="${nhEscape(e.image)}" loading="lazy" alt="">` : ''}<div class="play"><span><ha-icon icon="mdi:play"></ha-icon></span></div><div class="track"><div class="progress"></div></div></div>`;
-      } else if (showMedia) {
+      } else if (e.image) {
         media = `<a class="media" href="${nhEscape(e.image)}" target="_blank"><img src="${nhEscape(e.image)}" loading="lazy"></a>`;
       }
       parts.push({ key: 'e:' + e.time, time: e.time, html: `<div class="row">
@@ -373,10 +373,10 @@ class NotificationHubCard extends HTMLElement {
   }
 }
 
-function nhEditorSchema(tx) {
+function nhEditorSchema() {
   return [
     { name: 'title', selector: { text: {} } },
-    { name: 'media_days', selector: { number: { min: 1, max: 365, mode: 'box', unit_of_measurement: tx.days } } },
+    { name: 'max_entries', selector: { number: { min: 1, max: 500, mode: 'box' } } },
     { name: 'admin_only', selector: { boolean: {} } },
   ];
 }
@@ -392,14 +392,15 @@ class NotificationHubCardEditor extends HTMLElement {
       this._form.addEventListener('value-changed', (ev) => {
         const config = Object.assign({}, this._cfg, ev.detail.value);
         if (!config.title) delete config.title;
-        if (!config.media_days) delete config.media_days;
+        if (!config.max_entries) delete config.max_entries;
+        delete config.media_days; // option of 1.0, no longer used
         this._cfg = config;
         this.dispatchEvent(new CustomEvent('config-changed', { detail: { config }, bubbles: true, composed: true }));
       });
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.schema = nhEditorSchema(nhTexts(this._hass));
+    this._form.schema = nhEditorSchema();
     this._form.data = this._cfg;
   }
 }

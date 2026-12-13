@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 import secrets
 from typing import TYPE_CHECKING, Any
@@ -16,12 +16,12 @@ from .const import (
     CONF_CLIP_LOOKBACK,
     CONF_DEFAULT_RECIPIENTS,
     CONF_EXTERNAL_URL,
-    CONF_MEDIA_DAYS,
+    CONF_RETENTION_DAYS,
     CONF_SYSTEM_RECIPIENTS,
     CONF_TAP_URL,
     DEFAULT_CLIP_DURATION,
     DEFAULT_CLIP_LOOKBACK,
-    DEFAULT_MEDIA_DAYS,
+    DEFAULT_RETENTION_DAYS,
     E_IMAGE,
     E_TIME,
     E_VIDEO,
@@ -265,16 +265,16 @@ class NotificationHub:
                 "notification_hub delete media",
             )
 
-    async def async_cleanup_media(self) -> None:
-        """Delete old media files and drop them from the history entries.
+    async def async_cleanup(self) -> None:
+        """Remove entries and files older than the retention time.
 
-        Entries keep their text; the card then simply shows no image.
+        Entries leave the history together with their files. Files without an
+        entry (e.g. of notifications not kept in the history) are deleted by
+        age; should an entry still point to one, its image or video is cleared.
         """
-        removed = set(
-            await async_cleanup_media(
-                self.hass, int(self.options.get(CONF_MEDIA_DAYS, DEFAULT_MEDIA_DAYS))
-            )
-        )
+        days = int(self.options.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS))
+        self.history.async_remove_older(dt_util.now() - timedelta(days=days))
+        removed = set(await async_cleanup_media(self.hass, days))
         if not removed:
             return
         for key in (E_IMAGE, E_VIDEO):

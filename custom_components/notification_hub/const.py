@@ -17,13 +17,15 @@ CONF_SYSTEM_RECIPIENTS: Final = "system_recipients"
 CONF_TAP_URL: Final = "tap_url"
 CONF_EXTERNAL_URL: Final = "external_url"
 CONF_MAX_ENTRIES: Final = "max_entries"
-CONF_MEDIA_DAYS: Final = "media_days"
+CONF_RETENTION_DAYS: Final = "retention_days"
+# Option name up to 1.0.x, migrated to CONF_RETENTION_DAYS
+CONF_MEDIA_DAYS_OLD: Final = "media_days"
 CONF_CLIP_DURATION: Final = "clip_duration"
 CONF_CLIP_LOOKBACK: Final = "clip_lookback"
 CONF_DELETE_ADMIN_ONLY: Final = "delete_admin_only"
 
 DEFAULT_MAX_ENTRIES: Final = 50
-DEFAULT_MEDIA_DAYS: Final = 30
+DEFAULT_RETENTION_DAYS: Final = 30
 DEFAULT_CLIP_DURATION: Final = 10
 DEFAULT_CLIP_LOOKBACK: Final = 5
 

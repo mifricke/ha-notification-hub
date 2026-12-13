@@ -163,6 +163,26 @@ class NotificationHistory:
         return True
 
     @callback
+    def async_remove_older(self, cutoff: datetime) -> int:
+        """Remove entries older than the cutoff, except open critical ones."""
+        now = dt_util.now()
+
+        def _expired(entry: dict[str, Any]) -> bool:
+            time = dt_util.parse_datetime(entry[E_TIME])
+            if time is None or time >= cutoff:
+                return False
+            until = dt_util.parse_datetime(entry.get(E_OPEN_UNTIL) or "")
+            return not (until and until > now and not entry.get(E_STATUS))
+
+        removed = [e for e in self._entries if _expired(e)]
+        if not removed:
+            return 0
+        self._entries = [e for e in self._entries if not _expired(e)]
+        self._removed(removed)
+        self._changed()
+        return len(removed)
+
+    @callback
     def async_clear(self) -> None:
         """Remove all entries."""
         removed, self._entries = self._entries, []

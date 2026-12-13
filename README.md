@@ -33,8 +33,8 @@ notification history and a dashboard card – set up entirely from the UI.
   restart of Home Assistant and continue on their original schedule.
 - **Default and system recipients** configured in the integration options.
 - **History** stored in Home Assistant's storage (no template sensor, no
-  recorder exclusion, no 16 KB attribute limit), newest first, limited to a
-  configurable number of entries.
+  recorder exclusion, no 16 KB attribute limit), newest first, limited by a
+  retention time and a maximum number of entries.
 - **Sensors:** number of history entries, time of the last notification, number
   of open critical notifications.
 - **Dashboard card** `custom:notification-hub-card`, loaded automatically by the
@@ -54,8 +54,8 @@ notification history and a dashboard card – set up entirely from the UI.
   external base URL is configured, pushes get an absolute signed link instead
   (valid for 24 hours, or for the whole repeat window of a critical
   notification).
-  Old files are deleted every night at 03:17 and once after Home Assistant
-  starts; their entries stay in the history, without image.
+  Entries older than the retention time are deleted together with their
+  files every night at 03:17 and once after Home Assistant starts.
 - **Server-side admin check** for deleting history entries (can be turned off).
 - **Diagnostics** for bug reports: settings and counts, without texts,
   addresses or device names.
@@ -92,7 +92,7 @@ All settings are changed later via *Settings → Devices & services → Notifica
 | Tap target | – | View opened when tapping the push, e.g. `/dashboard-home/messages` |
 | External base URL | empty | Only needed if images in pushes stay empty: pushes then carry an absolute signed URL with this address (`http://` or `https://`) instead of a relative path |
 | Maximum history entries | 50 | Older entries are removed |
-| Keep images and videos | 30 days | Older snapshots and clips are deleted nightly; history entries stay, without image |
+| Keep entries, images and videos | 30 days | Older entries are deleted nightly together with their snapshots and clips; open critical notifications stay until their confirmation window has passed |
 | Recording time after trigger | 10 s | Seconds recorded after the trigger |
 | Lookback before trigger | 5 s | Seconds before the trigger, placed in front of the clip automatically (needs *Preload stream*); the clip is about 10 s + 5 s = 15 s long |
 | Deleting only for administrators | on | Checked on the server for the delete action |
@@ -193,13 +193,13 @@ actions:
 ```yaml
 type: custom:notification-hub-card
 title: Notifications      # optional
-media_days: 7             # optional: show images/videos only for entries younger than this
+max_entries: 10           # optional: show only the newest entries (default: all)
 admin_only: true          # show the delete button to administrators only
 ```
 
-The card can also be added and configured from the card picker. Without
-`media_days` it shows images and videos as long as the integration keeps them
-(setting *Keep images and videos*). Texts are German or English; dates and
+The card can also be added and configured from the card picker. How long
+entries, images and videos are kept is set in the integration; the card only
+decides how many of them it shows. Texts are German or English; dates and
 times follow the user's language and 12/24 hour setting.
 
 ### Websocket API

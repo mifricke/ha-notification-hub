@@ -13,7 +13,7 @@
           "tap_url": "Tap target",
           "external_url": "External base URL",
           "max_entries": "Maximum history entries",
-          "media_days": "Keep images and videos",
+          "retention_days": "Keep entries, images and videos",
           "clip_duration": "Recording time after trigger",
           "clip_lookback": "Lookback before trigger",
           "delete_admin_only": "Deleting only for administrators"
@@ -24,7 +24,7 @@
           "tap_url": "View that opens when tapping the push, e.g. /dashboard-home/messages. Empty: no link.",
           "external_url": "Leave empty: pushes carry a relative image path that the companion app loads over its current connection. Only set it if images in pushes stay empty; then an absolute, signed URL with this address is sent.",
           "max_entries": "Older entries are removed.",
-          "media_days": "Snapshots and clips older than this are deleted daily; the history entries stay, without image.",
+          "retention_days": "Entries and their snapshots and clips older than this are deleted daily. Open critical notifications are kept until their confirmation window has passed.",
           "clip_duration": "Seconds recorded after the trigger. The lookback is added automatically in front, so the clip is about this time plus the lookback long (default 10 s + 5 s = 15 s).",
           "clip_lookback": "Seconds before the trigger that are placed in front of the clip automatically. Requires “Preload stream” on the camera; without it the clip starts at the trigger.",
           "delete_admin_only": "Only administrators may delete history entries (checked on the server)."
@@ -45,7 +45,7 @@
           "tap_url": "Tap target",
           "external_url": "External base URL",
           "max_entries": "Maximum history entries",
-          "media_days": "Keep images and videos",
+          "retention_days": "Keep entries, images and videos",
           "clip_duration": "Recording time after trigger",
           "clip_lookback": "Lookback before trigger",
           "delete_admin_only": "Deleting only for administrators"
@@ -56,7 +56,7 @@
           "tap_url": "View that opens when tapping the push, e.g. /dashboard-home/messages. Empty: no link.",
           "external_url": "Leave empty: pushes carry a relative image path that the companion app loads over its current connection. Only set it if images in pushes stay empty; then an absolute, signed URL with this address is sent.",
           "max_entries": "Older entries are removed.",
-          "media_days": "Snapshots and clips older than this are deleted daily; the history entries stay, without image.",
+          "retention_days": "Entries and their snapshots and clips older than this are deleted daily. Open critical notifications are kept until their confirmation window has passed.",
           "clip_duration": "Seconds recorded after the trigger. The lookback is added automatically in front, so the clip is about this time plus the lookback long (default 10 s + 5 s = 15 s).",
           "clip_lookback": "Seconds before the trigger that are placed in front of the clip automatically. Requires “Preload stream” on the camera; without it the clip starts at the trigger.",
           "delete_admin_only": "Only administrators may delete history entries (checked on the server)."

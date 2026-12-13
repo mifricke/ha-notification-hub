@@ -338,16 +338,23 @@ test('dates follow the user language and clock format', async () => {
   assert.equal(res.today[1], '07/03/2025');
 });
 
-test('media is shown as long as the integration keeps it, optional card limit', async () => {
+test('shows all entries or the configured number, media always when present', async () => {
   await openPage();
-  const old = entry({ time: iso(new Date(Date.now() - 90 * 86400000)), image: '/old.jpg' });
+  const now = Date.now();
+  const list = [0, 1, 2].map((i) => entry({ time: iso(new Date(now - i * 1000)), title: `n${i}`, image: i === 2 ? '/old.jpg' : '' }));
+  list.push(entry({ time: iso(new Date(now - 90 * 86400000)), title: 'old', image: '/old.jpg' }));
   const res = await shadow((l) => {
-    const all = window.mount({});
+    const titles = (c) => [...c.shadowRoot.querySelectorAll('.title')].map((t) => t.textContent);
+    const all = window.mount({ media_days: 1 });
     window.push(l);
-    const shownWithoutLimit = !!all.shadowRoot.querySelector('.media img');
-    const limited = window.mount({ media_days: 30 });
+    const allTitles = titles(all);
+    const oldImage = !!all.shadowRoot.querySelectorAll('.entry')[3].querySelector('.media img');
+    const two = window.mount({ max_entries: 2 });
     window.push(l);
-    return { shownWithoutLimit, shownWithLimit: !!limited.shadowRoot.querySelector('.media img') };
-  }, [old]);
-  assert.deepEqual(res, { shownWithoutLimit: true, shownWithLimit: false });
+    return { allTitles, oldImage, twoTitles: titles(two), days: [...two.shadowRoot.querySelectorAll('h3')].length };
+  }, list);
+  assert.deepEqual(res.allTitles, ['n0', 'n1', 'n2', 'old']);
+  assert.ok(res.oldImage);
+  assert.deepEqual(res.twoTitles, ['n0', 'n1']);
+  assert.equal(res.days, 1);
 });

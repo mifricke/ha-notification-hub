@@ -20,6 +20,8 @@ from homeassistant.loader import async_get_integration
 from .const import (
     CARD_FILENAME,
     CONF_MAX_ENTRIES,
+    CONF_MEDIA_DAYS_OLD,
+    CONF_RETENTION_DAYS,
     DEFAULT_MAX_ENTRIES,
     DOMAIN,
     FRONTEND_URL_BASE,
@@ -77,7 +79,7 @@ async def async_setup_entry(
     async_remove_stale_issues(hass)
 
     async def _async_cleanup(_now: datetime | None = None) -> None:
-        await hub.async_cleanup_media()
+        await hub.async_cleanup()
 
     entry.async_on_unload(
         async_track_time_change(
@@ -93,6 +95,22 @@ async def async_setup_entry(
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # Open dashboard cards show the (reloaded) history again
     async_dispatcher_send(hass, SIGNAL_HISTORY_CHANGED)
+    return True
+
+
+async def async_migrate_entry(
+    hass: HomeAssistant, entry: NotificationHubConfigEntry
+) -> bool:
+    """Migrate options of older versions."""
+    if entry.version > 1:
+        return False
+    if entry.minor_version < 2:
+        # 1.2: "keep images and videos" became the retention of entries and files
+        options = dict(entry.options)
+        if CONF_MEDIA_DAYS_OLD in options:
+            options[CONF_RETENTION_DAYS] = options.pop(CONF_MEDIA_DAYS_OLD)
+        options.pop("legacy_card_name", None)
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
     return True
 
 

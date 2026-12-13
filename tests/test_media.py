@@ -27,6 +27,7 @@ from custom_components.notification_hub.media import (
     async_preload_stream_enabled,
     media_dir,
 )
+from custom_components.notification_hub.store import new_entry
 
 CAMERA = "camera.front_door"
 JPEG = b"\xff\xd8fake-jpeg\xff\xd9"
@@ -380,23 +381,68 @@ async def test_cleanup_also_runs_after_start(
     cleanup.assert_called_once_with(hass, 30)
 
 
-async def test_cleanup_drops_deleted_media_from_history(
+async def test_cleanup_drops_orphaned_media_from_history(
     hass: HomeAssistant, phones, setup_entry, snapshot, recorder
 ) -> None:
-    """Entries keep their text but no longer point to deleted files."""
+    """A file deleted by age is cleared in an entry that still points to it."""
     recorder.done.set()
     await _send(hass, video=True)
     hub = setup_entry.runtime_data
-    entry = hub.history.entries[0]
-    assert entry["image"] and entry["video"]
     past = time.time() - 31 * 86400
     for path in media_dir(hass).iterdir():
         os.utime(path, (past, past))
 
-    await hub.async_cleanup_media()
+    await hub.async_cleanup()
     entry = hub.history.entries[0]
     assert entry["image"] == "" and entry["video"] == ""
     assert entry["title"] == "Front door"
+
+
+async def test_retention_removes_old_entries_with_files(
+    hass: HomeAssistant, setup_entry
+) -> None:
+    """Entries older than the retention leave together with their files."""
+    hub = setup_entry.runtime_data
+    history = hub.history
+    now = dt_util.now()
+    files = {}
+    for title, age in (("old", 40), ("new", 1)):
+        name = f"2026{age:04d}_000000_{age:010d}.jpg"
+        (media_dir(hass) / name).write_bytes(JPEG)
+        files[title] = name
+        history.async_add(
+            new_entry(
+                time=history.unique_time(now - timedelta(days=age)),
+                title=title,
+                message="m",
+                image=f"/api/notification_hub/media/{name}",
+            )
+        )
+
+    await hub.async_cleanup()
+    await hass.async_block_till_done()
+    assert [e["title"] for e in history.entries] == ["new"]
+    assert [p.name for p in media_dir(hass).iterdir()] == [files["new"]]
+
+
+async def test_retention_keeps_open_critical(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, phones, setup_entry
+) -> None:
+    """An entry is not removed while it can still be confirmed."""
+    history = setup_entry.runtime_data.history
+    now = dt_util.now()
+    history.async_add(
+        new_entry(
+            time=history.unique_time(now - timedelta(days=40)),
+            title="open",
+            message="m",
+            priority="critical",
+            notification_id="notification_x",
+            open_until=(now + timedelta(minutes=10)).isoformat(),
+        )
+    )
+    assert history.async_remove_older(now - timedelta(days=30)) == 0
+    assert [e["title"] for e in history.entries] == ["open"]
 
 
 async def test_deleting_entries_deletes_their_media(

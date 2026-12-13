@@ -19,10 +19,13 @@ All notable changes to this project are listed here. The format follows
 
 - Deleting a history entry, deleting all entries or entries dropping out
   because of the history limit delete their snapshots and clips right away.
-- The nightly cleanup removes deleted files from the history entries (the
-  entries stay, without image) and also runs once after Home Assistant starts.
-- The card shows images and videos as long as the integration keeps them;
-  the card option `media_days` is now an optional extra limit.
+- *Keep images and videos* became *Keep entries, images and videos*: the
+  nightly cleanup deletes entries older than this together with their files
+  (open critical notifications stay until their window has passed) and also
+  runs once after Home Assistant starts. The setting is taken over on update.
+- Card: the option `media_days` was replaced by `max_entries`, the number of
+  entries shown (default: all). Images and videos are shown as long as the
+  integration keeps them.
 - Critical notifications wait at most 4 seconds for a camera snapshot.
 - Clips are only recorded for notifications that are kept in the history.
 - The sensor *Open critical notifications* counts the running repeats, also
