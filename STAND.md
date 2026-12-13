@@ -189,8 +189,9 @@ paths, cleanup, repair hint "preload stream".
   `script.benachrichtigung` (15) now call `notification_hub.send` directly
   (fields renamed, priority values translated; triggers, conditions and
   texts unchanged). Live test of a critical notification on iOS passed
-  (loud alert, repeat, confirm from the push). Open: remove the old scripts, template sensor, recorder exclusion,
-  `shell_command`, cleanup automation and inline card resource; replace the
-  card type on the dashboard. Only with the user's go-ahead.
+  (loud alert, repeat, confirm from the push). Dashboard card replaced by the
+  user. Removed with the user's go-ahead: the four old scripts, the nightly
+  cleanup automation and the inline card resource. The YAML parts (template
+  sensor, recorder exclusion, `shell_command`) are removed by the user.
 - Done: README screenshots. Open: HACS validation (repository topics),
   release `v1.0.0`.
