@@ -386,9 +386,26 @@ class NotificationHubCardEditor extends HTMLElement {
     this._form.data = Object.assign({ media_days: 30, admin_only: true }, this._cfg);
   }
 }
-function nhDefine(name, cls) {
-  if (!customElements.get(name)) customElements.define(name, cls);
+// The card is loaded as an extra frontend module, which can run before the frontend has
+// installed its scoped custom element registry polyfill. That polyfill replaces
+// window.customElements with a fresh registry that does not know elements defined earlier,
+// so Lovelace would report "Custom element not found". Every definition is therefore
+// repeated against the current registry for a while after loading.
+const nhDefinitions = [];
+function nhEnsure(name, cls) {
+  try {
+    if (!customElements.get(name)) customElements.define(name, cls);
+  } catch (e) { /* already defined under another constructor */ }
 }
+function nhDefine(name, cls) {
+  nhDefinitions.push([name, cls]);
+  nhEnsure(name, cls);
+}
+let nhChecks = 0;
+const nhTimer = setInterval(() => {
+  nhDefinitions.forEach(([name, cls]) => nhEnsure(name, cls));
+  if (++nhChecks >= 120) clearInterval(nhTimer);
+}, 250);
 nhDefine('notification-hub-card-editor', NotificationHubCardEditor);
 nhDefine('notification-hub-card', NotificationHubCard);
 window.customCards = window.customCards || [];
