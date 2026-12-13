@@ -135,6 +135,20 @@ test('subscribes and renders headings, time, icons, badges and escaping', async 
   assert.deepEqual(result.grid, { columns: 'full', rows: 'auto' });
 });
 
+test('line breaks in the message are shown', async () => {
+  await openPage();
+  const res = await shadow((l) => {
+    window.mount({});
+    window.push(l);
+    const m = window.card.shadowRoot.querySelector('.message');
+    const tops = new Set([...m.getClientRects()].map((r) => Math.round(r.top)));
+    return { text: m.textContent, lines: tops.size, space: getComputedStyle(m).whiteSpace };
+  }, [entry({ message: '\nZeile 1\nZeile 2\n\nZeile 4  mit   Leerzeichen\n' })]);
+  assert.equal(res.text, 'Zeile 1\nZeile 2\n\nZeile 4  mit   Leerzeichen');
+  assert.equal(res.space, 'pre-line');
+  assert.equal(res.lines, 4);
+});
+
 test('empty list and subscription error', async () => {
   await openPage();
   const empty = await shadow(() => {

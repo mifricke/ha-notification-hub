@@ -19,6 +19,11 @@ All notable changes to this project are listed here. The format follows
   values. Unset fields still use the defaults, which the field descriptions
   now name.
 
+### Fixed
+
+- Card: line breaks in the message are shown instead of being joined into one
+  line.
+
 ## [1.2.2] - 2026-12-13
 
 ### Changed

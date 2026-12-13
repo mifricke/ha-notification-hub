@@ -62,6 +62,8 @@ h3:first-child { margin-top: 0; }
 .i-system { background: rgba(120, 120, 120, 0.15); color: var(--secondary-text-color); }
 .i-quiet { background: rgba(120, 120, 120, 0.12); color: var(--secondary-text-color); }
 .content { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+/* Line breaks of the message are kept, runs of spaces still collapse. */
+.message { white-space: pre-line; }
 .title { font-size: 15px; font-weight: 700; }
 .badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; margin-left: 6px; vertical-align: 2px; }
 .b-critical { background: rgba(219, 68, 55, 0.15); color: #c62828; }
@@ -301,7 +303,7 @@ class NotificationHubCard extends HTMLElement {
       }
       parts.push({ key: 'e:' + e.time, time: e.time, html: `<div class="row">
           <div class="icon ${iconClass}"><ha-icon icon="${nhEscape(icon)}"></ha-icon></div>
-          <div class="content"><span class="title">${nhEscape(e.title)}</span>${badges}<br>${nhEscape(e.message)}${button}</div>
+          <div class="content"><span class="title">${nhEscape(e.title)}</span>${badges}<br><span class="message">${nhEscape(String(e.message == null ? '' : e.message).trim())}</span>${button}</div>
           <div class="side">
             <div class="time">${nhEscape(this._timeLabel(t))}</div>
             ${this._mayDelete ? `<button class="delete" data-action="delete" title="${tx.delete_title}"><span>${tx.delete_question}</span><ha-icon icon="mdi:delete-outline"></ha-icon></button>` : ''}
