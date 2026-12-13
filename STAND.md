@@ -185,10 +185,12 @@ paths, cleanup, repair hint "preload stream".
   `bestaetigt`→`confirmed`, `status_zeit`→`status_time`). Keep
   `/local/snapshots/…` and `/local/clips/…` paths working, or move the files
   into the media folder.
-- Switch the reference installation's automations from
-  `script.benachrichtigung` directly to `notification_hub.send` (no wrapper
-  script), then remove the old scripts, template sensor, recorder exclusion,
+- Done 2026-12-13: all automations of the reference installation that called
+  `script.benachrichtigung` (15) now call `notification_hub.send` directly
+  (fields renamed, priority values translated; triggers, conditions and
+  texts unchanged). Open: a live test of a critical notification, then
+  remove the old scripts, template sensor, recorder exclusion,
   `shell_command`, cleanup automation and inline card resource; replace the
   card type on the dashboard. Only with the user's go-ahead.
-- README screenshots, HACS validation (needs a public repository), release
-  `v1.0.0`.
+- Done: README screenshots. Open: HACS validation (repository topics),
+  release `v1.0.0`.
