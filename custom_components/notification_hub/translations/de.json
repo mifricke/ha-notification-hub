@@ -177,5 +177,11 @@
         }
       }
     }
+  },
+  "issues": {
+    "preload_stream": {
+      "title": "Kamera {camera}: „Stream vorladen“ ist aus",
+      "description": "Für den Vorlauf bei Videos von {camera} ({entity_id}) muss bei dieser Kamera „Stream vorladen“ eingeschaltet sein. Ohne diese Einstellung beginnt das Video erst beim Auslösen.\n\nEinschalten: Kamera-Entität öffnen → Einstellungen (Zahnrad) → „Stream vorladen“. Danach erscheint dieser Hinweis nach der nächsten Video-Benachrichtigung nicht mehr."
+    }
   }
 }

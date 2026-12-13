@@ -1,4 +1,5 @@
 pytest-homeassistant-custom-component
-# Needed to set up the frontend dependency in tests; keep in step with the
-# version required by homeassistant/components/frontend/manifest.json
+# Requirements of the frontend and camera integrations, needed to set them up
+# or import them in tests; keep in step with their manifest.json
 home-assistant-frontend
+PyTurboJPEG

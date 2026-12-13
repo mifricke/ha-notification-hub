@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 import logging
 import secrets
 from typing import TYPE_CHECKING, Any
@@ -11,6 +12,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_CLIP_DURATION,
+    CONF_CLIP_LOOKBACK,
+    CONF_EXTERNAL_URL,
+    DEFAULT_CLIP_DURATION,
+    DEFAULT_CLIP_LOOKBACK,
+    E_TIME,
+    E_VIDEO,
     CONF_DEFAULT_RECIPIENTS,
     CONF_SYSTEM_RECIPIENTS,
     CONF_TAP_URL,
@@ -18,6 +26,16 @@ from .const import (
     PRIORITY_CRITICAL,
 )
 from .critical import CriticalManager, open_until
+from .media import (
+    PUSH_SIGNATURE_LIFETIME,
+    async_check_preload_stream,
+    async_record_clip,
+    async_save_snapshot,
+    external_base_url,
+    file_stamp,
+    media_path,
+    sign_for_push,
+)
 from .sender import (
     async_send_all,
     build_push_data,
@@ -48,10 +66,12 @@ class SendRequest:
     max_repeats: int = 10
 
 
-def new_notification_id() -> str:
-    """Return an id like ``notification_20261213_081400_0123456789``."""
-    stamp = dt_util.now().strftime("%Y%m%d_%H%M%S")
-    return f"{ID_PREFIX}{stamp}_{secrets.randbelow(10**10):010d}"
+def new_file_base(moment: datetime) -> str:
+    """Return ``YYYYMMDD_HHMMSS_<10 random digits>``.
+
+    It names the snapshot and clip files and is part of the notification id.
+    """
+    return f"{file_stamp(moment)}_{secrets.randbelow(10**10):010d}"
 
 
 class NotificationHub:
@@ -91,12 +111,6 @@ class NotificationHub:
 
     async def async_send(self, request: SendRequest) -> dict[str, Any]:
         """Send a notification and record it in the history."""
-        if request.camera:
-            _LOGGER.warning(
-                "Camera attachments are not supported yet; sending %s without image",
-                request.camera,
-            )
-
         services = self.resolve_services(request.recipients, request.system)
         if not services:
             _LOGGER.warning(
@@ -106,14 +120,21 @@ class NotificationHub:
             )
 
         critical = request.priority == PRIORITY_CRITICAL
-        notification_id = new_notification_id() if critical else ""
         started = dt_util.now()
+        base = new_file_base(started)
+        notification_id = f"{ID_PREFIX}{base}" if critical else ""
         time = self.history.unique_time(started)
         until = (
             open_until(started, request.interval_minutes, request.max_repeats)
             if critical
             else None
         )
+
+        image_path = ""
+        if request.camera and await async_save_snapshot(
+            self.hass, request.camera, f"{base}.jpg"
+        ):
+            image_path = media_path(f"{base}.jpg")
 
         if request.store:
             self.history.async_add(
@@ -123,9 +144,20 @@ class NotificationHub:
                     message=request.message,
                     priority=request.priority,
                     system=request.system,
+                    image=image_path,
+                    camera=request.camera or "",
                     notification_id=notification_id,
                     open_until=until.isoformat(timespec="seconds") if until else "",
                 )
+            )
+
+        if request.camera and request.video:
+            # camera.record blocks for the whole recording, so it runs in
+            # parallel; the push goes out right away with the snapshot.
+            self.entry.async_create_task(
+                self.hass,
+                self._async_record(request.camera, f"{base}.mp4", time, request.store),
+                f"notification_hub record {time}",
             )
 
         payload: dict[str, Any] = {
@@ -135,6 +167,7 @@ class NotificationHub:
         if data := build_push_data(
             request.priority,
             tap_url=self.options.get(CONF_TAP_URL) or None,
+            image_url=self._push_image_url(image_path, until),
             notification_id=notification_id or None,
             confirm_label=confirm_title(self.hass.config.language),
         ):
@@ -153,8 +186,7 @@ class NotificationHub:
                 started=started,
             )
         elif services:
-            # Deliver in the background so the action returns immediately,
-            # like the original script started via script.turn_on.
+            # Deliver in the background so the action returns immediately.
             self.entry.async_create_task(
                 self.hass,
                 async_send_all(self.hass, services, payload),
@@ -162,3 +194,37 @@ class NotificationHub:
             )
 
         return {"id": notification_id, "time": time}
+
+    def _push_image_url(self, image_path: str, until: datetime | None) -> str | None:
+        """Return the absolute, signed snapshot URL for the push."""
+        if not image_path:
+            return None
+        base = external_base_url(self.hass, self.options.get(CONF_EXTERNAL_URL))
+        if base is None:
+            _LOGGER.warning(
+                "No external URL known; the push is sent without image. Set the "
+                "external base URL in the Notification Hub options"
+            )
+            return None
+        lifetime = PUSH_SIGNATURE_LIFETIME
+        if until is not None:
+            # Repeated critical pushes must still show the image at the end
+            lifetime += until - dt_util.now()
+        return f"{base}{sign_for_push(self.hass, image_path, lifetime)}"
+
+    async def _async_record(
+        self, camera: str, name: str, time: str, store: bool
+    ) -> None:
+        """Record the clip and add it to the history entry when complete."""
+        await async_check_preload_stream(self.hass, camera)
+        recorded = await async_record_clip(
+            self.hass,
+            camera,
+            name,
+            int(self.options.get(CONF_CLIP_DURATION, DEFAULT_CLIP_DURATION)),
+            int(self.options.get(CONF_CLIP_LOOKBACK, DEFAULT_CLIP_LOOKBACK)),
+        )
+        if recorded and store:
+            self.history.async_update(
+                lambda e: e[E_TIME] == time, {E_VIDEO: media_path(name)}
+            )

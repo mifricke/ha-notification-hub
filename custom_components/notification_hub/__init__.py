@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 import logging
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
@@ -18,11 +20,14 @@ from .const import (
     CARD_FILENAME,
     CONF_LEGACY_CARD_NAME,
     CONF_MAX_ENTRIES,
+    CONF_MEDIA_DAYS,
     DEFAULT_MAX_ENTRIES,
+    DEFAULT_MEDIA_DAYS,
     DOMAIN,
     FRONTEND_URL_BASE,
 )
 from .hub import NotificationHub
+from .media import MediaView, async_cleanup_media, async_prepare_media_dir
 from .services import async_setup_services
 from .store import NotificationHistory
 from .websocket import async_setup_websocket
@@ -35,6 +40,10 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 DATA_CARD_URL = f"{DOMAIN}_card_url"
 
+# Daily removal of old snapshots and clips
+CLEANUP_HOUR = 3
+CLEANUP_MINUTE = 17
+
 type NotificationHubConfigEntry = ConfigEntry[NotificationHub]
 
 
@@ -42,6 +51,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up the parts that live as long as Home Assistant runs."""
     async_setup_services(hass)
     async_setup_websocket(hass)
+    hass.http.register_view(MediaView(hass))
     await hass.http.async_register_static_paths(
         [
             StaticPathConfig(
@@ -63,6 +73,18 @@ async def async_setup_entry(
     hub = NotificationHub(hass, entry, history)
     entry.runtime_data = hub
     await hub.critical.async_setup()
+    await async_prepare_media_dir(hass)
+
+    async def _async_daily_cleanup(_now: datetime) -> None:
+        await async_cleanup_media(
+            hass, int(entry.options.get(CONF_MEDIA_DAYS, DEFAULT_MEDIA_DAYS))
+        )
+
+    entry.async_on_unload(
+        async_track_time_change(
+            hass, _async_daily_cleanup, hour=CLEANUP_HOUR, minute=CLEANUP_MINUTE, second=0
+        )
+    )
 
     await _async_register_card(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

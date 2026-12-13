@@ -177,5 +177,11 @@
         }
       }
     }
+  },
+  "issues": {
+    "preload_stream": {
+      "title": "Camera {camera}: “Preload stream” is off",
+      "description": "To record the seconds before the trigger in videos from {camera} ({entity_id}), “Preload stream” must be on for this camera. Without it, the video only starts at the trigger.\n\nTo turn it on: open the camera entity → settings (gear) → “Preload stream”. This hint disappears after the next video notification."
+    }
   }
 }

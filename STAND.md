@@ -125,29 +125,68 @@ uses them yet, so there is no migration):
   to the old field names for the reference card).
 - The phase 4 import must map the old sensor's German fields to these names.
 
-## Next: phase 3
+## Phase 3 – done
 
 Camera: snapshot, video with later fill-in, protected media with signed
-paths, cleanup, repair hint "preload stream":
+paths, cleanup, repair hint "preload stream".
 
-- Snapshot via `camera.snapshot` to `/config/notification_hub/media/`, file
-  name `YYYYMMDD_HHMMSS_<10 digits>.jpg`; push gets an absolute external URL
-  (`get_url(prefer_external=True, allow_cloud=True)` or option
-  `external_url`) with a signed path (`async_sign_path`, ~24 h).
-- Own `HomeAssistantView` for media (auth required); websocket/list sends
-  freshly signed URLs per connection for `bild`/`video`.
-- Video: `camera.record` (duration/lookback from options) in parallel with
-  sending; detect when the file is complete, then fill `video` into the entry
-  with the same image.
-- Repair issue when a camera with video has no `preload_stream`.
-- Daily cleanup of media older than `media_days` (`async_track_time_change`,
-  file ops in the executor).
-- Critical pushes with a camera: the stored payload contains the image URL;
-  check the signature lifetime covers the whole repeat window.
+- `media.py`
+  - Files in `/config/notification_hub/media/`, names
+    `YYYYMMDD_HHMMSS_<10 digits>.jpg|.mp4`; the id of a critical message is
+    `notification_<same base>`.
+  - Snapshot via `camera.async_get_image` (10 s timeout), written in the
+    executor. A failed snapshot only drops the image.
+  - Clip via the public action `camera.record` (`blocking=True`, duration and
+    lookback from the options). The call returns once the file is written,
+    which is the "recording complete" signal; then the file is checked
+    (exists, size > 0). `camera.record` only writes to
+    `allowlist_external_dirs`, so the media folder (only that) is added at
+    runtime in `async_setup_entry`.
+  - `MediaView` at `/api/notification_hub/media/{name}` (auth required, only
+    names matching the pattern, `FileResponse` for range requests).
+  - Push image: absolute URL from the option `external_url` or
+    `get_url(prefer_external=True, allow_cloud=True)` + path signed with the
+    content user, valid 24 h (critical: 24 h + rest of the repeat window).
+    No URL known → push without image, warning in the log.
+  - `CardSigner`: websocket `list`/`subscribe` sign own media paths per
+    connection (24 h) and reuse a signature until less than 12 h are left, so
+    the card does not rebuild entries (running videos keep playing). The
+    subscription re-sends the list every 6 h to hand out renewed signatures.
+    Other paths (e.g. imported `/local/...`) are passed through unchanged;
+    the store keeps unsigned paths.
+  - Repair issue `preload_stream_<entity_id>` when a video is requested and
+    the camera's "preload stream" is off (read from the camera preferences,
+    never changed); deleted when it is on at the next video.
+  - Daily cleanup at 03:17 (`async_track_time_change`), files older than
+    `media_days`, file operations in the executor; history entries stay.
+- `hub.py` – snapshot before the entry/push; the recording runs as a
+  separate task in parallel; the clip is filled into the entry with the same
+  `time` key when complete (`save_to_history: false` → nothing to fill in).
+- Tests: 59 pytest (14 new in `tests/test_media.py`), card tests unchanged.
+- Version 0.3.0; `requirements_test.txt` gained `PyTurboJPEG` (camera import).
 
-## Later
+### Notes / open points
 
-- Phase 4: import from `sensor.benachrichtigungsverlauf` (incl. old
-  `/local/snapshots/` and `/local/clips/` paths), switching the automations of
-  the reference installation directly to the new action (no wrapper script),
-  README screenshots, HACS validation, release `v1.0.0`.
+- Deleting a history entry does not delete its files; the nightly cleanup
+  does that after `media_days`.
+- Not tested against a real camera stream (only the public APIs are used,
+  with fakes in the tests). Worth a manual test with the reference
+  installation's doorbell camera before phase 4.
+
+## Next: phase 4
+
+- Import from `sensor.benachrichtigungsverlauf` (attribute `eintraege`):
+  map the German fields (`zeit`→`time`, `titel`→`title`, `text`→`message`,
+  `bild`→`image`, `video`, `kamera`→`camera`, `prioritaet`→`priority` with
+  values `leise/normal/dringend/kritisch`→`quiet/normal/urgent/critical`,
+  `system`, `kennung`→`id`, `offen_bis`→`open_until`, `status`
+  `bestaetigt`→`confirmed`, `status_zeit`→`status_time`). Keep
+  `/local/snapshots/…` and `/local/clips/…` paths working, or move the files
+  into the media folder.
+- Switch the reference installation's automations from
+  `script.benachrichtigung` directly to `notification_hub.send` (no wrapper
+  script), then remove the old scripts, template sensor, recorder exclusion,
+  `shell_command`, cleanup automation and inline card resource; replace the
+  card type on the dashboard. Only with the user's go-ahead.
+- README screenshots, HACS validation (needs a public repository), release
+  `v1.0.0`.

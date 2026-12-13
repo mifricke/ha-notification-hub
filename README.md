@@ -3,10 +3,10 @@
 Push notifications to the Home Assistant companion apps, with priorities, a
 notification history and a dashboard card – set up entirely from the UI.
 
-> **Status: work in progress (phase 2 of 4).** Sending, history, settings, the
-> dashboard card and critical notifications (repeat until confirmed) work.
-> Camera snapshots/videos and the import of an existing history follow in the
-> next phases. See [STAND.md](STAND.md) for the current state.
+> **Status: work in progress (phase 3 of 4).** Sending, history, settings, the
+> dashboard card, critical notifications (repeat until confirmed) and camera
+> snapshots/videos work. The import of an existing history and the first
+> release follow in the last phase. See [STAND.md](STAND.md) for the current state.
 
 German name in the UI: *Benachrichtigungszentrale*.
 
@@ -42,6 +42,16 @@ German name in the UI: *Benachrichtigungszentrale*.
   integration (no dashboard resource needed): day headings, icons and badges per
   priority, two-tap delete, video player, confirm button for critical
   notifications. German and English.
+- **Camera snapshots and clips:** attach a snapshot to the push and the
+  history; optionally record a short clip (by default 5 s before and 10 s
+  after the trigger). The push and the history entry appear right away with
+  the image; the clip replaces the image in the card as soon as the recording
+  is complete.
+- **Protected media:** snapshots and clips are stored in
+  `/config/notification_hub/media/` (not under `www`) and are only served to
+  logged-in users or via short-lived signed links (the push gets a link valid
+  for 24 hours, or for the whole repeat window of a critical notification).
+  Old files are deleted every night at 03:17.
 - **Server-side admin check** for deleting history entries (can be turned off).
 
 ## Installation
@@ -70,10 +80,10 @@ Only one instance can be set up.
 | Default recipients | – | Companion app devices that get a message when the action names no recipient |
 | System recipients | – | Devices for system messages and the last fallback if no other recipient is left |
 | Tap target | – | View opened when tapping the push, e.g. `/dashboard-home/messages` |
-| External base URL | automatic | Address under which images in pushes are reachable from outside *(phase 3)* |
+| External base URL | automatic | Address under which images in pushes are reachable from outside (default: the external or Nabu Casa URL of Home Assistant) |
 | Maximum history entries | 50 | Older entries are removed |
-| Keep images and videos | 30 days | *(phase 3)* |
-| Clip length / lookback | 10 s / 5 s | *(phase 3)* |
+| Keep images and videos | 30 days | Older snapshots and clips are deleted nightly; history entries stay |
+| Clip length / lookback | 10 s / 5 s | Recording time after / before the trigger |
 | Deleting only for administrators | on | Checked on the server for the delete action |
 | Also register the legacy card name | off | Makes the card also available as `custom:benachrichtigungs-verlauf-card` |
 
@@ -86,8 +96,8 @@ Only one instance can be set up.
 | `title` | Title (required) | |
 | `message` | Message (required) | |
 | `recipients` | Companion app devices or notify services (`mobile_app_x` / `notify.mobile_app_x`). Empty = default recipients | |
-| `camera` | Camera for a snapshot *(phase 3)* | |
-| `video` | Record a clip instead of only an image *(phase 3)* | off |
+| `camera` | Camera whose snapshot is attached | |
+| `video` | Camera only: additionally record a clip that replaces the image in the history | off |
 | `priority` | `quiet`, `normal`, `urgent`, `critical` | `normal` |
 | `system_message` | Send to the system recipients only | off |
 | `repeat_interval` | Critical: repeat every … minutes (1–30) | 2 |
@@ -139,6 +149,17 @@ admin_only: true          # show the delete button to administrators only
 The card can also be added and configured from the card picker. The option
 names of the original card (`titel`, `bild_tage`, `nur_admin`) are still
 accepted.
+
+## Cameras
+
+- The snapshot is taken through Home Assistant's camera integration; any
+  camera entity works.
+- For the seconds *before* the trigger, the camera's stream must already be
+  running: turn on **Preload stream** in the camera entity's settings. The
+  integration never changes this setting; it shows a repair hint when a video
+  was requested from a camera without it.
+- To let `camera.record` write the clips, the integration adds its own media
+  folder (and only that) to Home Assistant's allowed folders at runtime.
 
 ## iOS notes
 
