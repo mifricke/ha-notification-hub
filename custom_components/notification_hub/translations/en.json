@@ -91,6 +91,9 @@
     },
     "delete_nothing": {
       "message": "Give either a time stamp (zeit) or set alle."
+    },
+    "unknown_id": {
+      "message": "No open critical notification with identifier {kennung}."
     }
   },
   "selector": {
@@ -147,6 +150,16 @@
         "im_verlauf": {
           "name": "Save in history",
           "description": "Record the message in the notification history. Off = push only, no entry."
+        }
+      }
+    },
+    "bestaetigen": {
+      "name": "Confirm notification",
+      "description": "Confirms a critical notification, exactly like the “Confirm” button in the push. Stops the repetitions and removes the notification from all devices.",
+      "fields": {
+        "kennung": {
+          "name": "Identifier",
+          "description": "Identifier of the critical notification (meldung_…)."
         }
       }
     },

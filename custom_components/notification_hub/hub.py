@@ -16,6 +16,7 @@ from .const import (
     CONF_TAP_URL,
     PRIORITY_CRITICAL,
 )
+from .critical import CriticalManager, open_until
 from .sender import async_send_all, build_push_data, resolve_recipients
 from .store import NotificationHistory, new_entry
 
@@ -57,6 +58,7 @@ class NotificationHub:
         self.hass = hass
         self.entry = entry
         self.history = history
+        self.critical = CriticalManager(hass, entry, history)
 
     @property
     def options(self) -> dict[str, Any]:
@@ -97,10 +99,15 @@ class NotificationHub:
                 request.title,
             )
 
-        notification_id = (
-            new_notification_id() if request.priority == PRIORITY_CRITICAL else ""
+        critical = request.priority == PRIORITY_CRITICAL
+        notification_id = new_notification_id() if critical else ""
+        started = dt_util.now()
+        time = self.history.unique_time(started)
+        until = (
+            open_until(started, request.interval_minutes, request.max_repeats)
+            if critical
+            else None
         )
-        time = self.history.unique_time()
 
         if request.store:
             self.history.async_add(
@@ -111,6 +118,7 @@ class NotificationHub:
                     priority=request.priority,
                     system=request.system,
                     notification_id=notification_id,
+                    open_until=until.isoformat(timespec="seconds") if until else "",
                 )
             )
 
@@ -125,7 +133,19 @@ class NotificationHub:
         ):
             payload["data"] = data
 
-        if services:
+        if critical:
+            # The manager sends the first push right away and repeats it
+            # until it is confirmed.
+            self.critical.async_start(
+                kennung=notification_id,
+                titel=request.title,
+                services=services,
+                payload=payload,
+                interval_minutes=request.interval_minutes,
+                max_repeats=request.max_repeats,
+                started=started,
+            )
+        elif services:
             # Deliver in the background so the action returns immediately,
             # like the original script started via script.turn_on.
             self.entry.async_create_task(

@@ -8,6 +8,7 @@
   },
   "services": {
     "senden": { "service": "mdi:bell-ring-outline" },
+    "bestaetigen": { "service": "mdi:check-circle-outline" },
     "loeschen": { "service": "mdi:delete-outline" }
   }
 }

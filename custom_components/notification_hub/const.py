@@ -9,6 +9,7 @@ DOMAIN: Final = "notification_hub"
 # Storage
 STORAGE_KEY: Final = f"{DOMAIN}.history"
 STORAGE_VERSION: Final = 1
+STORAGE_KEY_CRITICAL: Final = f"{DOMAIN}.critical"
 
 # Options (config entry options)
 CONF_DEFAULT_RECIPIENTS: Final = "default_recipients"
@@ -57,6 +58,16 @@ PRIORITY_NORMAL: Final = "normal"
 PRIORITY_URGENT: Final = "dringend"
 PRIORITY_CRITICAL: Final = "kritisch"
 PRIORITIES: Final = [PRIORITY_QUIET, PRIORITY_NORMAL, PRIORITY_URGENT, PRIORITY_CRITICAL]
+
+# Events
+MOBILE_APP_ACTION_EVENT: Final = "mobile_app_notification_action"
+EVENT_CONFIRMED: Final = f"{DOMAIN}_bestaetigt"
+EVENT_UNCONFIRMED: Final = f"{DOMAIN}_unbestaetigt"
+
+# Sources of a confirmation (field ``quelle`` of the confirmed event)
+SOURCE_APP: Final = "app"
+SOURCE_CARD: Final = "karte"
+SOURCE_ACTION: Final = "aktion"
 
 # Action identifier prefix of the "confirm" button in critical pushes
 CONFIRM_ACTION_PREFIX: Final = "BESTAETIGT_"

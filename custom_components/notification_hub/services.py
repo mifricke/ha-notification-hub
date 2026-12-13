@@ -20,6 +20,7 @@ from .const import (
     ATTR_ALL,
     ATTR_CAMERA,
     ATTR_CRITICAL_LEGACY,
+    ATTR_ID,
     ATTR_INTERVAL,
     ATTR_MAX_REPEATS,
     ATTR_MESSAGE,
@@ -37,7 +38,10 @@ from .const import (
     PRIORITIES,
     PRIORITY_CRITICAL,
     PRIORITY_NORMAL,
+    SERVICE_CONFIRM,
     SERVICE_DELETE,
+    SOURCE_ACTION,
+    SOURCE_CARD,
     SERVICE_SEND,
 )
 from .hub import SendRequest
@@ -68,6 +72,8 @@ SEND_SCHEMA = vol.Schema(
         vol.Optional(ATTR_CRITICAL_LEGACY): cv.boolean,
     }
 )
+
+CONFIRM_SCHEMA = vol.Schema({vol.Required(ATTR_ID): cv.string})
 
 DELETE_SCHEMA = vol.Schema(
     {
@@ -116,6 +122,22 @@ def async_setup_services(hass: HomeAssistant) -> None:
         )
         return await hub.async_send(request)
 
+    async def async_confirm(call: ServiceCall) -> None:
+        # Allowed for every user, like the confirm button in the push.
+        hub = _get_hub(hass)
+        kennung = call.data[ATTR_ID].strip()
+        user_id = call.context.user_id
+        if not hub.critical.async_confirm(
+            kennung,
+            source=SOURCE_CARD if user_id else SOURCE_ACTION,
+            user_id=user_id,
+        ):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_id",
+                translation_placeholders={"kennung": kennung},
+            )
+
     async def async_delete(call: ServiceCall) -> None:
         hub = _get_hub(hass)
         if hub.entry.options.get(CONF_DELETE_ADMIN_ONLY, True) and (
@@ -140,6 +162,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
         async_send,
         schema=SEND_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_CONFIRM, async_confirm, schema=CONFIRM_SCHEMA
     )
     hass.services.async_register(
         DOMAIN, SERVICE_DELETE, async_delete, schema=DELETE_SCHEMA

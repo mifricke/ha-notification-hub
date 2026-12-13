@@ -66,18 +66,35 @@
     }
   },
   "device": {
-    "hub": { "name": "Notification Hub" }
+    "hub": {
+      "name": "Notification Hub"
+    }
   },
   "entity": {
     "sensor": {
-      "entries": { "name": "History entries", "unit_of_measurement": "entries" },
-      "last_notification": { "name": "Last notification" },
-      "open_critical": { "name": "Open critical notifications", "unit_of_measurement": "notifications" }
+      "entries": {
+        "name": "History entries",
+        "unit_of_measurement": "entries"
+      },
+      "last_notification": {
+        "name": "Last notification"
+      },
+      "open_critical": {
+        "name": "Open critical notifications",
+        "unit_of_measurement": "notifications"
+      }
     }
   },
   "exceptions": {
-    "not_loaded": { "message": "Notification Hub is not set up." },
-    "delete_nothing": { "message": "Give either a time stamp (zeit) or set alle." }
+    "not_loaded": {
+      "message": "Notification Hub is not set up."
+    },
+    "delete_nothing": {
+      "message": "Give either a time stamp (zeit) or set alle."
+    },
+    "unknown_id": {
+      "message": "No open critical notification with identifier {kennung}."
+    }
   },
   "selector": {
     "prioritaet": {
@@ -94,24 +111,70 @@
       "name": "Send notification",
       "description": "Sends a push notification to companion apps and records it in the history.",
       "fields": {
-        "titel": { "name": "Title", "description": "Heading of the message." },
-        "nachricht": { "name": "Message", "description": "Text of the message." },
-        "empfaenger": { "name": "Recipients", "description": "Devices with the HA app that receive the message (any number). Empty = default recipients." },
-        "kamera": { "name": "Camera", "description": "Optional: save a snapshot of this camera and attach it to the message." },
-        "video": { "name": "Video instead of image", "description": "Camera only: additionally record a 15-second clip (5 s before the trigger, 10 s after). The history shows the image right away and replaces it with the video after about 15 s. The push arrives immediately with the image." },
-        "prioritaet": { "name": "Priority", "description": "How prominently the message appears on the iPhone. Urgent and Critical must be allowed in the iOS notification settings of the HA app." },
-        "systemnachricht": { "name": "System message", "description": "Only send to the system recipients. The selection under “Recipients” is ignored." },
-        "abstand_minuten": { "name": "Critical: repeat every", "description": "Interval between repetitions. Only for priority “Critical”." },
-        "max_wiederholungen": { "name": "Critical: maximum repetitions", "description": "Stops after this, even without confirmation. Only for priority “Critical”." },
-        "im_verlauf": { "name": "Save in history", "description": "Record the message in the notification history. Off = push only, no entry." }
+        "titel": {
+          "name": "Title",
+          "description": "Heading of the message."
+        },
+        "nachricht": {
+          "name": "Message",
+          "description": "Text of the message."
+        },
+        "empfaenger": {
+          "name": "Recipients",
+          "description": "Devices with the HA app that receive the message (any number). Empty = default recipients."
+        },
+        "kamera": {
+          "name": "Camera",
+          "description": "Optional: save a snapshot of this camera and attach it to the message."
+        },
+        "video": {
+          "name": "Video instead of image",
+          "description": "Camera only: additionally record a 15-second clip (5 s before the trigger, 10 s after). The history shows the image right away and replaces it with the video after about 15 s. The push arrives immediately with the image."
+        },
+        "prioritaet": {
+          "name": "Priority",
+          "description": "How prominently the message appears on the iPhone. Urgent and Critical must be allowed in the iOS notification settings of the HA app."
+        },
+        "systemnachricht": {
+          "name": "System message",
+          "description": "Only send to the system recipients. The selection under “Recipients” is ignored."
+        },
+        "abstand_minuten": {
+          "name": "Critical: repeat every",
+          "description": "Interval between repetitions. Only for priority “Critical”."
+        },
+        "max_wiederholungen": {
+          "name": "Critical: maximum repetitions",
+          "description": "Stops after this, even without confirmation. Only for priority “Critical”."
+        },
+        "im_verlauf": {
+          "name": "Save in history",
+          "description": "Record the message in the notification history. Off = push only, no entry."
+        }
+      }
+    },
+    "bestaetigen": {
+      "name": "Confirm notification",
+      "description": "Confirms a critical notification, exactly like the “Confirm” button in the push. Stops the repetitions and removes the notification from all devices.",
+      "fields": {
+        "kennung": {
+          "name": "Identifier",
+          "description": "Identifier of the critical notification (meldung_…)."
+        }
       }
     },
     "loeschen": {
       "name": "Delete history entry",
       "description": "Deletes one entry (by its time stamp) or all entries from the notification history.",
       "fields": {
-        "zeit": { "name": "Time stamp", "description": "Time stamp (zeit) of the entry to delete." },
-        "alle": { "name": "All", "description": "Delete all entries." }
+        "zeit": {
+          "name": "Time stamp",
+          "description": "Time stamp (zeit) of the entry to delete."
+        },
+        "alle": {
+          "name": "All",
+          "description": "Delete all entries."
+        }
       }
     }
   }

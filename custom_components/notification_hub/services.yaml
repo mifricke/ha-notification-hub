@@ -62,6 +62,14 @@ senden:
       selector:
         boolean:
 
+bestaetigen:
+  fields:
+    kennung:
+      required: true
+      example: "meldung_20261213_081400_0123456789"
+      selector:
+        text:
+
 loeschen:
   fields:
     zeit:

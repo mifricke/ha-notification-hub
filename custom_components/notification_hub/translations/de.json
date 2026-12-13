@@ -91,6 +91,9 @@
     },
     "delete_nothing": {
       "message": "Entweder einen Zeitstempel (zeit) angeben oder alle einschalten."
+    },
+    "unknown_id": {
+      "message": "Keine offene kritische Meldung mit der Kennung {kennung}."
     }
   },
   "selector": {
@@ -147,6 +150,16 @@
         "im_verlauf": {
           "name": "Im Verlauf speichern",
           "description": "Nachricht in den Benachrichtigungsverlauf eintragen. Aus = nur Push, kein Eintrag."
+        }
+      }
+    },
+    "bestaetigen": {
+      "name": "Benachrichtigung bestätigen",
+      "description": "Bestätigt eine kritische Benachrichtigung, genau wie der Knopf „Bestätigen“ in der Push. Beendet die Wiederholungen und entfernt die Meldung von allen Geräten.",
+      "fields": {
+        "kennung": {
+          "name": "Kennung",
+          "description": "Kennung der kritischen Meldung (meldung_…)."
         }
       }
     },

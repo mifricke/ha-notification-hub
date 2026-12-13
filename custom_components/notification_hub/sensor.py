@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -16,6 +16,7 @@ from homeassistant.components.sensor import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from . import NotificationHubConfigEntry
@@ -49,6 +50,7 @@ class HubSensorDescription(SensorEntityDescription):
     """Describes a history sensor."""
 
     value_fn: Callable[[list[dict[str, Any]]], Any]
+    time_dependent: bool = False
 
 
 SENSORS: tuple[HubSensorDescription, ...] = (
@@ -69,6 +71,7 @@ SENSORS: tuple[HubSensorDescription, ...] = (
         translation_key="open_critical",
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=_open_critical,
+        time_dependent=True,
     ),
 )
 
@@ -106,6 +109,19 @@ class HubSensor(SensorEntity):
     async def async_added_to_hass(self) -> None:
         """Follow history changes."""
         self.async_on_remove(self._history.async_subscribe(self._handle_change))
+        if self.entity_description.time_dependent:
+            # Open critical notifications expire without a history change
+            self.async_on_remove(
+                async_track_time_interval(
+                    self.hass,
+                    self._handle_tick,
+                    timedelta(minutes=1),
+                )
+            )
+
+    @callback
+    def _handle_tick(self, _now: datetime) -> None:
+        self._handle_change(self._history.entries)
 
     @callback
     def _handle_change(self, entries: list[dict[str, Any]]) -> None:

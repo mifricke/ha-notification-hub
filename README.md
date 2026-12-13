@@ -3,9 +3,9 @@
 Push notifications to the Home Assistant companion apps, with priorities, a
 notification history and a dashboard card – set up entirely from the UI.
 
-> **Status: work in progress (phase 1 of 4).** Sending, history, settings and
-> the dashboard card work. Repeating critical notifications until confirmed,
-> camera snapshots/videos and the import of an existing history follow in the
+> **Status: work in progress (phase 2 of 4).** Sending, history, settings, the
+> dashboard card and critical notifications (repeat until confirmed) work.
+> Camera snapshots/videos and the import of an existing history follow in the
 > next phases. See [STAND.md](STAND.md) for the current state.
 
 German name in the UI: *Benachrichtigungszentrale*.
@@ -22,11 +22,16 @@ German name in the UI: *Benachrichtigungszentrale*.
   | Quiet (`leise`) | No sound, screen stays off, lands silently in Notification Center |
   | Normal (`normal`) | Sound and banner; vibration only when silenced, muted in Focus |
   | Urgent (`dringend`) | Like Normal, but also breaks through Focus/Do Not Disturb |
-  | Critical (`kritisch`) | Rings even when silenced and in Focus *(repeat until confirmed: phase 2)* |
+  | Critical (`kritisch`) | Rings even when silenced and in Focus, repeated until “Confirm” |
 
 - **Robust delivery:** recipients are resolved from devices or notify service
   names, unknown ones are skipped with a warning, duplicates removed, and an
   error at one recipient never stops the others.
+- **Critical notifications** are repeated every few minutes until someone
+  taps *Confirm* in the push (or in the dashboard card). Confirming removes the
+  notification from all devices. Tapping the push itself only opens the
+  configured view and does not confirm. Open critical notifications survive a
+  restart of Home Assistant and continue on their original schedule.
 - **Default and system recipients** configured in the integration options.
 - **History** stored in Home Assistant's storage (no template sensor, no
   recorder exclusion, no 16 KB attribute limit), newest first, limited to a
@@ -85,13 +90,15 @@ Only one instance can be set up.
 | `video` | Record a clip instead of only an image *(phase 3)* | off |
 | `prioritaet` | `leise`, `normal`, `dringend`, `kritisch` | `normal` |
 | `systemnachricht` | Send to the system recipients only | off |
-| `abstand_minuten` | Critical: repeat every … minutes *(phase 2)* | 2 |
-| `max_wiederholungen` | Critical: maximum repetitions *(phase 2)* | 10 |
+| `abstand_minuten` | Critical: repeat every … minutes (1–30) | 2 |
+| `max_wiederholungen` | Critical: maximum number of sends (1–50) | 10 |
 | `im_verlauf` | Record in the history | on |
 
-The field names match the original script this integration replaces, so
-existing automations can switch over with minimal changes. The old flag
-`kritisch: true` is still understood as priority critical.
+The old flag `kritisch: true` is still understood as priority critical.
+
+A critical notification is sent right away and then every `abstand_minuten`
+until it is confirmed, at most `max_wiederholungen` times. It can be confirmed
+until `abstand_minuten × max_wiederholungen` after the start.
 
 The action can return a response:
 
@@ -104,10 +111,23 @@ data:
 response_variable: result   # result.kennung, result.zeit
 ```
 
+### `notification_hub.bestaetigen`
+
+Confirms a critical notification by its `kennung`, exactly like the *Confirm*
+button in the push. Every user may call it (the card shows the button to all
+users).
+
 ### `notification_hub.loeschen`
 
 Deletes one history entry (`zeit`: the entry's time stamp) or all entries
 (`alle: true`).
+
+## Events
+
+| Event | Data | When |
+|---|---|---|
+| `notification_hub_bestaetigt` | `kennung`, `titel`, `quelle` (`app`, `karte` = called by a user, `aktion` = called without user, e.g. by an automation), `geraet` (device name reported by the app), `benutzer_id` | A critical notification was confirmed |
+| `notification_hub_unbestaetigt` | `kennung`, `titel`, `wiederholungen` | All repetitions passed without confirmation |
 
 ## Dashboard card
 

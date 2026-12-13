@@ -40,9 +40,10 @@ switched to the new data source, tests.
 
 ### Decisions taken in phase 1
 
-- Action and field names stay German (`senden`, `titel`, …) as specified, so
-  the transition wrapper script keeps the same fields. Code, comments and
-  README are English.
+- Action and field names stay German (`senden`, `titel`, …) as specified.
+  Code, comments and README are English. (The original reason, a wrapper
+  script with the same fields, was dropped in phase 2; renaming to English
+  would still be possible before v1.0.0.)
 - Card element `notification-hub-card`; the old name
   `benachrichtigungs-verlauf-card` is only registered when the option
   *Also register the legacy card name* is on (default off). Otherwise the
@@ -54,35 +55,76 @@ switched to the new data source, tests.
 - `hacs.json` minimum version 2026.10.0: tests run against Home Assistant
   2026.10.4 (newest available for the test package at the time); target
   installation is 2026.12.
-- Critical messages are sent once with full critical push data and get a
-  `kennung`, but no `offen_bis` yet (so the card shows no confirm button
-  until phase 2).
+- (Superseded in phase 2: critical messages were only sent once in phase 1.)
 
 ### Not verified locally
 
 - hassfest and HACS validation only run in GitHub Actions.
 - Nothing has been installed on the reference installation.
 
-## Next: phase 2
+## Phase 2 – done
 
 Critical notifications incl. confirmation (app + card), resume after restart,
-events, tests:
+events, tests.
 
-- Repeat loop per critical message (`abstand_minuten`, `max_wiederholungen`),
-  waiting for `mobile_app_notification_action` with
-  `action == BESTAETIGT_<kennung>`; tap alone must not confirm.
-- On confirmation: `clear_notification` with `tag` to all recipients, history
-  `status: bestaetigt` + `status_zeit`.
-- Set `offen_bis` = start + interval × repeats.
-- Action `bestaetigen` (all users) + `services.yaml`/translations/icon.
-- Persist open critical messages in a store and resume in `async_setup_entry`.
-- Events `notification_hub_bestaetigt`, `notification_hub_unbestaetigt`.
-- Refresh the *open critical* sensor when `offen_bis` passes.
+- `critical.py` – `CriticalManager` with one background task per open
+  critical notification (any number in parallel). Sends happen in fixed slots
+  counted from the start (`start + n × abstand_minuten`); the loop sleeps
+  with `async_track_point_in_utc_time` until the next slot or a confirmation.
+  After the last slot it waits one more interval, then fires
+  `notification_hub_unbestaetigt`.
+- Open jobs (`kennung`, `titel`, services, payload, interval, max, start,
+  number sent) are persisted in the store `notification_hub.critical` and
+  resumed in `async_setup_entry`. A slot that was already sent is not sent
+  again (reload/restart within a slot), missed slots are skipped and the
+  current one is sent once; past the window the notification ends
+  unconfirmed.
+- Confirmation: `mobile_app_notification_action` with
+  `action == BESTAETIGT_<kennung>` only (tapping the push never confirms), or
+  the action `bestaetigen` (all users). Then `clear_notification` with `tag`
+  to all recipients, history `status: bestaetigt` + `status_zeit`, event
+  `notification_hub_bestaetigt` (`kennung`, `titel`, `quelle` app/karte/aktion,
+  `geraet` = `sourceDeviceName` from the app, `benutzer_id`).
+- `bestaetigen` also works for an entry whose loop is gone but whose
+  `offen_bis` is still in the future; unknown/expired ids raise a translated
+  validation error (the card then re-enables its button).
+- History entries of critical messages now get `offen_bis`
+  (start + interval × repeats), so the card shows the confirm button.
+- Sensor *open critical* re-evaluates every minute.
+- Tests: 45 pytest (12 new in `tests/test_critical.py`, using freezegun),
+  10 card tests unchanged and green.
+- Version 0.2.0.
+
+### Decisions in phase 2
+
+- No wrapper script `script.benachrichtigung` (user decision): automations
+  will be switched to `notification_hub.senden` directly in phase 4.
+- `quelle` values: `app`, `karte` (action called with a user, i.e. from the
+  UI/card), `aktion` (no user, e.g. automation).
+
+## Next: phase 3
+
+Camera: snapshot, video with later fill-in, protected media with signed
+paths, cleanup, repair hint "preload stream":
+
+- Snapshot via `camera.snapshot` to `/config/notification_hub/media/`, file
+  name `YYYYMMDD_HHMMSS_<10 digits>.jpg`; push gets an absolute external URL
+  (`get_url(prefer_external=True, allow_cloud=True)` or option
+  `external_url`) with a signed path (`async_sign_path`, ~24 h).
+- Own `HomeAssistantView` for media (auth required); websocket/list sends
+  freshly signed URLs per connection for `bild`/`video`.
+- Video: `camera.record` (duration/lookback from options) in parallel with
+  sending; detect when the file is complete, then fill `video` into the entry
+  with the same image.
+- Repair issue when a camera with video has no `preload_stream`.
+- Daily cleanup of media older than `media_days` (`async_track_time_change`,
+  file ops in the executor).
+- Critical pushes with a camera: the stored payload contains the image URL;
+  check the signature lifetime covers the whole repeat window.
 
 ## Later
 
-- Phase 3: camera snapshot, video with later fill-in (`camera.record` runs in
-  parallel), protected media view with signed paths, daily cleanup, repair
-  issue "preload stream".
-- Phase 4: import from `sensor.benachrichtigungsverlauf`, wrapper script,
+- Phase 4: import from `sensor.benachrichtigungsverlauf` (incl. old
+  `/local/snapshots/` and `/local/clips/` paths), switching the automations of
+  the reference installation directly to the new action (no wrapper script),
   README screenshots, HACS validation, release `v1.0.0`.

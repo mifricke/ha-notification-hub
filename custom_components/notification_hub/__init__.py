@@ -60,7 +60,9 @@ async def async_setup_entry(
         hass, int(entry.options.get(CONF_MAX_ENTRIES, DEFAULT_MAX_ENTRIES))
     )
     await history.async_load()
-    entry.runtime_data = NotificationHub(hass, entry, history)
+    hub = NotificationHub(hass, entry, history)
+    entry.runtime_data = hub
+    await hub.critical.async_setup()
 
     await _async_register_card(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -76,6 +78,7 @@ async def async_unload_entry(
         if url := hass.data.pop(DATA_CARD_URL, None):
             frontend.remove_extra_js_url(hass, url)
         await entry.runtime_data.history.async_flush()
+        await entry.runtime_data.critical.async_flush()
     return unloaded
 
 
