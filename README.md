@@ -3,8 +3,6 @@
 Push notifications to the Home Assistant companion apps, with priorities, a
 notification history and a dashboard card – set up entirely from the UI.
 
-German name in the UI: *Benachrichtigungszentrale*.
-
 ![Dashboard card in light and dark mode](docs/images/card.png)
 
 ![Pushes on iOS: a normal notification and an urgent one with camera snapshot](docs/images/push.png)
