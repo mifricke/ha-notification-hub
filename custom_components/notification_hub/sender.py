@@ -52,7 +52,7 @@ def resolve_recipient(hass: HomeAssistant, target: str) -> str | None:
         candidates: list[str] = []
         # The mobile_app notify service is named after the device name the app
         # sent at registration, not after the (possibly renamed) device.
-        for entry_id in device.config_entries:
+        if (entry_id := device.config_entry_id) is not None:
             entry = hass.config_entries.async_get_entry(entry_id)
             if (
                 entry is not None
