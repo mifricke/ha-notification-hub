@@ -14,8 +14,8 @@
           "external_url": "Externe Basis-URL",
           "max_entries": "Max. Einträge im Verlauf",
           "media_days": "Bilder und Videos aufbewahren",
-          "clip_duration": "Clip-Länge",
-          "clip_lookback": "Vorlauf",
+          "clip_duration": "Aufnahmedauer nach dem Auslösen",
+          "clip_lookback": "Vorlauf vor dem Auslösen",
           "delete_admin_only": "Löschen nur für Administratoren",
           "legacy_card_name": "Alten Kartennamen zusätzlich registrieren"
         },
@@ -26,8 +26,8 @@
           "external_url": "Adresse, unter der Bilder in Pushes von außen erreichbar sind. Leer = automatisch ermitteln.",
           "max_entries": "Ältere Einträge werden entfernt.",
           "media_days": "Ältere Snapshots und Clips werden täglich gelöscht.",
-          "clip_duration": "Aufnahmezeit nach dem Auslösen.",
-          "clip_lookback": "Aufnahmezeit vor dem Auslösen. Dafür muss bei der Kamera „Stream vorladen“ an sein.",
+          "clip_duration": "Sekunden, die nach dem Auslösen aufgenommen werden. Der Vorlauf wird automatisch davor gestellt, der Clip ist also etwa so lang wie diese Zeit plus Vorlauf (Standard 10 s + 5 s = 15 s).",
+          "clip_lookback": "Sekunden vor dem Auslösen, die automatisch vor den Clip gestellt werden. Dafür muss bei der Kamera „Stream vorladen“ an sein; sonst beginnt der Clip erst beim Auslösen.",
           "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft).",
           "legacy_card_name": "Macht die Karte zusätzlich als custom:benachrichtigungs-verlauf-card verfügbar. Erst einschalten, wenn die alte Inline-Karte entfernt ist."
         }
@@ -45,8 +45,8 @@
           "external_url": "Externe Basis-URL",
           "max_entries": "Max. Einträge im Verlauf",
           "media_days": "Bilder und Videos aufbewahren",
-          "clip_duration": "Clip-Länge",
-          "clip_lookback": "Vorlauf",
+          "clip_duration": "Aufnahmedauer nach dem Auslösen",
+          "clip_lookback": "Vorlauf vor dem Auslösen",
           "delete_admin_only": "Löschen nur für Administratoren",
           "legacy_card_name": "Alten Kartennamen zusätzlich registrieren"
         },
@@ -57,8 +57,8 @@
           "external_url": "Adresse, unter der Bilder in Pushes von außen erreichbar sind. Leer = automatisch ermitteln.",
           "max_entries": "Ältere Einträge werden entfernt.",
           "media_days": "Ältere Snapshots und Clips werden täglich gelöscht.",
-          "clip_duration": "Aufnahmezeit nach dem Auslösen.",
-          "clip_lookback": "Aufnahmezeit vor dem Auslösen. Dafür muss bei der Kamera „Stream vorladen“ an sein.",
+          "clip_duration": "Sekunden, die nach dem Auslösen aufgenommen werden. Der Vorlauf wird automatisch davor gestellt, der Clip ist also etwa so lang wie diese Zeit plus Vorlauf (Standard 10 s + 5 s = 15 s).",
+          "clip_lookback": "Sekunden vor dem Auslösen, die automatisch vor den Clip gestellt werden. Dafür muss bei der Kamera „Stream vorladen“ an sein; sonst beginnt der Clip erst beim Auslösen.",
           "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft).",
           "legacy_card_name": "Macht die Karte zusätzlich als custom:benachrichtigungs-verlauf-card verfügbar. Erst einschalten, wenn die alte Inline-Karte entfernt ist."
         }
@@ -129,7 +129,7 @@
         },
         "video": {
           "name": "Video statt Bild",
-          "description": "Nur mit Kamera: zusätzlich einen 15-Sekunden-Clip aufnehmen (5 s vor dem Auslösen, 10 s danach). Im Verlauf steht sofort das Bild, nach etwa 15 s wird es durch das Video ersetzt. Die Push-Nachricht kommt sofort mit Bild."
+          "description": "Nur mit Kamera: zusätzlich einen Clip aufnehmen (Standard: 5 s Vorlauf vor dem Auslösen plus 10 s danach, einstellbar in den Optionen der Integration). Im Verlauf steht sofort das Bild und wird durch das Video ersetzt, sobald die Aufnahme fertig ist. Die Push-Nachricht kommt sofort mit Bild."
         },
         "priority": {
           "name": "Priorität",

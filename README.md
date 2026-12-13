@@ -83,7 +83,8 @@ Only one instance can be set up.
 | External base URL | automatic | Address under which images in pushes are reachable from outside (default: the external or Nabu Casa URL of Home Assistant) |
 | Maximum history entries | 50 | Older entries are removed |
 | Keep images and videos | 30 days | Older snapshots and clips are deleted nightly; history entries stay |
-| Clip length / lookback | 10 s / 5 s | Recording time after / before the trigger |
+| Recording time after trigger | 10 s | Seconds recorded after the trigger |
+| Lookback before trigger | 5 s | Seconds before the trigger, placed in front of the clip automatically (needs *Preload stream*); the clip is about 10 s + 5 s = 15 s long |
 | Deleting only for administrators | on | Checked on the server for the delete action |
 | Also register the legacy card name | off | Makes the card also available as `custom:benachrichtigungs-verlauf-card` |
 

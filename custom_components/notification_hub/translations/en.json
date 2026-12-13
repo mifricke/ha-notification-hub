@@ -14,8 +14,8 @@
           "external_url": "External base URL",
           "max_entries": "Maximum history entries",
           "media_days": "Keep images and videos",
-          "clip_duration": "Clip length",
-          "clip_lookback": "Clip lookback",
+          "clip_duration": "Recording time after trigger",
+          "clip_lookback": "Lookback before trigger",
           "delete_admin_only": "Deleting only for administrators",
           "legacy_card_name": "Also register the legacy card name"
         },
@@ -26,8 +26,8 @@
           "external_url": "Address under which images in pushes are reachable from outside. Empty: determined automatically.",
           "max_entries": "Older entries are removed.",
           "media_days": "Snapshots and clips older than this are deleted daily.",
-          "clip_duration": "Recording time after the trigger.",
-          "clip_lookback": "Recording time before the trigger. Requires 'Preload stream' on the camera.",
+          "clip_duration": "Seconds recorded after the trigger. The lookback is added automatically in front, so the clip is about this time plus the lookback long (default 10 s + 5 s = 15 s).",
+          "clip_lookback": "Seconds before the trigger that are placed in front of the clip automatically. Requires “Preload stream” on the camera; without it the clip starts at the trigger.",
           "delete_admin_only": "Only administrators may delete history entries (checked on the server).",
           "legacy_card_name": "Makes the card also available as custom:benachrichtigungs-verlauf-card. Only enable once the old inline card has been removed."
         }
@@ -45,8 +45,8 @@
           "external_url": "External base URL",
           "max_entries": "Maximum history entries",
           "media_days": "Keep images and videos",
-          "clip_duration": "Clip length",
-          "clip_lookback": "Clip lookback",
+          "clip_duration": "Recording time after trigger",
+          "clip_lookback": "Lookback before trigger",
           "delete_admin_only": "Deleting only for administrators",
           "legacy_card_name": "Also register the legacy card name"
         },
@@ -57,8 +57,8 @@
           "external_url": "Address under which images in pushes are reachable from outside. Empty: determined automatically.",
           "max_entries": "Older entries are removed.",
           "media_days": "Snapshots and clips older than this are deleted daily.",
-          "clip_duration": "Recording time after the trigger.",
-          "clip_lookback": "Recording time before the trigger. Requires 'Preload stream' on the camera.",
+          "clip_duration": "Seconds recorded after the trigger. The lookback is added automatically in front, so the clip is about this time plus the lookback long (default 10 s + 5 s = 15 s).",
+          "clip_lookback": "Seconds before the trigger that are placed in front of the clip automatically. Requires “Preload stream” on the camera; without it the clip starts at the trigger.",
           "delete_admin_only": "Only administrators may delete history entries (checked on the server).",
           "legacy_card_name": "Makes the card also available as custom:benachrichtigungs-verlauf-card. Only enable once the old inline card has been removed."
         }
@@ -129,7 +129,7 @@
         },
         "video": {
           "name": "Video instead of image",
-          "description": "Camera only: additionally record a 15-second clip (5 s before the trigger, 10 s after). The history shows the image right away and replaces it with the video after about 15 s. The push arrives immediately with the image."
+          "description": "Camera only: additionally record a clip (by default 5 s lookback before the trigger plus 10 s after it; adjustable in the integration options). The history shows the image right away and replaces it with the video once the recording is complete. The push arrives immediately with the image."
         },
         "priority": {
           "name": "Priority",
