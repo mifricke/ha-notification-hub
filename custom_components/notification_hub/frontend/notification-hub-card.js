@@ -93,6 +93,9 @@ h3:first-child { margin-top: 0; }
 .confirm[disabled] { opacity: 0.5; cursor: default; }
 `;
 
+// Horizontal movement in CSS pixels before a touch on the video counts as seeking
+const NH_SEEK_THRESHOLD = 16;
+
 function nhEscape(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -122,7 +125,10 @@ class NotificationHubCard extends HTMLElement {
         if (bar) bar.style.width = v.duration ? `${(v.currentTime / v.duration) * 100}%` : '0';
       };
       ['play', 'playing', 'pause', 'ended', 'seeked', 'timeupdate'].forEach((t) => this.shadowRoot.addEventListener(t, status, true));
-      // Tap = play/pause, horizontal swipe = seek.
+      // Tap anywhere on the video = play/pause (click event, see _click), horizontal
+      // swipe = seek. Taps go through the click event because it tolerates a slightly
+      // moving finger, while pointer events end in pointercancel as soon as the browser
+      // starts to scroll. Only a clearly horizontal movement starts seeking.
       const sr = this.shadowRoot;
       let drag = null;
       const seek = (d, x) => {
@@ -140,8 +146,8 @@ class NotificationHubCard extends HTMLElement {
         if (!drag || ev.pointerId !== drag.id) return;
         const dx = ev.clientX - drag.x;
         if (!drag.seeking) {
-          if (Math.abs(dx) < 8) return;
-          if (Math.abs(ev.clientY - drag.y) > Math.abs(dx)) { drag = null; return; }
+          if (Math.abs(dx) < NH_SEEK_THRESHOLD) return;
+          if (Math.abs(ev.clientY - drag.y) * 2 > Math.abs(dx)) { drag = null; return; }
           drag.seeking = true;
           drag.wasPlaying = !drag.v.paused && !drag.v.ended;
           drag.v.pause();
@@ -157,9 +163,9 @@ class NotificationHubCard extends HTMLElement {
         drag = null;
         if (d.seeking) {
           d.box.classList.remove('seeking');
+          // The click that follows the end of a swipe must not toggle playback
+          this._seekEnded = Date.now();
           if (d.wasPlaying) d.v.play().catch(() => {});
-        } else if (ev.type === 'pointerup') {
-          if (d.v.paused || d.v.ended) d.v.play().catch(() => {}); else d.v.pause();
         }
       };
       sr.addEventListener('pointerup', end);
@@ -350,7 +356,12 @@ class NotificationHubCard extends HTMLElement {
     const btn = ev.composedPath().find((el) => el.dataset && el.dataset.action);
     if (!btn) return;
     ev.preventDefault();
-    if (btn.dataset.action === 'video') return; // handled by the pointer events
+    if (btn.dataset.action === 'video') {
+      if (this._seekEnded && Date.now() - this._seekEnded < 500) return;
+      const v = btn.querySelector('video');
+      if (v.paused || v.ended) v.play().catch(() => {}); else v.pause();
+      return;
+    }
     const tx = nhTexts(this._hass);
     if (btn.dataset.action === 'confirm') {
       if (!this._hass || btn.disabled) return;

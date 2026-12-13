@@ -234,16 +234,27 @@ test('video player markup, tap and swipe', async () => {
       remote: v.hasAttribute('disableremoteplayback'), preview: !!box.querySelector('img.preview'),
       play: !!box.querySelector('.play'), margin: getComputedStyle(box).margin,
     };
-    ev('pointerdown', r.left + 10, r.top + 10); ev('pointerup', r.left + 10, r.top + 10);
+    // Tap with a slightly moving finger: pointer events plus the click of the browser
+    ev('pointerdown', r.left + 10, r.top + 10); ev('pointermove', r.left + 20, r.top + 16); ev('pointerup', r.left + 20, r.top + 16);
+    box.click();
     const afterTap = !v.paused;
-    ev('pointerdown', r.left + 10, r.top + 10); ev('pointerup', r.left + 10, r.top + 10);
+    // The browser starts scrolling and cancels the pointer; its click still toggles
+    ev('pointerdown', r.left + 10, r.top + 10); ev('pointercancel', r.left + 10, r.top + 30);
+    box.click();
     const afterSecondTap = v.paused;
+    // A tap on the play symbol in the middle works like anywhere else
+    const center = sr.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const playHitsBox = center === v;
     ev('pointerdown', r.left + 10, r.top + 10);
     ev('pointermove', r.left + r.width / 2, r.top + 12);
     const seek = v.currentTime;
     const seeking = box.classList.contains('seeking');
     ev('pointerup', r.left + r.width / 2, r.top + 12);
-    return { markup, afterTap, afterSecondTap, seek, seeking };
+    // The click after a swipe does not toggle playback
+    const playedBefore = window.played;
+    box.click();
+    const clickAfterSwipeIgnored = window.played === playedBefore && v.paused;
+    return { markup, afterTap, afterSecondTap, seek, seeking, playHitsBox, clickAfterSwipeIgnored };
   }, [e]);
   assert.deepEqual(res.markup, {
     muted: true, playsinline: true, preload: 'none', controls: false, pip: true, remote: true,
@@ -253,6 +264,8 @@ test('video player markup, tap and swipe', async () => {
   assert.ok(res.afterSecondTap);
   assert.ok(res.seeking);
   assert.ok(Math.abs(res.seek - 7.5) < 0.1, `seek ${res.seek}`);
+  assert.ok(res.playHitsBox);
+  assert.ok(res.clickAfterSwipeIgnored);
 });
 
 test('confirm button: open, confirming, failure, confirmed, expired', async () => {
