@@ -32,7 +32,7 @@
       }
     },
     "error": {
-      "invalid_url": "Enter a full address starting with http:// or https://, e.g. https://ha.example.org"
+      "invalid_url": "Enter a full address that starts with http or https, including the host name."
     }
   },
   "options": {
@@ -64,7 +64,7 @@
       }
     },
     "error": {
-      "invalid_url": "Enter a full address starting with http:// or https://, e.g. https://ha.example.org"
+      "invalid_url": "Enter a full address that starts with http or https, including the host name."
     }
   },
   "device": {
