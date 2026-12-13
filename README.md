@@ -3,11 +3,6 @@
 Push notifications to the Home Assistant companion apps, with priorities, a
 notification history and a dashboard card – set up entirely from the UI.
 
-> **Status: work in progress (phase 3 of 4).** Sending, history, settings, the
-> dashboard card, critical notifications (repeat until confirmed) and camera
-> snapshots/videos work. The import of an existing history and the first
-> release follow in the last phase. See [STAND.md](STAND.md) for the current state.
-
 German name in the UI: *Benachrichtigungszentrale*.
 
 ![Dashboard card in light and dark mode](docs/images/card.png)

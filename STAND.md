@@ -187,5 +187,5 @@ paths, cleanup, repair hint "preload stream".
   user. Removed with the user's go-ahead: the four old scripts, the nightly
   cleanup automation and the inline card resource. The YAML parts (template
   sensor, recorder exclusion, `shell_command`) are removed by the user.
-- Done: README screenshots. Open: HACS validation (repository topics),
-  release `v1.0.0`.
+- Done: README screenshots, HACS validation (repository topics set),
+  release `v1.0.0` (2026-12-13).
