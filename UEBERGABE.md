@@ -233,11 +233,11 @@ Die Einrichtung erfolgt komplett über die Oberfläche, eine Instanz pro Install
 
 ## 9. Umstellung einer bestehenden Installation (Referenzinstallation)
 
-Wird erst gemacht, wenn die Integration getestet ist. Die alte Lösung bleibt bis dahin **unverändert aktiv**. Bei der Referenzinstallation hängen echte Rauch-, Wasser- und Einbruchsalarme daran.
+Wird erst gemacht, wenn die Integration getestet ist. Die alte Lösung bleibt bis dahin **unverändert aktiv**. Bei der Referenzinstallation hängen sicherheitsrelevante Alarme daran.
 
 1. **Import-Funktion** (einmalige Aktion oder Schritt im Config Flow): Einträge aus `sensor.benachrichtigungsverlauf` (Attribut `eintraege`) übernehmen. Pfade `/local/snapshots/…` und `/local/clips/…` weiter anzeigen können, oder die Dateien in den neuen Medienordner verschieben.
 2. **Übergang:** `script.benachrichtigung` kann als dünne Hülle stehen bleiben, die nur noch die neue Aktion aufruft (gleiche Felder). Dann müssen die Automationen nicht sofort angepasst werden.
-3. **Automationen**, die heute `script.benachrichtigung` aufrufen und später direkt auf die neue Aktion umgestellt werden: Wassermelder, Rauchmelder, Klingel, Person/Fahrzeug in der Auffahrt, die vier Alarmo-Automationen (ausgelöst, scharf, deaktiviert, Scharfschaltung fehlgeschlagen), Neustart-Push, Staubsauger EG/OG, XSENSE-Heartbeat, Annäherungs- und Arbeitsplatz-Automationen. Die genaue Liste liefert in der Referenzinstallation eine Suche nach `script.benachrichtigung`.
+3. **Automationen**, die heute `script.benachrichtigung` aufrufen, werden später direkt auf die neue Aktion umgestellt (Melder-, Kamera-, Alarm-, System- und Geräte-Automationen). Die genaue Liste liefert in der Referenzinstallation eine Suche nach `script.benachrichtigung`.
 4. **Danach entfernen:** die vier Skripte, den Template-Sensor (YAML) samt Recorder-Ausschluss, den `shell_command`, die Aufräum-Automation und die Inline-Dashboard-Ressource. Auf dem Dashboard den Kartentyp tauschen, falls er umbenannt wurde.
 
 ---
