@@ -8,7 +8,7 @@ import logging
 import secrets
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -16,10 +16,13 @@ from .const import (
     CONF_CLIP_LOOKBACK,
     CONF_DEFAULT_RECIPIENTS,
     CONF_EXTERNAL_URL,
+    CONF_MEDIA_DAYS,
     CONF_SYSTEM_RECIPIENTS,
     CONF_TAP_URL,
     DEFAULT_CLIP_DURATION,
     DEFAULT_CLIP_LOOKBACK,
+    DEFAULT_MEDIA_DAYS,
+    E_IMAGE,
     E_TIME,
     E_VIDEO,
     ID_PREFIX,
@@ -28,11 +31,16 @@ from .const import (
 from .critical import CriticalManager, open_until
 from .media import (
     PUSH_SIGNATURE_LIFETIME,
+    SNAPSHOT_TIMEOUT,
+    SNAPSHOT_TIMEOUT_CRITICAL,
     async_check_preload_stream,
+    async_cleanup_media,
+    async_delete_media,
     async_record_clip,
     async_save_snapshot,
     external_base_url,
     file_stamp,
+    media_name,
     media_path,
     sign_for_push,
 )
@@ -85,6 +93,7 @@ class NotificationHub:
         self.entry = entry
         self.history = history
         self.critical = CriticalManager(hass, entry, history)
+        history.on_removed = self._entries_removed
 
     @property
     def options(self) -> dict[str, Any]:
@@ -119,7 +128,8 @@ class NotificationHub:
                 request.title,
             )
 
-        critical = request.priority == PRIORITY_CRITICAL
+        # Without a recipient nobody could confirm, so nothing is repeated
+        critical = request.priority == PRIORITY_CRITICAL and bool(services)
         started = dt_util.now()
         base = new_file_base(started)
         notification_id = f"{ID_PREFIX}{base}" if critical else ""
@@ -132,7 +142,12 @@ class NotificationHub:
 
         image_path = ""
         if request.camera and await async_save_snapshot(
-            self.hass, request.camera, f"{base}.jpg"
+            self.hass,
+            request.camera,
+            f"{base}.jpg",
+            SNAPSHOT_TIMEOUT_CRITICAL
+            if request.priority == PRIORITY_CRITICAL
+            else SNAPSHOT_TIMEOUT,
         ):
             image_path = media_path(f"{base}.jpg")
 
@@ -151,12 +166,14 @@ class NotificationHub:
                 )
             )
 
-        if request.camera and request.video:
+        if request.camera and request.video and request.store:
+            # The clip is only shown in the history, so it is only recorded
+            # for notifications that are stored there.
             # camera.record blocks for the whole recording, so it runs in
             # parallel; the push goes out right away with the snapshot.
             self.entry.async_create_task(
                 self.hass,
-                self._async_record(request.camera, f"{base}.mp4", time, request.store),
+                self._async_record(request.camera, f"{base}.mp4", time),
                 f"notification_hub record {time}",
             )
 
@@ -216,9 +233,7 @@ class NotificationHub:
             lifetime += until - dt_util.now()
         return f"{base}{sign_for_push(self.hass, image_path, lifetime)}"
 
-    async def _async_record(
-        self, camera: str, name: str, time: str, store: bool
-    ) -> None:
+    async def _async_record(self, camera: str, name: str, time: str) -> None:
         """Record the clip and add it to the history entry when complete."""
         await async_check_preload_stream(self.hass, camera)
         recorded = await async_record_clip(
@@ -228,7 +243,41 @@ class NotificationHub:
             int(self.options.get(CONF_CLIP_DURATION, DEFAULT_CLIP_DURATION)),
             int(self.options.get(CONF_CLIP_LOOKBACK, DEFAULT_CLIP_LOOKBACK)),
         )
-        if recorded and store:
+        if recorded and not self.history.async_update(
+            lambda e: e[E_TIME] == time, {E_VIDEO: media_path(name)}
+        ):
+            # The entry was deleted while recording
+            await async_delete_media(self.hass, [name])
+
+    @callback
+    def _entries_removed(self, entries: list[dict[str, Any]]) -> None:
+        """Delete the snapshots and clips of entries that left the history."""
+        names = [
+            name
+            for entry in entries
+            for key in (E_IMAGE, E_VIDEO)
+            if (name := media_name(entry.get(key) or ""))
+        ]
+        if names:
+            self.entry.async_create_task(
+                self.hass,
+                async_delete_media(self.hass, names),
+                "notification_hub delete media",
+            )
+
+    async def async_cleanup_media(self) -> None:
+        """Delete old media files and drop them from the history entries.
+
+        Entries keep their text; the card then simply shows no image.
+        """
+        removed = set(
+            await async_cleanup_media(
+                self.hass, int(self.options.get(CONF_MEDIA_DAYS, DEFAULT_MEDIA_DAYS))
+            )
+        )
+        if not removed:
+            return
+        for key in (E_IMAGE, E_VIDEO):
             self.history.async_update(
-                lambda e: e[E_TIME] == time, {E_VIDEO: media_path(name)}
+                lambda e, key=key: media_name(e.get(key) or "") in removed, {key: ""}
             )

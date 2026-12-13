@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime, timedelta
 from http import HTTPStatus
 import logging
@@ -14,9 +15,9 @@ from aiohttp import web
 from homeassistant.components import camera as camera_component
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.components.http.auth import async_sign_path
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 from .const import DOMAIN
 
@@ -26,9 +27,12 @@ MEDIA_URL = f"/api/{DOMAIN}/media"
 # Only file names created by this integration are served
 MEDIA_FILE_RE = re.compile(r"^\d{8}_\d{6}_\d{10}\.(jpg|mp4)$")
 SNAPSHOT_TIMEOUT = 10
+# Critical pushes wait less for the camera: the alert matters more than the image
+SNAPSHOT_TIMEOUT_CRITICAL = 4
 # Signatures handed to the card are renewed when less than this is left
 CARD_SIGNATURE_LIFETIME = timedelta(hours=24)
 PUSH_SIGNATURE_LIFETIME = timedelta(hours=24)
+PRELOAD_ISSUE_PREFIX = "preload_stream_"
 
 
 def media_dir(hass: HomeAssistant) -> Path:
@@ -44,6 +48,34 @@ def media_path(name: str) -> str:
 def is_own_media(path: str) -> bool:
     """Return whether a URL path points to a file served by this integration."""
     return path.startswith(f"{MEDIA_URL}/")
+
+
+def media_name(path: str) -> str | None:
+    """Return the file name of an own media path, or None for other paths."""
+    if not path or not is_own_media(path):
+        return None
+    name = path.removeprefix(f"{MEDIA_URL}/").split("?", 1)[0]
+    return name if MEDIA_FILE_RE.match(name) else None
+
+
+async def async_delete_media(hass: HomeAssistant, names: Iterable[str]) -> int:
+    """Delete the given media files; missing files are ignored."""
+    folder = media_dir(hass)
+    names = [n for n in names if MEDIA_FILE_RE.match(n)]
+
+    def _delete() -> int:
+        removed = 0
+        for name in names:
+            try:
+                (folder / name).unlink()
+                removed += 1
+            except FileNotFoundError:
+                continue
+            except OSError as err:
+                _LOGGER.warning("Could not delete %s: %s", name, err)
+        return removed
+
+    return await hass.async_add_executor_job(_delete) if names else 0
 
 
 async def async_prepare_media_dir(hass: HomeAssistant) -> Path:
@@ -63,12 +95,12 @@ async def async_prepare_media_dir(hass: HomeAssistant) -> Path:
     return resolved
 
 
-async def async_save_snapshot(hass: HomeAssistant, entity_id: str, name: str) -> bool:
+async def async_save_snapshot(
+    hass: HomeAssistant, entity_id: str, name: str, timeout: int = SNAPSHOT_TIMEOUT
+) -> bool:
     """Save a snapshot of the camera; return False if none could be taken."""
     try:
-        image = await camera_component.async_get_image(
-            hass, entity_id, timeout=SNAPSHOT_TIMEOUT
-        )
+        image = await camera_component.async_get_image(hass, entity_id, timeout=timeout)
     except HomeAssistantError as err:
         _LOGGER.warning("No snapshot from %s: %s", entity_id, err)
         return False
@@ -127,8 +159,23 @@ async def async_preload_stream_enabled(
     try:
         settings = await prefs.get_dynamic_stream_settings(entity_id)
     except Exception:  # noqa: BLE001 - only used for a hint
+        # The camera preferences are not a public API; without them the
+        # repair hint is skipped, recording still works.
+        _LOGGER.debug("Cannot read the preload stream setting of %s", entity_id)
         return None
     return bool(settings.preload_stream)
+
+
+@callback
+def async_remove_stale_issues(hass: HomeAssistant) -> None:
+    """Remove preload stream hints of cameras that no longer exist."""
+    entities = er.async_get(hass)
+    for domain, issue_id in list(ir.async_get(hass).issues):
+        if domain != DOMAIN or not issue_id.startswith(PRELOAD_ISSUE_PREFIX):
+            continue
+        entity_id = issue_id.removeprefix(PRELOAD_ISSUE_PREFIX)
+        if entities.async_get(entity_id) is None and hass.states.get(entity_id) is None:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 async def async_check_preload_stream(hass: HomeAssistant, entity_id: str) -> None:
@@ -137,7 +184,7 @@ async def async_check_preload_stream(hass: HomeAssistant, entity_id: str) -> Non
     The setting is never changed automatically.
     """
     enabled = await async_preload_stream_enabled(hass, entity_id)
-    issue_id = f"preload_stream_{entity_id}"
+    issue_id = f"{PRELOAD_ISSUE_PREFIX}{entity_id}"
     if enabled is False:
         state = hass.states.get(entity_id)
         ir.async_create_issue(
@@ -209,15 +256,18 @@ class CardSigner:
         return result
 
 
-async def async_cleanup_media(hass: HomeAssistant, max_age_days: int) -> int:
-    """Delete snapshots and clips older than the given number of days."""
+async def async_cleanup_media(hass: HomeAssistant, max_age_days: int) -> list[str]:
+    """Delete snapshots and clips older than the given number of days.
+
+    Returns the names of the deleted files.
+    """
     folder = media_dir(hass)
     cutoff = time.time() - max_age_days * 86400
 
-    def _cleanup() -> int:
+    def _cleanup() -> list[str]:
         if not folder.is_dir():
-            return 0
-        removed = 0
+            return []
+        removed: list[str] = []
         for path in folder.iterdir():
             if not path.is_file():
                 continue
@@ -226,14 +276,16 @@ async def async_cleanup_media(hass: HomeAssistant, max_age_days: int) -> int:
             try:
                 if path.stat().st_mtime < cutoff:
                     path.unlink()
-                    removed += 1
+                    removed.append(path.name)
             except OSError as err:
                 _LOGGER.warning("Could not delete %s: %s", path, err)
         return removed
 
     removed = await hass.async_add_executor_job(_cleanup)
     if removed:
-        _LOGGER.info("Deleted %s media files older than %s days", removed, max_age_days)
+        _LOGGER.info(
+            "Deleted %s media files older than %s days", len(removed), max_age_days
+        )
     return removed
 
 

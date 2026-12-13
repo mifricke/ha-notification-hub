@@ -75,25 +75,34 @@ async def test_resolve_unknown_is_skipped(
 
 
 def test_push_data_per_priority() -> None:
-    """Each priority produces the documented push data."""
+    """Each priority produces the documented push data for iOS and Android."""
     assert build_push_data("normal") == {}
-    assert build_push_data("normal", tap_url=TAP) == {"url": TAP}
-    assert build_push_data("quiet", tap_url=TAP) == {
-        "url": TAP,
+    assert build_push_data("normal", tap_url=TAP) == {"url": TAP, "clickAction": TAP}
+    assert build_push_data("quiet") == {
         "push": {"interruption-level": "passive"},
+        "channel": "Notification Hub quiet",
+        "importance": "low",
     }
     assert build_push_data("urgent") == {
-        "push": {"interruption-level": "time-sensitive"}
+        "push": {"interruption-level": "time-sensitive"},
+        "channel": "Notification Hub urgent",
+        "importance": "high",
+        "priority": "high",
+        "ttl": 0,
     }
     assert build_push_data(
         "critical", tap_url=TAP, notification_id="notification_1"
     ) == {
         "url": TAP,
+        "clickAction": TAP,
         "tag": "notification_1",
         "push": {
             "sound": {"name": "default", "critical": 1, "volume": 1.0},
             "interruption-level": "critical",
         },
+        "channel": "alarm_stream",
+        "priority": "high",
+        "ttl": 0,
         "actions": [
             {"action": "NOTIFICATION_HUB_CONFIRM_notification_1", "title": "Confirm"}
         ],
@@ -116,7 +125,7 @@ async def test_send_to_default_recipient(
     assert call.data == {
         "title": "Haustür",
         "message": "Es hat geklingelt",
-        "data": {"url": TAP},
+        "data": {"url": TAP, "clickAction": TAP},
     }
     entries = _history(setup_entry)
     assert len(entries) == 1

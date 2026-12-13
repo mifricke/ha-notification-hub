@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+import asyncio
 from http import HTTPStatus
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
@@ -14,8 +13,6 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.notification_hub.const import (
     CONF_DELETE_ADMIN_ONLY,
-    CONF_LEGACY_CARD_NAME,
-    CONF_MAX_ENTRIES,
     DOMAIN,
     STORAGE_KEY,
 )
@@ -226,33 +223,44 @@ async def test_sensors(hass: HomeAssistant, setup_entry) -> None:
         hass.states.get("sensor.notification_hub_last_notification").state == "unknown"
     )
 
-    now = dt_util.now()
     _entry(history, "a")
-    _entry(
-        history,
-        "crit",
-        priority="critical",
-        notification_id="notification_x",
-        open_until=(now + timedelta(minutes=5)).isoformat(),
-    )
-    _entry(
-        history,
-        "old crit",
-        priority="critical",
-        notification_id="notification_y",
-        open_until=(now - timedelta(minutes=5)).isoformat(),
-    )
+    _entry(history, "b")
     await hass.async_block_till_done()
 
     count = hass.states.get("sensor.notification_hub_history_entries")
-    assert count.state == "3"
+    assert count.state == "2"
     assert "entries" not in count.attributes
     last = hass.states.get("sensor.notification_hub_last_notification")
     assert dt_util.parse_datetime(last.state) is not None
-    assert (
-        hass.states.get("sensor.notification_hub_open_critical_notifications").state
-        == "1"
+    open_critical = "sensor.notification_hub_open_critical_notifications"
+    assert hass.states.get(open_critical).state == "0"
+
+
+async def test_open_critical_sensor_follows_repeats(
+    hass: HomeAssistant, phones, setup_entry
+) -> None:
+    """Open critical notifications count even when not kept in the history."""
+    open_critical = "sensor.notification_hub_open_critical_notifications"
+    result = await hass.services.async_call(
+        DOMAIN,
+        "send",
+        {
+            "title": "Alarm",
+            "message": "m",
+            "priority": "critical",
+            "save_to_history": False,
+        },
+        blocking=True,
+        return_response=True,
     )
+    await hass.async_block_till_done()
+    assert hass.states.get(open_critical).state == "1"
+
+    await hass.services.async_call(
+        DOMAIN, "confirm", {"id": result["id"]}, blocking=True
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get(open_critical).state == "0"
 
 
 # --- frontend -----------------------------------------------------------------------
@@ -277,15 +285,35 @@ async def test_card_is_registered(
     assert not [u for u in hass.data[DATA_EXTRA_MODULE_URL].urls if DOMAIN in u]
 
 
-async def test_card_legacy_name_option(hass: HomeAssistant, options) -> None:
-    """The legacy card name is only requested when enabled."""
-    from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
+async def test_websocket_subscription_survives_reload(
+    hass: HomeAssistant, setup_entry, hass_ws_client
+) -> None:
+    """Changing the options reloads the entry; open cards keep getting updates."""
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe"})
+    assert (await client.receive_json())["success"]
+    await client.receive_json()
 
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        options={**options, CONF_LEGACY_CARD_NAME: True, CONF_MAX_ENTRIES: 5},
-    )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    urls = [u for u in hass.data[DATA_EXTRA_MODULE_URL].urls if DOMAIN in u]
-    assert urls and urls[0].endswith("&legacy=1")
+    await hass.config_entries.async_reload(setup_entry.entry_id)
+    await hass.async_block_till_done()
+    # After the reload the current history is sent again
+    msg = await asyncio.wait_for(client.receive_json(), 2)
+    assert msg["event"]["entries"] == []
+
+    _entry(setup_entry.runtime_data.history, "after reload")
+    msg = await asyncio.wait_for(client.receive_json(), 2)
+    assert [e["title"] for e in msg["event"]["entries"]] == ["after reload"]
+
+
+async def test_stored_entries_are_completed(hass: HomeAssistant, hass_storage) -> None:
+    """Entries with missing fields get defaults instead of breaking lookups."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"entries": [{"time": "2026-12-13T08:00:00.000+01:00", "title": "x"}]},
+    }
+    history = NotificationHistory(hass, 10)
+    await history.async_load()
+    [entry] = history.entries
+    assert entry["title"] == "x"
+    assert entry["id"] == "" and entry["status"] == "" and entry["priority"] == "normal"

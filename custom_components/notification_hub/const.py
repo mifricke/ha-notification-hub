@@ -21,7 +21,6 @@ CONF_MEDIA_DAYS: Final = "media_days"
 CONF_CLIP_DURATION: Final = "clip_duration"
 CONF_CLIP_LOOKBACK: Final = "clip_lookback"
 CONF_DELETE_ADMIN_ONLY: Final = "delete_admin_only"
-CONF_LEGACY_CARD_NAME: Final = "legacy_card_name"
 
 DEFAULT_MAX_ENTRIES: Final = 50
 DEFAULT_MEDIA_DAYS: Final = 30
@@ -95,6 +94,10 @@ STATUS_CONFIRMED: Final = "confirmed"
 # Frontend
 FRONTEND_URL_BASE: Final = f"/{DOMAIN}/frontend"
 CARD_FILENAME: Final = "notification-hub-card.js"
+
+# Dispatcher signals
+SIGNAL_HISTORY_CHANGED: Final = f"{DOMAIN}_history_changed"
+SIGNAL_CRITICAL_CHANGED: Final = f"{DOMAIN}_critical_changed"
 
 # Websocket commands
 WS_LIST: Final = f"{DOMAIN}/list"

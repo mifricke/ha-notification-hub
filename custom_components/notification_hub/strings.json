@@ -16,8 +16,7 @@
           "media_days": "Keep images and videos",
           "clip_duration": "Recording time after trigger",
           "clip_lookback": "Lookback before trigger",
-          "delete_admin_only": "Deleting only for administrators",
-          "legacy_card_name": "Also register the legacy card name"
+          "delete_admin_only": "Deleting only for administrators"
         },
         "data_description": {
           "default_recipients": "Devices with the companion app that receive a message when no recipient is given.",
@@ -25,13 +24,15 @@
           "tap_url": "View that opens when tapping the push, e.g. /dashboard-home/messages. Empty: no link.",
           "external_url": "Leave empty: pushes carry a relative image path that the companion app loads over its current connection. Only set it if images in pushes stay empty; then an absolute, signed URL with this address is sent.",
           "max_entries": "Older entries are removed.",
-          "media_days": "Snapshots and clips older than this are deleted daily.",
+          "media_days": "Snapshots and clips older than this are deleted daily; the history entries stay, without image.",
           "clip_duration": "Seconds recorded after the trigger. The lookback is added automatically in front, so the clip is about this time plus the lookback long (default 10 s + 5 s = 15 s).",
           "clip_lookback": "Seconds before the trigger that are placed in front of the clip automatically. Requires “Preload stream” on the camera; without it the clip starts at the trigger.",
-          "delete_admin_only": "Only administrators may delete history entries (checked on the server).",
-          "legacy_card_name": "Makes the card also available as custom:benachrichtigungs-verlauf-card. Only enable once the old inline card has been removed."
+          "delete_admin_only": "Only administrators may delete history entries (checked on the server)."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Enter a full address starting with http:// or https://, e.g. https://ha.example.org"
     }
   },
   "options": {
@@ -47,8 +48,7 @@
           "media_days": "[%key:component::notification_hub::config::step::user::data::media_days%]",
           "clip_duration": "[%key:component::notification_hub::config::step::user::data::clip_duration%]",
           "clip_lookback": "[%key:component::notification_hub::config::step::user::data::clip_lookback%]",
-          "delete_admin_only": "[%key:component::notification_hub::config::step::user::data::delete_admin_only%]",
-          "legacy_card_name": "[%key:component::notification_hub::config::step::user::data::legacy_card_name%]"
+          "delete_admin_only": "[%key:component::notification_hub::config::step::user::data::delete_admin_only%]"
         },
         "data_description": {
           "default_recipients": "[%key:component::notification_hub::config::step::user::data_description::default_recipients%]",
@@ -59,10 +59,12 @@
           "media_days": "[%key:component::notification_hub::config::step::user::data_description::media_days%]",
           "clip_duration": "[%key:component::notification_hub::config::step::user::data_description::clip_duration%]",
           "clip_lookback": "[%key:component::notification_hub::config::step::user::data_description::clip_lookback%]",
-          "delete_admin_only": "[%key:component::notification_hub::config::step::user::data_description::delete_admin_only%]",
-          "legacy_card_name": "[%key:component::notification_hub::config::step::user::data_description::legacy_card_name%]"
+          "delete_admin_only": "[%key:component::notification_hub::config::step::user::data_description::delete_admin_only%]"
         }
       }
+    },
+    "error": {
+      "invalid_url": "[%key:component::notification_hub::config::error::invalid_url%]"
     }
   },
   "device": {

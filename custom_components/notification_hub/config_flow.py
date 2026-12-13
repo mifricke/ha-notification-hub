@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlsplit
 
 import voluptuous as vol
 
@@ -21,7 +22,6 @@ from .const import (
     CONF_DEFAULT_RECIPIENTS,
     CONF_DELETE_ADMIN_ONLY,
     CONF_EXTERNAL_URL,
-    CONF_LEGACY_CARD_NAME,
     CONF_MAX_ENTRIES,
     CONF_MEDIA_DAYS,
     CONF_SYSTEM_RECIPIENTS,
@@ -43,7 +43,6 @@ DEFAULT_OPTIONS: dict[str, Any] = {
     CONF_CLIP_DURATION: DEFAULT_CLIP_DURATION,
     CONF_CLIP_LOOKBACK: DEFAULT_CLIP_LOOKBACK,
     CONF_DELETE_ADMIN_ONLY: True,
-    CONF_LEGACY_CARD_NAME: False,
 }
 
 _DEVICES = selector.DeviceSelector(
@@ -100,9 +99,6 @@ def _schema(values: dict[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_DELETE_ADMIN_ONLY, default=v[CONF_DELETE_ADMIN_ONLY]
             ): selector.BooleanSelector(),
-            vol.Required(
-                CONF_LEGACY_CARD_NAME, default=v[CONF_LEGACY_CARD_NAME]
-            ): selector.BooleanSelector(),
         }
     )
 
@@ -124,6 +120,17 @@ def _clean(user_input: dict[str, Any]) -> dict[str, Any]:
     return options
 
 
+def _errors(options: dict[str, Any]) -> dict[str, str]:
+    """Return form errors for the normalized options."""
+    errors: dict[str, str] = {}
+    url = options[CONF_EXTERNAL_URL]
+    if url:
+        parts = urlsplit(url)
+        if parts.scheme not in ("http", "https") or not parts.netloc:
+            errors[CONF_EXTERNAL_URL] = "invalid_url"
+    return errors
+
+
 class NotificationHubConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up Notification Hub from the UI."""
 
@@ -133,11 +140,16 @@ class NotificationHubConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Ask for the settings."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(
-                title="Notification Hub", data={}, options=_clean(user_input)
-            )
-        return self.async_show_form(step_id="user", data_schema=_schema({}))
+            options = _clean(user_input)
+            if not (errors := _errors(options)):
+                return self.async_create_entry(
+                    title="Notification Hub", data={}, options=options
+                )
+        return self.async_show_form(
+            step_id="user", data_schema=_schema(user_input or {}), errors=errors
+        )
 
     @staticmethod
     @callback
@@ -153,8 +165,13 @@ class NotificationHubOptionsFlow(OptionsFlowWithReload):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Show the settings form."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(data=_clean(user_input))
+            options = _clean(user_input)
+            if not (errors := _errors(options)):
+                return self.async_create_entry(data=options)
         return self.async_show_form(
-            step_id="init", data_schema=_schema(dict(self.config_entry.options))
+            step_id="init",
+            data_schema=_schema(user_input or dict(self.config_entry.options)),
+            errors=errors,
         )

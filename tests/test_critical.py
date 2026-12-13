@@ -349,3 +349,26 @@ async def test_resume_after_window_passed(
     assert len(_pushes(phones)) == 1
     assert [e.data["id"] for e in unconfirmed] == [notification_id]
     assert setup_entry.runtime_data.critical.open_ids == []
+
+
+async def test_critical_without_recipient_is_not_repeated(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, phones, setup_entry
+) -> None:
+    """Nobody could confirm, so nothing repeats and nothing stays open."""
+    hass.config_entries.async_update_entry(
+        setup_entry,
+        options={
+            **setup_entry.options,
+            "default_recipients": [],
+            "system_recipients": [],
+        },
+    )
+    await _settle(hass)
+    entry = hass.config_entries.async_get_entry(setup_entry.entry_id)
+    notification_id = await _send_critical(hass)
+    assert notification_id == ""
+    assert entry.runtime_data.critical.open_ids == []
+    [stored] = entry.runtime_data.history.entries
+    assert stored["priority"] == "critical" and stored["open_until"] == ""
+    await _advance(hass, freezer, 5)
+    assert phones.calls == []

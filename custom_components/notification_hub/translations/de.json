@@ -16,8 +16,7 @@
           "media_days": "Bilder und Videos aufbewahren",
           "clip_duration": "Aufnahmedauer nach dem Auslösen",
           "clip_lookback": "Vorlauf vor dem Auslösen",
-          "delete_admin_only": "Löschen nur für Administratoren",
-          "legacy_card_name": "Alten Kartennamen zusätzlich registrieren"
+          "delete_admin_only": "Löschen nur für Administratoren"
         },
         "data_description": {
           "default_recipients": "Geräte mit der HA-App, die eine Nachricht bekommen, wenn kein Empfänger angegeben ist.",
@@ -25,13 +24,15 @@
           "tap_url": "Ansicht, die beim Tippen auf die Push öffnet, z. B. /dashboard-home/messages. Leer = kein Link.",
           "external_url": "Leer lassen: Pushes enthalten einen relativen Bildpfad, den die Companion-App über ihre aktuelle Verbindung lädt. Nur setzen, wenn Bilder in Pushes leer bleiben; dann wird eine absolute, signierte URL mit dieser Adresse gesendet.",
           "max_entries": "Ältere Einträge werden entfernt.",
-          "media_days": "Ältere Snapshots und Clips werden täglich gelöscht.",
+          "media_days": "Ältere Bilder und Videos werden täglich gelöscht; die Einträge im Verlauf bleiben, dann ohne Bild.",
           "clip_duration": "Sekunden, die nach dem Auslösen aufgenommen werden. Der Vorlauf wird automatisch davor gestellt, der Clip ist also etwa so lang wie diese Zeit plus Vorlauf (Standard 10 s + 5 s = 15 s).",
           "clip_lookback": "Sekunden vor dem Auslösen, die automatisch vor den Clip gestellt werden. Dafür muss bei der Kamera „Stream vorladen“ an sein; sonst beginnt der Clip erst beim Auslösen.",
-          "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft).",
-          "legacy_card_name": "Macht die Karte zusätzlich als custom:benachrichtigungs-verlauf-card verfügbar. Erst einschalten, wenn die alte Inline-Karte entfernt ist."
+          "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft)."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Bitte eine vollständige Adresse mit http:// oder https:// eingeben, z. B. https://ha.example.org"
     }
   },
   "options": {
@@ -47,8 +48,7 @@
           "media_days": "Bilder und Videos aufbewahren",
           "clip_duration": "Aufnahmedauer nach dem Auslösen",
           "clip_lookback": "Vorlauf vor dem Auslösen",
-          "delete_admin_only": "Löschen nur für Administratoren",
-          "legacy_card_name": "Alten Kartennamen zusätzlich registrieren"
+          "delete_admin_only": "Löschen nur für Administratoren"
         },
         "data_description": {
           "default_recipients": "Geräte mit der HA-App, die eine Nachricht bekommen, wenn kein Empfänger angegeben ist.",
@@ -59,10 +59,12 @@
           "media_days": "Ältere Snapshots und Clips werden täglich gelöscht.",
           "clip_duration": "Sekunden, die nach dem Auslösen aufgenommen werden. Der Vorlauf wird automatisch davor gestellt, der Clip ist also etwa so lang wie diese Zeit plus Vorlauf (Standard 10 s + 5 s = 15 s).",
           "clip_lookback": "Sekunden vor dem Auslösen, die automatisch vor den Clip gestellt werden. Dafür muss bei der Kamera „Stream vorladen“ an sein; sonst beginnt der Clip erst beim Auslösen.",
-          "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft).",
-          "legacy_card_name": "Macht die Karte zusätzlich als custom:benachrichtigungs-verlauf-card verfügbar. Erst einschalten, wenn die alte Inline-Karte entfernt ist."
+          "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft)."
         }
       }
+    },
+    "error": {
+      "invalid_url": "Bitte eine vollständige Adresse mit http:// oder https:// eingeben, z. B. https://ha.example.org"
     }
   },
   "device": {

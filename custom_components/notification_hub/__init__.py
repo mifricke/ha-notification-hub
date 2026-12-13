@@ -12,22 +12,21 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
 from .const import (
     CARD_FILENAME,
-    CONF_LEGACY_CARD_NAME,
     CONF_MAX_ENTRIES,
-    CONF_MEDIA_DAYS,
     DEFAULT_MAX_ENTRIES,
-    DEFAULT_MEDIA_DAYS,
     DOMAIN,
     FRONTEND_URL_BASE,
+    SIGNAL_HISTORY_CHANGED,
 )
 from .hub import NotificationHub
-from .media import MediaView, async_cleanup_media, async_prepare_media_dir
+from .media import MediaView, async_prepare_media_dir, async_remove_stale_issues
 from .services import async_setup_services
 from .store import NotificationHistory
 from .websocket import async_setup_websocket
@@ -69,29 +68,31 @@ async def async_setup_entry(
     history = NotificationHistory(
         hass, int(entry.options.get(CONF_MAX_ENTRIES, DEFAULT_MAX_ENTRIES))
     )
-    await history.async_load()
+    # The hub is created first: it deletes the media of entries trimmed on load
     hub = NotificationHub(hass, entry, history)
+    await history.async_load()
     entry.runtime_data = hub
     await hub.critical.async_setup()
     await async_prepare_media_dir(hass)
+    async_remove_stale_issues(hass)
 
-    async def _async_daily_cleanup(_now: datetime) -> None:
-        await async_cleanup_media(
-            hass, int(entry.options.get(CONF_MEDIA_DAYS, DEFAULT_MEDIA_DAYS))
-        )
+    async def _async_cleanup(_now: datetime | None = None) -> None:
+        await hub.async_cleanup_media()
 
     entry.async_on_unload(
         async_track_time_change(
-            hass,
-            _async_daily_cleanup,
-            hour=CLEANUP_HOUR,
-            minute=CLEANUP_MINUTE,
-            second=0,
+            hass, _async_cleanup, hour=CLEANUP_HOUR, minute=CLEANUP_MINUTE, second=0
         )
     )
+    # Also clean up once after start, in case Home Assistant was off at night
+    entry.async_create_background_task(
+        hass, _async_cleanup(), "notification_hub media cleanup"
+    )
 
-    await _async_register_card(hass, entry)
+    await _async_register_card(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Open dashboard cards show the (reloaded) history again
+    async_dispatcher_send(hass, SIGNAL_HISTORY_CHANGED)
     return True
 
 
@@ -108,18 +109,12 @@ async def async_unload_entry(
     return unloaded
 
 
-async def _async_register_card(
-    hass: HomeAssistant, entry: NotificationHubConfigEntry
-) -> None:
+async def _async_register_card(hass: HomeAssistant) -> None:
     """Load the dashboard card on every frontend, no resource needed.
 
     The integration version in the URL busts browser caches after updates.
-    The legacy card name is only registered when enabled in the options, so
-    an existing card of that name keeps working during a test phase.
     """
     integration = await async_get_integration(hass, DOMAIN)
     url = f"{FRONTEND_URL_BASE}/{CARD_FILENAME}?v={integration.version}"
-    if entry.options.get(CONF_LEGACY_CARD_NAME):
-        url += "&legacy=1"
     frontend.add_extra_js_url(hass, url)
     hass.data[DATA_CARD_URL] = url

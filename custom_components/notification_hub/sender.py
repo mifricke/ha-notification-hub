@@ -87,6 +87,14 @@ def resolve_recipients(hass: HomeAssistant, targets: Iterable[str]) -> list[str]
     return services
 
 
+# Android notification channels per priority. The companion app creates a
+# channel on first use with the given importance; "alarm_stream" is the
+# app's special channel that rings like an alarm, even in Do Not Disturb.
+ANDROID_CHANNEL_QUIET = "Notification Hub quiet"
+ANDROID_CHANNEL_URGENT = "Notification Hub urgent"
+ANDROID_CHANNEL_CRITICAL = "alarm_stream"
+
+
 def build_push_data(
     priority: str,
     *,
@@ -95,22 +103,37 @@ def build_push_data(
     notification_id: str | None = None,
     confirm_label: str = "Confirm",
 ) -> dict[str, Any]:
-    """Build the ``data`` part of the push for the given priority."""
+    """Build the ``data`` part of the push for the given priority.
+
+    The payload carries the fields of both apps; each app ignores the keys
+    of the other platform (``push`` and ``url`` are iOS, ``channel``,
+    ``importance``, ``priority``, ``ttl`` and ``clickAction`` are Android).
+    """
     data: dict[str, Any] = {}
     if tap_url:
         data["url"] = tap_url
+        data["clickAction"] = tap_url
     if image_url:
         data["image"] = image_url
     if priority == PRIORITY_QUIET:
         data["push"] = {"interruption-level": "passive"}
+        data["channel"] = ANDROID_CHANNEL_QUIET
+        data["importance"] = "low"
     elif priority == PRIORITY_URGENT:
         data["push"] = {"interruption-level": "time-sensitive"}
+        data["channel"] = ANDROID_CHANNEL_URGENT
+        data["importance"] = "high"
+        data["priority"] = "high"
+        data["ttl"] = 0
     elif priority == PRIORITY_CRITICAL:
         data["tag"] = notification_id
         data["push"] = {
             "sound": {"name": "default", "critical": 1, "volume": 1.0},
             "interruption-level": "critical",
         }
+        data["channel"] = ANDROID_CHANNEL_CRITICAL
+        data["priority"] = "high"
+        data["ttl"] = 0
         data["actions"] = [
             {
                 "action": f"{CONFIRM_ACTION_PREFIX}{notification_id}",

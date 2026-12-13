@@ -75,6 +75,15 @@ def recorder(hass: HomeAssistant) -> FakeRecorder:
 
 
 @pytest.fixture(autouse=True)
+def empty_media_dir(hass: HomeAssistant) -> None:
+    """Start every test with an empty media folder."""
+    folder = media_dir(hass)
+    if folder.is_dir():
+        for path in folder.iterdir():
+            path.unlink()
+
+
+@pytest.fixture(autouse=True)
 def preload_on():
     """Pretend that "preload stream" is on, unless a test changes it."""
     with patch(
@@ -322,7 +331,9 @@ async def test_cleanup_removes_old_files(hass: HomeAssistant, setup_entry) -> No
     for path in (old, old_clip, foreign):
         os.utime(path, (past, past))
 
-    assert await async_cleanup_media(hass, 30) == 2
+    assert sorted(await async_cleanup_media(hass, 30)) == sorted(
+        [old.name, old_clip.name]
+    )
     assert not old.exists() and not old_clip.exists()
     assert new.exists() and foreign.exists()
 
@@ -332,7 +343,7 @@ async def test_daily_cleanup_runs_at_night(
 ) -> None:
     """The cleanup runs daily at 03:17 with the configured age."""
     with patch(
-        "custom_components.notification_hub.async_cleanup_media", return_value=0
+        "custom_components.notification_hub.hub.async_cleanup_media", return_value=[]
     ) as cleanup:
         now = dt_util.now()
         target = now.replace(hour=3, minute=17, second=0, microsecond=0)
@@ -355,3 +366,130 @@ async def test_preload_stream_lookup_with_camera_component(hass: HomeAssistant) 
     assert await async_preload_stream_enabled(hass, CAMERA) is False
     await hass.data[DATA_CAMERA_PREFS].async_update(CAMERA, preload_stream=True)
     assert await async_preload_stream_enabled(hass, CAMERA) is True
+
+
+async def test_cleanup_also_runs_after_start(
+    hass: HomeAssistant, options, setup_entry
+) -> None:
+    """Missed nightly runs are caught up when the entry is set up."""
+    with patch(
+        "custom_components.notification_hub.hub.async_cleanup_media", return_value=[]
+    ) as cleanup:
+        await hass.config_entries.async_reload(setup_entry.entry_id)
+        await hass.async_block_till_done()
+    cleanup.assert_called_once_with(hass, 30)
+
+
+async def test_cleanup_drops_deleted_media_from_history(
+    hass: HomeAssistant, phones, setup_entry, snapshot, recorder
+) -> None:
+    """Entries keep their text but no longer point to deleted files."""
+    recorder.done.set()
+    await _send(hass, video=True)
+    hub = setup_entry.runtime_data
+    entry = hub.history.entries[0]
+    assert entry["image"] and entry["video"]
+    past = time.time() - 31 * 86400
+    for path in media_dir(hass).iterdir():
+        os.utime(path, (past, past))
+
+    await hub.async_cleanup_media()
+    entry = hub.history.entries[0]
+    assert entry["image"] == "" and entry["video"] == ""
+    assert entry["title"] == "Front door"
+
+
+async def test_deleting_entries_deletes_their_media(
+    hass: HomeAssistant, phones, setup_entry, snapshot, recorder
+) -> None:
+    """Deleting an entry, all entries or trimming removes the files right away."""
+    recorder.done.set()
+    await _send(hass, video=True)
+    await _send(hass, title="second")
+    history = setup_entry.runtime_data.history
+    first, second = history.entries[1], history.entries[0]
+    files = lambda: sorted(p.name for p in media_dir(hass).iterdir())  # noqa: E731
+    assert len(files()) == 3
+
+    await hass.services.async_call(
+        DOMAIN, "delete", {"time": first["time"]}, blocking=True
+    )
+    await hass.async_block_till_done()
+    assert files() == [second["image"].rsplit("/", 1)[1]]
+
+    await hass.services.async_call(DOMAIN, "delete", {"all": True}, blocking=True)
+    await hass.async_block_till_done()
+    assert files() == []
+
+    # Entries pushed out by the history limit lose their files too
+    history.max_entries = 1
+    await _send(hass, title="a")
+    await _send(hass, title="b")
+    assert [e["title"] for e in history.entries] == ["b"]
+    assert files() == [history.entries[0]["image"].rsplit("/", 1)[1]]
+
+
+async def test_clip_of_deleted_entry_is_removed(
+    hass: HomeAssistant, phones, setup_entry, snapshot, recorder
+) -> None:
+    """A clip that finishes after its entry was deleted is not kept."""
+    await hass.services.async_call(
+        DOMAIN,
+        "send",
+        {"title": "t", "message": "m", "camera": CAMERA, "video": True},
+        blocking=True,
+    )
+    for _ in range(3):
+        await asyncio.sleep(0)
+    assert recorder.calls
+    history = setup_entry.runtime_data.history
+    history.async_clear()
+    recorder.done.set()
+    await hass.async_block_till_done()
+    assert list(media_dir(hass).iterdir()) == []
+
+
+async def test_no_clip_without_history(
+    hass: HomeAssistant, phones, setup_entry, snapshot, recorder
+) -> None:
+    """The clip is only shown in the history, so it is skipped without it."""
+    await _send(hass, video=True, save_to_history=False)
+    assert recorder.calls == []
+
+
+async def test_critical_waits_less_for_the_camera(
+    hass: HomeAssistant, phones, setup_entry, snapshot
+) -> None:
+    """A slow camera delays a critical alert by a few seconds at most."""
+    await _send(hass)
+    await _send(hass, priority="critical")
+    assert [c.kwargs["timeout"] for c in snapshot.call_args_list] == [10, 4]
+
+
+async def test_stale_preload_issue_removed(hass: HomeAssistant, options) -> None:
+    """Hints for cameras that no longer exist are removed on setup."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        "preload_stream_camera.gone",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="preload_stream",
+    )
+    hass.states.async_set("camera.still_here", "idle")
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        "preload_stream_camera.still_here",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="preload_stream",
+    )
+    entry = MockConfigEntry(domain=DOMAIN, options=options)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, "preload_stream_camera.gone") is None
+    assert issues.async_get_issue(DOMAIN, "preload_stream_camera.still_here")

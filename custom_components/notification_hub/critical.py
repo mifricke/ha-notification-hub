@@ -9,6 +9,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -23,6 +24,7 @@ from .const import (
     EVENT_CONFIRMED,
     EVENT_UNCONFIRMED,
     MOBILE_APP_ACTION_EVENT,
+    SIGNAL_CRITICAL_CHANGED,
     SOURCE_APP,
     STATUS_CONFIRMED,
     STORAGE_KEY_CRITICAL,
@@ -294,6 +296,7 @@ class CriticalManager:
     @callback
     def _save(self) -> None:
         self._store.async_delay_save(self._data_to_save, 1)
+        async_dispatcher_send(self.hass, SIGNAL_CRITICAL_CHANGED)
 
     @callback
     def _data_to_save(self) -> dict[str, Any]:

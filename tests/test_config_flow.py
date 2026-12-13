@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -64,3 +66,33 @@ async def test_options_flow(hass: HomeAssistant, setup_entry) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert setup_entry.options[CONF_MAX_ENTRIES] == 5
     assert setup_entry.runtime_data.history.max_entries == 5
+
+
+@pytest.mark.parametrize("url", ["ha.example.org", "ftp://ha.example.org", "https://"])
+async def test_invalid_external_url(hass: HomeAssistant, setup_entry, url: str) -> None:
+    """The external URL must be a full http(s) address."""
+    result = await hass.config_entries.options.async_init(setup_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**setup_entry.options, CONF_EXTERNAL_URL: url}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {CONF_EXTERNAL_URL: "invalid_url"}
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {**setup_entry.options, CONF_EXTERNAL_URL: "http://192.0.2.10:8123/"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert setup_entry.options[CONF_EXTERNAL_URL] == "http://192.0.2.10:8123"
+
+
+async def test_invalid_url_in_user_step(hass: HomeAssistant) -> None:
+    """The first setup checks the URL as well."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_EXTERNAL_URL: "example.org"}
+    )
+    assert result["errors"] == {CONF_EXTERNAL_URL: "invalid_url"}
