@@ -266,8 +266,9 @@ npm install && npx playwright install chromium
 npm test
 ```
 
-Changes are listed in the [changelog](CHANGELOG.md). For a release, raise
-`version` in `manifest.json`, add the changelog entry and publish a GitHub
+Changes are listed in the [changelog](CHANGELOG.md) under *Unreleased*. For a
+release, raise `version` in `manifest.json`, turn *Unreleased* into the
+version's entry and publish a GitHub
 release with the tag `<version>` (e.g. `1.2.0`); a workflow checks that all
 three match.
 
