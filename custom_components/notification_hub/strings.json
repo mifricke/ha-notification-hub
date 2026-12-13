@@ -23,7 +23,7 @@
           "default_recipients": "Devices with the companion app that receive a message when no recipient is given.",
           "system_recipients": "Devices for system messages, and the last fallback if no other recipient is left.",
           "tap_url": "View that opens when tapping the push, e.g. /dashboard-home/messages. Empty: no link.",
-          "external_url": "Address under which images in pushes are reachable from outside. Empty: determined automatically.",
+          "external_url": "Leave empty: pushes carry a relative image path that the companion app loads over its current connection. Only set it if images in pushes stay empty; then an absolute, signed URL with this address is sent.",
           "max_entries": "Older entries are removed.",
           "media_days": "Snapshots and clips older than this are deleted daily.",
           "clip_duration": "Seconds recorded after the trigger. The lookback is added automatically in front, so the clip is about this time plus the lookback long (default 10 s + 5 s = 15 s).",

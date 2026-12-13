@@ -144,10 +144,12 @@ paths, cleanup, repair hint "preload stream".
     runtime in `async_setup_entry`.
   - `MediaView` at `/api/notification_hub/media/{name}` (auth required, only
     names matching the pattern, `FileResponse` for range requests).
-  - Push image: absolute URL from the option `external_url` or
-    `get_url(prefer_external=True, allow_cloud=True)` + path signed with the
-    content user, valid 24 h (critical: 24 h + rest of the repeat window).
-    No URL known → push without image, warning in the log.
+  - Push image: relative, unsigned path by default. The companion app
+    prefixes the server URL it is currently connected with and authenticates
+    itself (tested on iOS on 2026-12-13: relative path works, a relative
+    *signed* path does not load). Only with the option `external_url` an
+    absolute URL is sent, path signed with the content user, valid 24 h
+    (critical: 24 h + rest of the repeat window). Android not tested yet.
   - `CardSigner`: websocket `list`/`subscribe` sign own media paths per
     connection (24 h) and reuse a signature until less than 12 h are left, so
     the card does not rebuild entries (running videos keep playing). The

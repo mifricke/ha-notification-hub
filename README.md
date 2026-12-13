@@ -49,8 +49,12 @@ German name in the UI: *Benachrichtigungszentrale*.
   is complete.
 - **Protected media:** snapshots and clips are stored in
   `/config/notification_hub/media/` (not under `www`) and are only served to
-  logged-in users or via short-lived signed links (the push gets a link valid
-  for 24 hours, or for the whole repeat window of a critical notification).
+  logged-in users. Pushes carry a relative image path; the companion app
+  prefixes the server URL it is currently connected with and authenticates
+  itself, so images load at home, on the road and through a VPN alike. If an
+  external base URL is configured, pushes get an absolute signed link instead
+  (valid for 24 hours, or for the whole repeat window of a critical
+  notification).
   Old files are deleted every night at 03:17.
 - **Server-side admin check** for deleting history entries (can be turned off).
 
@@ -80,7 +84,7 @@ Only one instance can be set up.
 | Default recipients | – | Companion app devices that get a message when the action names no recipient |
 | System recipients | – | Devices for system messages and the last fallback if no other recipient is left |
 | Tap target | – | View opened when tapping the push, e.g. `/dashboard-home/messages` |
-| External base URL | automatic | Address under which images in pushes are reachable from outside (default: the external or Nabu Casa URL of Home Assistant) |
+| External base URL | empty | Only needed if images in pushes stay empty: pushes then carry an absolute signed URL with this address instead of a relative path |
 | Maximum history entries | 50 | Older entries are removed |
 | Keep images and videos | 30 days | Older snapshots and clips are deleted nightly; history entries stay |
 | Recording time after trigger | 10 s | Seconds recorded after the trigger |

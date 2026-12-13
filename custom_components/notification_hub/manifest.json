@@ -1,7 +1,7 @@
 {
   "domain": "notification_hub",
   "name": "Notification Hub",
-  "after_dependencies": ["camera", "cloud", "mobile_app"],
+  "after_dependencies": ["camera", "mobile_app"],
   "codeowners": ["@mifricke"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "websocket_api"],
@@ -11,5 +11,5 @@
   "issue_tracker": "https://github.com/mifricke/ha-notification-hub/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.3.3"
+  "version": "0.4.0"
 }

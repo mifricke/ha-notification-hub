@@ -17,7 +17,6 @@ from homeassistant.components.http.auth import async_sign_path
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.network import NoURLAvailableError, get_url
 
 from .const import DOMAIN
 
@@ -157,14 +156,9 @@ async def async_check_preload_stream(hass: HomeAssistant, entity_id: str) -> Non
         ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
-def external_base_url(hass: HomeAssistant, configured: str | None) -> str | None:
-    """Return the base URL under which phones reach Home Assistant."""
-    if configured:
-        return configured.rstrip("/")
-    try:
-        return get_url(hass, prefer_external=True, allow_cloud=True)
-    except NoURLAvailableError:
-        return None
+def external_base_url(configured: str | None) -> str | None:
+    """Return the configured base URL for absolute push image URLs, if any."""
+    return configured.rstrip("/") if configured else None
 
 
 def sign_for_push(hass: HomeAssistant, path: str, lifetime: timedelta) -> str:

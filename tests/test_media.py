@@ -136,12 +136,15 @@ async def test_snapshot_failure(hass: HomeAssistant, phones, setup_entry, snapsh
     assert setup_entry.runtime_data.history.entries[0]["image"] == ""
 
 
-async def test_no_external_url(hass: HomeAssistant, phones, setup_entry, snapshot) -> None:
-    """Without an external URL the push goes out without image."""
+async def test_relative_image_without_external_url(
+    hass: HomeAssistant, phones, setup_entry, snapshot
+) -> None:
+    """Without an external URL the push carries the relative, unsigned path."""
     with patch("custom_components.notification_hub.hub.external_base_url", return_value=None):
         await _send(hass)
-    assert "image" not in phones.calls[0].data["data"]
-    assert setup_entry.runtime_data.history.entries[0]["image"]
+    entry = setup_entry.runtime_data.history.entries[0]
+    assert phones.calls[0].data["data"]["image"] == entry["image"]
+    assert "authSig" not in entry["image"]
 
 
 async def test_video_filled_in_later(

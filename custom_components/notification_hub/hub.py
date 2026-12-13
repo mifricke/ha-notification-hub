@@ -196,16 +196,20 @@ class NotificationHub:
         return {"id": notification_id, "time": time}
 
     def _push_image_url(self, image_path: str, until: datetime | None) -> str | None:
-        """Return the absolute, signed snapshot URL for the push."""
+        """Return the snapshot URL for the push.
+
+        By default the path stays relative: the companion app prefixes the
+        server URL it is currently connected with and authenticates the
+        request itself, so the image loads at home, on the road and through
+        a VPN alike. A signed path is not used there, the app fails to load
+        it. Only with a configured external base URL an absolute, signed URL
+        is sent, for apps or setups that cannot resolve relative paths.
+        """
         if not image_path:
             return None
-        base = external_base_url(self.hass, self.options.get(CONF_EXTERNAL_URL))
+        base = external_base_url(self.options.get(CONF_EXTERNAL_URL))
         if base is None:
-            _LOGGER.warning(
-                "No external URL known; the push is sent without image. Set the "
-                "external base URL in the Notification Hub options"
-            )
-            return None
+            return image_path
         lifetime = PUSH_SIGNATURE_LIFETIME
         if until is not None:
             # Repeated critical pushes must still show the image at the end
