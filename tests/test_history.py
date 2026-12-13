@@ -322,3 +322,4 @@ async def test_stored_entries_are_completed(hass: HomeAssistant, hass_storage) -
     [entry] = history.entries
     assert entry["title"] == "x"
     assert entry["id"] == "" and entry["status"] == "" and entry["priority"] == "normal"
+    assert entry["icon"] == ""

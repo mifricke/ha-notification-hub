@@ -12,8 +12,8 @@ notification history and a dashboard card – set up entirely from the UI.
 ## Features
 
 - **One action** `notification_hub.send` that is fully editable in the
-  automation editor (no YAML needed): title, message, recipients (companion app
-  devices), priority, system message, store in history.
+  automation editor (no YAML needed): title, message, icon, recipients
+  (companion app devices), priority, system message, store in history.
 - **Priorities** for iOS and Android:
 
   | Priority | iPhone | Android |
@@ -39,7 +39,7 @@ notification history and a dashboard card – set up entirely from the UI.
   of open critical notifications.
 - **Dashboard card** `custom:notification-hub-card`, loaded automatically by the
   integration (no dashboard resource needed): day headings, icons and badges per
-  priority, two-tap delete, video player, confirm button for critical
+  priority (or an icon given when sending), two-tap delete, video player, confirm button for critical
   notifications. German and English.
 - **Camera snapshots and clips:** attach a snapshot to the push and the
   history; optionally record a short clip (by default 5 s before and 10 s
@@ -105,6 +105,7 @@ All settings are changed later via *Settings → Devices & services → Notifica
 |---|---|---|
 | `title` | Title (required) | |
 | `message` | Message (required) | |
+| `icon` | Icon such as `mdi:garage-open`, shown in the card instead of the automatic one and in Android pushes. The colour stays by priority | automatic |
 | `recipients` | Companion app devices or notify services (`mobile_app_x` / `notify.mobile_app_x`). Empty = default recipients | |
 | `camera` | Camera whose snapshot is attached | |
 | `video` | Camera only: additionally record a clip that replaces the image in the history | off |
@@ -239,6 +240,8 @@ the same (authenticated connection, image and video paths come signed):
   Android keeps the first setting of a channel.
 - Critical pushes use the app's `alarm_stream` channel, which plays the alarm
   sound even in Do Not Disturb. The *Confirm* button works like on iOS.
+- An `icon` given when sending is used as the small notification icon
+  (`notification_icon`). iOS always shows the app icon.
 - The Android support is built from the companion app documentation and has
   not been tested on a device yet. Feedback is welcome.
 

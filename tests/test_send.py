@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 import pytest
+import voluptuous as vol
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
@@ -110,6 +111,9 @@ def test_push_data_per_priority() -> None:
     assert build_push_data("normal", image_url="https://x/y.jpg") == {
         "image": "https://x/y.jpg"
     }
+    assert build_push_data("normal", icon="mdi:garage-open") == {
+        "notification_icon": "mdi:garage-open"
+    }
 
 
 # --- the action -----------------------------------------------------------------
@@ -134,7 +138,7 @@ async def test_send_to_default_recipient(
     assert entry["message"] == "Es hat geklingelt"
     assert entry["priority"] == "normal"
     assert entry["system"] is False
-    assert entry["image"] == entry["video"] == entry["camera"] == ""
+    assert entry["image"] == entry["video"] == entry["camera"] == entry["icon"] == ""
     assert entry["id"] == entry["open_until"] == entry["status"] == ""
     assert response == {"id": "", "time": entry["time"]}
 
@@ -204,6 +208,28 @@ async def test_confirm_label_follows_language(
     hass.config.language = "en"
     await _send(hass, priority="critical")
     assert phones.calls[-1].data["data"]["actions"][0]["title"] == "Confirm"
+
+
+async def test_icon_in_push_and_history(
+    hass: HomeAssistant, phones, setup_entry
+) -> None:
+    """A given icon goes into the history entry and the Android push."""
+    await _send(hass, icon="mdi:garage-open")
+    assert phones.calls[0].data["data"]["notification_icon"] == "mdi:garage-open"
+    assert _history(setup_entry)[0]["icon"] == "mdi:garage-open"
+
+    await _send(hass, icon="")
+    assert "notification_icon" not in phones.calls[1].data["data"]
+    assert _history(setup_entry)[0]["icon"] == ""
+
+
+async def test_invalid_icon_is_rejected(
+    hass: HomeAssistant, phones, setup_entry
+) -> None:
+    """An icon without prefix is refused by the action schema."""
+    with pytest.raises(vol.Invalid):
+        await _send(hass, icon="garage")
+    assert phones.calls == []
 
 
 async def test_without_history(hass: HomeAssistant, phones, setup_entry) -> None:

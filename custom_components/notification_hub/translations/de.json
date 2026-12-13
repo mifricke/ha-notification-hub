@@ -121,6 +121,10 @@
           "name": "Nachricht",
           "description": "Text der Nachricht."
         },
+        "icon": {
+          "name": "Symbol",
+          "description": "Optional: Symbol der Nachricht in der Dashboard-Karte und in Android-Pushes, z. B. mdi:garage-open. Ohne Angabe wählt die Karte das Symbol nach Priorität und Bild. iOS zeigt immer das App-Symbol."
+        },
         "recipients": {
           "name": "Empfänger",
           "description": "Geräte mit der HA-App, die die Nachricht bekommen (beliebig viele). Leer = Standard-Empfänger."

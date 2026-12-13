@@ -19,6 +19,7 @@ from homeassistant.helpers import config_validation as cv
 from .const import (
     ATTR_ALL,
     ATTR_CAMERA,
+    ATTR_ICON,
     ATTR_ID,
     ATTR_INTERVAL,
     ATTR_MAX_REPEATS,
@@ -51,6 +52,7 @@ SEND_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_TITLE): cv.string,
         vol.Required(ATTR_MESSAGE): cv.string,
+        vol.Optional(ATTR_ICON): vol.Any(None, "", cv.icon),
         vol.Optional(ATTR_RECIPIENTS, default=list): vol.All(
             cv.ensure_list, [cv.string]
         ),
@@ -98,6 +100,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         request = SendRequest(
             title=data[ATTR_TITLE],
             message=data[ATTR_MESSAGE],
+            icon=data.get(ATTR_ICON) or "",
             recipients=[r for r in data[ATTR_RECIPIENTS] if r],
             priority=data[ATTR_PRIORITY],
             system=data[ATTR_SYSTEM],

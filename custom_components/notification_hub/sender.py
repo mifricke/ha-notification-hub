@@ -100,6 +100,7 @@ def build_push_data(
     *,
     tap_url: str | None = None,
     image_url: str | None = None,
+    icon: str | None = None,
     notification_id: str | None = None,
     confirm_label: str = "Confirm",
 ) -> dict[str, Any]:
@@ -107,7 +108,8 @@ def build_push_data(
 
     The payload carries the fields of both apps; each app ignores the keys
     of the other platform (``push`` and ``url`` are iOS, ``channel``,
-    ``importance``, ``priority``, ``ttl`` and ``clickAction`` are Android).
+    ``importance``, ``priority``, ``ttl``, ``clickAction`` and
+    ``notification_icon`` are Android; iOS always shows the app icon).
     """
     data: dict[str, Any] = {}
     if tap_url:
@@ -115,6 +117,8 @@ def build_push_data(
         data["clickAction"] = tap_url
     if image_url:
         data["image"] = image_url
+    if icon:
+        data["notification_icon"] = icon
     if priority == PRIORITY_QUIET:
         data["push"] = {"interruption-level": "passive"}
         data["channel"] = ANDROID_CHANNEL_QUIET

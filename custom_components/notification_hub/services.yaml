@@ -11,6 +11,10 @@ send:
       selector:
         text:
           multiline: true
+    icon:
+      example: "mdi:garage-open"
+      selector:
+        icon:
     recipients:
       selector:
         device:

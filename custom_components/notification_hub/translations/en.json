@@ -121,6 +121,10 @@
           "name": "Message",
           "description": "Text of the message."
         },
+        "icon": {
+          "name": "Icon",
+          "description": "Optional: icon of the message in the dashboard card and in Android pushes, e.g. mdi:garage-open. Without it the card picks the icon by priority and image. iOS always shows the app icon."
+        },
         "recipients": {
           "name": "Recipients",
           "description": "Devices with the HA app that receive the message (any number). Empty = default recipients."

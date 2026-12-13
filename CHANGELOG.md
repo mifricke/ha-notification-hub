@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Optional `icon` field in `notification_hub.send`: the card shows it instead
+  of the automatic icon (the colour still follows the priority), and Android
+  pushes use it as notification icon. iOS always shows the app icon.
+
 ## [1.2.2] - 2026-12-13
 
 ### Changed

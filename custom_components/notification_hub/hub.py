@@ -70,6 +70,7 @@ class SendRequest:
     store: bool
     camera: str | None = None
     video: bool = False
+    icon: str = ""
     interval_minutes: int = 2
     max_repeats: int = 10
 
@@ -157,6 +158,7 @@ class NotificationHub:
                     time=time,
                     title=request.title,
                     message=request.message,
+                    icon=request.icon,
                     priority=request.priority,
                     system=request.system,
                     image=image_path,
@@ -185,6 +187,7 @@ class NotificationHub:
             request.priority,
             tap_url=self.options.get(CONF_TAP_URL) or None,
             image_url=self._push_image_url(image_path, until),
+            icon=request.icon or None,
             notification_id=notification_id or None,
             confirm_label=confirm_title(self.hass.config.language),
         ):

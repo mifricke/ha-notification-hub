@@ -280,6 +280,8 @@ class NotificationHubCard extends HTMLElement {
       else if (prio === 'urgent') { icon = 'mdi:alert-circle-outline'; iconClass = 'i-urgent'; }
       else if (sys) { icon = 'mdi:cog-outline'; iconClass = 'i-system'; }
       else if (prio === 'quiet') { icon = 'mdi:bell-sleep-outline'; iconClass = 'i-quiet'; }
+      // An icon given when sending replaces the symbol; the colour stays by priority.
+      if (e.icon) icon = e.icon;
       let badges = '';
       if (prio === 'critical') badges += `<span class="badge b-critical">${tx.critical}</span>`;
       else if (prio === 'urgent') badges += `<span class="badge b-urgent">${tx.urgent}</span>`;
@@ -298,7 +300,7 @@ class NotificationHubCard extends HTMLElement {
         media = `<a class="media" href="${nhEscape(e.image)}" target="_blank"><img src="${nhEscape(e.image)}" loading="lazy"></a>`;
       }
       parts.push({ key: 'e:' + e.time, time: e.time, html: `<div class="row">
-          <div class="icon ${iconClass}"><ha-icon icon="${icon}"></ha-icon></div>
+          <div class="icon ${iconClass}"><ha-icon icon="${nhEscape(icon)}"></ha-icon></div>
           <div class="content"><span class="title">${nhEscape(e.title)}</span>${badges}<br>${nhEscape(e.message)}${button}</div>
           <div class="side">
             <div class="time">${nhEscape(this._timeLabel(t))}</div>

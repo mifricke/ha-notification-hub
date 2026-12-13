@@ -96,9 +96,9 @@ test('subscribes and renders headings, time, icons, badges and escaping', async 
   const yesterday = new Date(now.getTime() - 86400000);
   const old = new Date(2025, 2, 7, 9, 5);
   const list = [
-    entry({ time: iso(now), title: '<b>Haustür</b>', message: 'a & "b"', priority: 'urgent' }),
+    entry({ time: iso(now), title: '<b>Haustür</b>', message: 'a & "b"', priority: 'urgent', icon: 'mdi:garage-open' }),
     entry({ time: iso(new Date(now.getTime() - 1000)), priority: 'quiet', system: true }),
-    entry({ time: iso(yesterday), priority: 'critical', id: 'meldung_1', open_until: iso(new Date(now.getTime() - 1000)) }),
+    entry({ time: iso(yesterday), priority: 'critical', icon: 'mdi:fire', id: 'meldung_1', open_until: iso(new Date(now.getTime() - 1000)) }),
     entry({ time: iso(old), system: true }),
   ];
   const result = await shadow((l) => {
@@ -124,9 +124,9 @@ test('subscribes and renders headings, time, icons, badges and escaping', async 
   assert.equal(result.titles[0], '&lt;b&gt;Haustür&lt;/b&gt;');
   assert.match(result.content, /a &amp; "b"|a &amp; &quot;b&quot;/);
   assert.deepEqual(result.icons, [
-    'icon i-urgent mdi:alert-circle-outline',
+    'icon i-urgent mdi:garage-open',
     'icon i-system mdi:cog-outline',
-    'icon i-critical mdi:alert-octagon',
+    'icon i-critical mdi:fire',
     'icon i-system mdi:cog-outline',
   ]);
   assert.deepEqual(result.badges, [['Dringend'], ['Leise', 'System'], ['Kritisch', 'Unbestätigt'], ['System']]);

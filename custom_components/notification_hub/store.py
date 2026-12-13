@@ -14,6 +14,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     E_CAMERA,
+    E_ICON,
     E_ID,
     E_IMAGE,
     E_MESSAGE,
@@ -44,6 +45,7 @@ def new_entry(
     time: str,
     title: str,
     message: str,
+    icon: str = "",
     priority: str = PRIORITY_NORMAL,
     system: bool = False,
     image: str = "",
@@ -57,6 +59,7 @@ def new_entry(
         E_TIME: time,
         E_TITLE: title,
         E_MESSAGE: message,
+        E_ICON: icon,
         E_IMAGE: image,
         E_VIDEO: video,
         E_CAMERA: camera,
