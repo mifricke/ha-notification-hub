@@ -107,14 +107,14 @@ test('subscribes and renders headings, time, icons, badges and escaping', async 
     const sr = window.card.shadowRoot;
     return {
       subscribed: window.subscribed,
-      heading: sr.querySelector('.ueberschrift').textContent,
+      heading: sr.querySelector('.header').textContent,
       days: [...sr.querySelectorAll('h3')].map((h) => h.textContent),
-      titles: [...sr.querySelectorAll('.titel')].map((t) => t.innerHTML),
-      inhalt: sr.querySelector('.inhalt').innerHTML,
+      titles: [...sr.querySelectorAll('.title')].map((t) => t.innerHTML),
+      content: sr.querySelector('.content').innerHTML,
       icons: [...sr.querySelectorAll('.icon')].map((i) => i.className + ' ' + i.firstElementChild.getAttribute('icon')),
-      badges: [...sr.querySelectorAll('.eintrag')].map((e) => [...e.querySelectorAll('.badge')].map((b) => b.textContent)),
-      time: sr.querySelectorAll('.zeit')[3].textContent,
-      dels: sr.querySelectorAll('.del').length,
+      badges: [...sr.querySelectorAll('.entry')].map((e) => [...e.querySelectorAll('.badge')].map((b) => b.textContent)),
+      time: sr.querySelectorAll('.time')[3].textContent,
+      dels: sr.querySelectorAll('.delete').length,
       grid: window.card.getGridOptions(),
     };
   }, list);
@@ -122,11 +122,11 @@ test('subscribes and renders headings, time, icons, badges and escaping', async 
   assert.equal(result.heading, 'Benachrichtigungen');
   assert.deepEqual(result.days, ['Heute', 'Gestern', '07.03.2025']);
   assert.equal(result.titles[0], '&lt;b&gt;Haustür&lt;/b&gt;');
-  assert.match(result.inhalt, /a &amp; "b"|a &amp; &quot;b&quot;/);
+  assert.match(result.content, /a &amp; "b"|a &amp; &quot;b&quot;/);
   assert.deepEqual(result.icons, [
-    'icon i-dringend mdi:alert-circle-outline',
+    'icon i-urgent mdi:alert-circle-outline',
     'icon i-system mdi:cog-outline',
-    'icon i-kritisch mdi:alert-octagon',
+    'icon i-critical mdi:alert-octagon',
     'icon i-system mdi:cog-outline',
   ]);
   assert.deepEqual(result.badges, [['Dringend'], ['Leise', 'System'], ['Kritisch', 'Unbestätigt'], ['System']]);
@@ -140,13 +140,13 @@ test('empty list and subscription error', async () => {
   const empty = await shadow(() => {
     window.mount({});
     window.push([]);
-    return window.card.shadowRoot.querySelector('.leer').textContent;
+    return window.card.shadowRoot.querySelector('.empty').textContent;
   });
   assert.equal(empty, 'Noch keine Benachrichtigungen.');
   await openPage();
   await shadow(() => { window.mount({}, { subscribeFails: true }); });
-  await page.waitForFunction(() => window.card.shadowRoot.querySelector('.leer')
-    && window.card.shadowRoot.querySelector('.leer').textContent.includes('nicht eingerichtet'));
+  await page.waitForFunction(() => window.card.shadowRoot.querySelector('.empty')
+    && window.card.shadowRoot.querySelector('.empty').textContent.includes('nicht eingerichtet'));
 });
 
 test('two-tap delete calls the integration action, admins only', async () => {
@@ -156,27 +156,27 @@ test('two-tap delete calls the integration action, admins only', async () => {
     window.mount({});
     window.push(l);
     const sr = window.card.shadowRoot;
-    const del = sr.querySelector('.del');
+    const del = sr.querySelector('.delete');
     del.click();
-    const armed = del.classList.contains('scharf') && window.calls.length === 0;
+    const armed = del.classList.contains('armed') && window.calls.length === 0;
     del.click();
-    return { armed, calls: window.calls, weg: sr.querySelector('.eintrag').classList.contains('weg') };
+    return { armed, calls: window.calls, removing: sr.querySelector('.entry').classList.contains('removing') };
   }, [e]);
   assert.ok(res.armed);
   assert.deepEqual(res.calls, [{ domain: 'notification_hub', service: 'delete', data: { time: e.time } }]);
-  assert.ok(res.weg);
+  assert.ok(res.removing);
 
   // Failed delete makes the entry visible again
   await openPage();
-  await shadow((l) => { window.failCalls = true; window.mount({}); window.push(l); const d = window.card.shadowRoot.querySelector('.del'); d.click(); d.click(); }, [e]);
-  await page.waitForFunction(() => !window.card.shadowRoot.querySelector('.eintrag').classList.contains('weg'));
+  await shadow((l) => { window.failCalls = true; window.mount({}); window.push(l); const d = window.card.shadowRoot.querySelector('.delete'); d.click(); d.click(); }, [e]);
+  await page.waitForFunction(() => !window.card.shadowRoot.querySelector('.entry').classList.contains('removing'));
 
   await openPage();
   const counts = await shadow((l) => {
     const a = window.mount({}, { admin: false }); window.push(l);
-    const n1 = a.shadowRoot.querySelectorAll('.del').length;
+    const n1 = a.shadowRoot.querySelectorAll('.delete').length;
     const b = window.mount({ admin_only: false }, { admin: false }); window.push(l);
-    return [n1, b.shadowRoot.querySelectorAll('.del').length];
+    return [n1, b.shadowRoot.querySelectorAll('.delete').length];
   }, [e]);
   assert.deepEqual(counts, [0, 1]);
 });
@@ -189,7 +189,7 @@ test('only changed entries are rebuilt', async () => {
     window.mount({});
     window.push([b, a]);
     const sr = window.card.shadowRoot;
-    const nodes = () => Object.fromEntries([...sr.querySelectorAll('.eintrag')].map((n) => [n.dataset.zeit, n]));
+    const nodes = () => Object.fromEntries([...sr.querySelectorAll('.entry')].map((n) => [n.dataset.time, n]));
     const before = nodes();
     const c = { ...b, time: new Date().toISOString(), title: 'c' };
     window.push([c, b, { ...a, video: '/a.mp4' }]);
@@ -201,7 +201,7 @@ test('only changed entries are rebuilt', async () => {
       replacedA: before[a.time] !== after1[a.time],
       hasVideo: !!after1[a.time].querySelector('video'),
       keptA: after1[a.time] === after2[a.time],
-      titles: [...sr.querySelectorAll('.titel')].map((t) => t.textContent),
+      titles: [...sr.querySelectorAll('.title')].map((t) => t.textContent),
     };
   }, [a, b]);
   assert.ok(res.keptB);
@@ -231,7 +231,7 @@ test('video player markup, tap and swipe', async () => {
     const markup = {
       muted: v.muted, playsinline: v.hasAttribute('playsinline'), preload: v.getAttribute('preload'),
       controls: v.hasAttribute('controls'), pip: v.hasAttribute('disablepictureinpicture'),
-      remote: v.hasAttribute('disableremoteplayback'), vorschau: !!box.querySelector('img.vorschau'),
+      remote: v.hasAttribute('disableremoteplayback'), preview: !!box.querySelector('img.preview'),
       play: !!box.querySelector('.play'), margin: getComputedStyle(box).margin,
     };
     ev('pointerdown', r.left + 10, r.top + 10); ev('pointerup', r.left + 10, r.top + 10);
@@ -241,17 +241,17 @@ test('video player markup, tap and swipe', async () => {
     ev('pointerdown', r.left + 10, r.top + 10);
     ev('pointermove', r.left + r.width / 2, r.top + 12);
     const seek = v.currentTime;
-    const schiebt = box.classList.contains('schiebt');
+    const seeking = box.classList.contains('seeking');
     ev('pointerup', r.left + r.width / 2, r.top + 12);
-    return { markup, afterTap, afterSecondTap, seek, schiebt };
+    return { markup, afterTap, afterSecondTap, seek, seeking };
   }, [e]);
   assert.deepEqual(res.markup, {
     muted: true, playsinline: true, preload: 'none', controls: false, pip: true, remote: true,
-    vorschau: true, play: true, margin: '6px 10px 0px 42px',
+    preview: true, play: true, margin: '6px 10px 0px 42px',
   });
   assert.ok(res.afterTap);
   assert.ok(res.afterSecondTap);
-  assert.ok(res.schiebt);
+  assert.ok(res.seeking);
   assert.ok(Math.abs(res.seek - 7.5) < 0.1, `seek ${res.seek}`);
 });
 
@@ -263,7 +263,7 @@ test('confirm button: open, confirming, failure, confirmed, expired', async () =
     window.mount({}, { admin: false });
     window.push(l);
     const sr = window.card.shadowRoot;
-    const btn = sr.querySelector('.bestaetigen');
+    const btn = sr.querySelector('.confirm');
     const label = btn.textContent;
     btn.click();
     const during = { message: btn.textContent, disabled: btn.disabled };
@@ -274,16 +274,16 @@ test('confirm button: open, confirming, failure, confirmed, expired', async () =
   assert.deepEqual(res.calls, [{ domain: 'notification_hub', service: 'confirm', data: { id: 'meldung_x' } }]);
 
   await openPage();
-  await shadow((l) => { window.failCalls = true; window.mount({}); window.push(l); window.card.shadowRoot.querySelector('.bestaetigen').click(); }, [open]);
+  await shadow((l) => { window.failCalls = true; window.mount({}); window.push(l); window.card.shadowRoot.querySelector('.confirm').click(); }, [open]);
   await page.waitForFunction(() => {
-    const b = window.card.shadowRoot.querySelector('.bestaetigen');
+    const b = window.card.shadowRoot.querySelector('.confirm');
     return !b.disabled && b.textContent === 'Bestätigen';
   });
 
   const badges = await shadow((l) => {
     window.push(l);
-    return [...window.card.shadowRoot.querySelectorAll('.eintrag')].map((e) => [
-      [...e.querySelectorAll('.badge')].map((b) => b.textContent), !!e.querySelector('.bestaetigen'),
+    return [...window.card.shadowRoot.querySelectorAll('.entry')].map((e) => [
+      [...e.querySelectorAll('.badge')].map((b) => b.textContent), !!e.querySelector('.confirm'),
     ]);
   }, [
     { ...open, status: 'confirmed', status_time: iso(new Date()) },
@@ -314,21 +314,40 @@ test('unsubscribes when removed', async () => {
   assert.ok(res);
 });
 
-test('legacy card name only with legacy=1', async () => {
+test('dates follow the user language and clock format', async () => {
   await openPage();
-  assert.equal(await shadow(() => !!customElements.get('benachrichtigungs-verlauf-card')), false);
-  await openPage('?legacy=1');
+  const t = new Date(2025, 2, 7, 21, 5);
   const res = await shadow((l) => {
-    // Old card options (titel, nur_admin) keep working under the legacy name
-    const card = window.mount({ titel: 'Alt', nur_admin: false }, { tag: 'benachrichtigungs-verlauf-card', admin: false });
+    const fr = window.mount({}, { language: 'fr' });
     window.push(l);
-    return {
-      editor: !!customElements.get('benachrichtigungs-verlauf-card-editor'),
-      titles: [...card.shadowRoot.querySelectorAll('.titel')].map((t) => t.textContent),
-      heading: card.shadowRoot.querySelector('.ueberschrift').textContent,
-      dels: card.shadowRoot.querySelectorAll('.del').length,
-      stub: customElements.get('benachrichtigungs-verlauf-card').getStubConfig(window.makeHass()),
-    };
-  }, [entry({ title: 'alt' })]);
-  assert.deepEqual(res, { editor: true, titles: ['alt'], heading: 'Alt', dels: 1, stub: { title: 'Benachrichtigungen' } });
+    const frDay = fr.shadowRoot.querySelector('h3').textContent;
+    const frBadge = fr.shadowRoot.querySelector('.badge').textContent;
+    const en = document.createElement('notification-hub-card');
+    en.setConfig({});
+    document.body.appendChild(en);
+    const hass = window.makeHass({ language: 'en' });
+    hass.locale.time_format = '12';
+    en.hass = hass;
+    window.push(l);
+    const today = [...fr.shadowRoot.querySelectorAll('h3')].map((h) => h.textContent);
+    return { frDay, frBadge, enTime: en.shadowRoot.querySelectorAll('.time')[1].textContent, today };
+  }, [entry({ priority: 'urgent' }), entry({ time: iso(t) })]);
+  assert.equal(res.frDay, "Aujourd’hui");
+  assert.equal(res.frBadge, 'Urgent');
+  assert.equal(res.enTime, 'Mar 7 09:05 PM');
+  assert.equal(res.today[1], '07/03/2025');
+});
+
+test('media is shown as long as the integration keeps it, optional card limit', async () => {
+  await openPage();
+  const old = entry({ time: iso(new Date(Date.now() - 90 * 86400000)), image: '/old.jpg' });
+  const res = await shadow((l) => {
+    const all = window.mount({});
+    window.push(l);
+    const shownWithoutLimit = !!all.shadowRoot.querySelector('.media img');
+    const limited = window.mount({ media_days: 30 });
+    window.push(l);
+    return { shownWithoutLimit, shownWithLimit: !!limited.shadowRoot.querySelector('.media img') };
+  }, [old]);
+  assert.deepEqual(res, { shownWithoutLimit: true, shownWithLimit: false });
 });
