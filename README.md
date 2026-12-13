@@ -14,14 +14,14 @@ notification history and a dashboard card – set up entirely from the UI.
 - **One action** `notification_hub.send` that is fully editable in the
   automation editor (no YAML needed): title, message, recipients (companion app
   devices), priority, system message, store in history.
-- **Priorities** mapped to iOS interruption levels:
+- **Priorities** for iOS and Android:
 
-  | Priority | Behaviour on the iPhone |
-  |---|---|
-  | Quiet (`quiet`) | No sound, screen stays off, lands silently in Notification Center |
-  | Normal (`normal`) | Sound and banner; vibration only when silenced, muted in Focus |
-  | Urgent (`urgent`) | Like Normal, but also breaks through Focus/Do Not Disturb |
-  | Critical (`critical`) | Rings even when silenced and in Focus, repeated until “Confirm” |
+  | Priority | iPhone | Android |
+  |---|---|---|
+  | Quiet (`quiet`) | No sound, screen stays off, lands silently in Notification Center | Channel *Notification Hub quiet* with low importance (no sound) |
+  | Normal (`normal`) | Sound and banner; vibration only when silenced, muted in Focus | Default channel of the app |
+  | Urgent (`urgent`) | Like Normal, but also breaks through Focus/Do Not Disturb | Channel *Notification Hub urgent* with high importance, delivered immediately |
+  | Critical (`critical`) | Rings even when silenced and in Focus, repeated until “Confirm” | Channel `alarm_stream` (rings like an alarm, also in Do Not Disturb), repeated until “Confirm” |
 
 - **Robust delivery:** recipients are resolved from devices or notify service
   names, unknown ones are skipped with a warning, duplicates removed, and an
@@ -48,14 +48,17 @@ notification history and a dashboard card – set up entirely from the UI.
   is complete.
 - **Protected media:** snapshots and clips are stored in
   `/config/notification_hub/media/` (not under `www`) and are only served to
-  logged-in users. Pushes carry a relative image path; the companion app
+  logged-in users. Deleting a history entry deletes its files right away. Pushes carry a relative image path; the companion app
   prefixes the server URL it is currently connected with and authenticates
   itself, so images load at home, on the road and through a VPN alike. If an
   external base URL is configured, pushes get an absolute signed link instead
   (valid for 24 hours, or for the whole repeat window of a critical
   notification).
-  Old files are deleted every night at 03:17.
+  Old files are deleted every night at 03:17 and once after Home Assistant
+  starts; their entries stay in the history, without image.
 - **Server-side admin check** for deleting history entries (can be turned off).
+- **Diagnostics** for bug reports: settings and counts, without texts,
+  addresses or device names.
 
 ## Installation
 
@@ -87,13 +90,12 @@ All settings are changed later via *Settings → Devices & services → Notifica
 | Default recipients | – | Companion app devices that get a message when the action names no recipient |
 | System recipients | – | Devices for system messages and the last fallback if no other recipient is left |
 | Tap target | – | View opened when tapping the push, e.g. `/dashboard-home/messages` |
-| External base URL | empty | Only needed if images in pushes stay empty: pushes then carry an absolute signed URL with this address instead of a relative path |
+| External base URL | empty | Only needed if images in pushes stay empty: pushes then carry an absolute signed URL with this address (`http://` or `https://`) instead of a relative path |
 | Maximum history entries | 50 | Older entries are removed |
-| Keep images and videos | 30 days | Older snapshots and clips are deleted nightly; history entries stay |
+| Keep images and videos | 30 days | Older snapshots and clips are deleted nightly; history entries stay, without image |
 | Recording time after trigger | 10 s | Seconds recorded after the trigger |
 | Lookback before trigger | 5 s | Seconds before the trigger, placed in front of the clip automatically (needs *Preload stream*); the clip is about 10 s + 5 s = 15 s long |
 | Deleting only for administrators | on | Checked on the server for the delete action |
-| Also register the legacy card name | off | Makes the card also available as `custom:benachrichtigungs-verlauf-card` |
 
 ## Actions
 
@@ -114,7 +116,12 @@ All settings are changed later via *Settings → Devices & services → Notifica
 
 A critical notification is sent right away and then every `repeat_interval`
 minutes until it is confirmed, at most `max_repeats` times. It can be confirmed
-until `repeat_interval × max_repeats` after the start.
+until `repeat_interval × max_repeats` after the start. If no recipient is left
+after resolving, it is only recorded in the history and not repeated.
+
+With a camera, a normal push waits up to 10 seconds for the snapshot, a
+critical one at most 4 seconds; without a snapshot the push goes out without
+image.
 
 The action can return a response:
 
@@ -145,18 +152,65 @@ Deletes one history entry (`time`: the entry's time stamp) or all entries
 | `notification_hub_confirmed` | `id`, `title`, `source` (`app`; `card` = action called by a user; `action` = called without user, e.g. by an automation), `device` (device name reported by the app), `user_id` | A critical notification was confirmed |
 | `notification_hub_unconfirmed` | `id`, `title`, `sends` | All repetitions passed without confirmation |
 
+Example: turn off a siren when the water alarm is confirmed, and escalate if
+nobody confirms it.
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: notification_hub_confirmed
+    event_data:
+      title: Water alarm
+    id: confirmed
+  - trigger: event
+    event_type: notification_hub_unconfirmed
+    event_data:
+      title: Water alarm
+    id: unconfirmed
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: confirmed
+        sequence:
+          - action: siren.turn_off
+            target:
+              entity_id: siren.basement
+      - conditions:
+          - condition: trigger
+            id: unconfirmed
+        sequence:
+          - action: notification_hub.send
+            data:
+              title: Water alarm not confirmed
+              message: "Nobody confirmed the water alarm after {{ trigger.event.data.sends }} pushes."
+              priority: urgent
+              system_message: true
+```
+
 ## Dashboard card
 
 ```yaml
 type: custom:notification-hub-card
 title: Notifications      # optional
-media_days: 30            # show images/videos for entries younger than this
+media_days: 7             # optional: show images/videos only for entries younger than this
 admin_only: true          # show the delete button to administrators only
 ```
 
-The card can also be added and configured from the card picker. The option
-names of the original card (`titel`, `bild_tage`, `nur_admin`) are still
-accepted.
+The card can also be added and configured from the card picker. Without
+`media_days` it shows images and videos as long as the integration keeps them
+(setting *Keep images and videos*). Texts are German or English; dates and
+times follow the user's language and 12/24 hour setting.
+
+### Websocket API
+
+The card reads the history over the websocket API; other frontends can do
+the same (authenticated connection, image and video paths come signed):
+
+| Command | Result |
+|---|---|
+| `notification_hub/list` | `{"entries": [...]}`, newest first |
+| `notification_hub/subscribe` | The same list right away and after every change |
 
 ## Cameras
 
@@ -177,17 +231,44 @@ accepted.
 - Images in pushes are sometimes not shown by the companion app (a known app
   issue). The image is still sent.
 
+## Android notes
+
+- The companion app creates the channels *Notification Hub quiet* and
+  *Notification Hub urgent* on the first push of that priority. Their sound
+  and importance can then be changed in the Android settings of the app;
+  Android keeps the first setting of a channel.
+- Critical pushes use the app's `alarm_stream` channel, which plays the alarm
+  sound even in Do Not Disturb. The *Confirm* button works like on iOS.
+- The Android support is built from the companion app documentation and has
+  not been tested on a device yet. Feedback is welcome.
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| Push without image | Relative image paths work with the current companion apps. If images stay empty, set *External base URL* to an address the phone can reach. |
+| Critical push does not ring on iOS | Critical Alerts must be allowed for the Home Assistant app (see iOS notes). |
+| “Custom element not found: notification-hub-card” | Reload the page once after installing or updating; check that the integration is set up. |
+| Clip starts only at the trigger | Turn on *Preload stream* for the camera (a repair hint points this out). |
+| No recipient | The log names skipped recipients; set default and system recipients in the settings. |
+| Anything else | Download the diagnostics (*Settings → Devices & services → Notification Hub → ⋮ → Download diagnostics*) and attach them to an issue. |
+
 ## Development
 
 ```bash
 pip install -r requirements_test.txt
-python -m pytest
+python -m pytest --cov=custom_components.notification_hub
+ruff check . && ruff format --check .
 ```
 
 ```bash
 npm install && npx playwright install chromium
 npm test
 ```
+
+Changes are listed in the [changelog](CHANGELOG.md). For a release, raise
+`version` in `manifest.json`, add the changelog entry and publish a GitHub
+release with the tag `v<version>`; a workflow checks that all three match.
 
 ## License
 

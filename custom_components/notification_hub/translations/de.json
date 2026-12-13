@@ -56,7 +56,7 @@
           "tap_url": "Ansicht, die beim Tippen auf die Push öffnet, z. B. /dashboard-home/messages. Leer = kein Link.",
           "external_url": "Leer lassen: Pushes enthalten einen relativen Bildpfad, den die Companion-App über ihre aktuelle Verbindung lädt. Nur setzen, wenn Bilder in Pushes leer bleiben; dann wird eine absolute, signierte URL mit dieser Adresse gesendet.",
           "max_entries": "Ältere Einträge werden entfernt.",
-          "media_days": "Ältere Snapshots und Clips werden täglich gelöscht.",
+          "media_days": "Ältere Bilder und Videos werden täglich gelöscht; die Einträge im Verlauf bleiben, dann ohne Bild.",
           "clip_duration": "Sekunden, die nach dem Auslösen aufgenommen werden. Der Vorlauf wird automatisch davor gestellt, der Clip ist also etwa so lang wie diese Zeit plus Vorlauf (Standard 10 s + 5 s = 15 s).",
           "clip_lookback": "Sekunden vor dem Auslösen, die automatisch vor den Clip gestellt werden. Dafür muss bei der Kamera „Stream vorladen“ an sein; sonst beginnt der Clip erst beim Auslösen.",
           "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft)."

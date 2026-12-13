@@ -334,7 +334,7 @@ test('dates follow the user language and clock format', async () => {
   }, [entry({ priority: 'urgent' }), entry({ time: iso(t) })]);
   assert.equal(res.frDay, "Aujourd’hui");
   assert.equal(res.frBadge, 'Urgent');
-  assert.equal(res.enTime, 'Mar 7 09:05 PM');
+  assert.equal(res.enTime, 'Mar 7 9:05 PM');
   assert.equal(res.today[1], '07/03/2025');
 });
 

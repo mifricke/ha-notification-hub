@@ -237,7 +237,11 @@ class NotificationHubCard extends HTMLElement {
   _timeLabel(t) {
     const lang = nhLanguage(this._hass);
     const date = t.toLocaleDateString(lang, { day: 'numeric', month: 'short' });
-    const time = t.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', hour12: nhHour12(this._hass) });
+    const hour12 = nhHour12(this._hass);
+    // Two-digit hours on the 24 h clock (09:05), single digits on the 12 h clock (9:05 PM)
+    const cycle = new Intl.DateTimeFormat(lang, { hour: 'numeric', hour12 }).resolvedOptions().hourCycle;
+    const twelve = cycle === 'h11' || cycle === 'h12';
+    const time = t.toLocaleTimeString(lang, { hour: twelve ? 'numeric' : '2-digit', minute: '2-digit', hour12 });
     return `${date} ${time}`;
   }
 

@@ -1,0 +1,22 @@
+name: Release check
+
+on:
+  push:
+    tags:
+      - "v*"
+  release:
+    types: [published]
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches manifest version
+        run: |
+          manifest=$(python3 -c "import json; print(json.load(open('custom_components/notification_hub/manifest.json'))['version'])")
+          tag="${GITHUB_REF_NAME#v}"
+          echo "manifest: $manifest, tag: $tag"
+          test "$manifest" = "$tag"
+      - name: Changelog has an entry for the version
+        run: grep -q "^## \[${GITHUB_REF_NAME#v}\]" CHANGELOG.md
