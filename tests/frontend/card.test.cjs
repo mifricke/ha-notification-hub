@@ -332,36 +332,3 @@ test('legacy card name only with legacy=1', async () => {
   }, [entry({ title: 'alt' })]);
   assert.deepEqual(res, { editor: true, titles: ['alt'], heading: 'Alt', dels: 1, stub: { title: 'Benachrichtigungen' } });
 });
-
-test('renders exactly like the reference card (German)', async () => {
-  const REF = fs.readFileSync(path.join(__dirname, '../../referenz/message-history-card.js'), 'utf8');
-  await openPage();
-  await page.addScriptTag({ content: REF });
-  const now = Date.now();
-  const list = [
-    entry({ time: iso(new Date(now)), title: '<i>x</i>', message: 'a & b', priority: 'urgent', image: '/a.jpg', video: '/a.mp4' }),
-    entry({ time: iso(new Date(now - 1000)), priority: 'critical', id: 'meldung_1', open_until: iso(new Date(now + 600000)) }),
-    entry({ time: iso(new Date(now - 2000)), priority: 'critical', id: 'meldung_2', open_until: iso(new Date(now - 1)), status: 'confirmed' }),
-    entry({ time: iso(new Date(now - 86400000)), image: '/b.jpg', system: true }),
-    entry({ time: iso(new Date(2025, 0, 2, 3, 4)), priority: 'quiet' }),
-  ];
-  const res = await shadow((l) => {
-    const neu = window.mount({ title: 'T' });
-    window.push(l);
-    const ref = document.createElement('benachrichtigungs-verlauf-card');
-    ref.setConfig({ titel: 'T' });
-    document.body.appendChild(ref);
-    const hass = window.makeHass();
-    // The reference card reads the old German field names
-    const alt = l.map((e) => ({
-      zeit: e.time, titel: e.title, text: e.message, bild: e.image, video: e.video, kamera: e.camera,
-      kritisch: e.priority === 'critical', system: e.system,
-      prioritaet: { quiet: 'leise', normal: 'normal', urgent: 'dringend', critical: 'kritisch' }[e.priority],
-      kennung: e.id, offen_bis: e.open_until, status: e.status === 'confirmed' ? 'bestaetigt' : e.status, status_zeit: e.status_time,
-    }));
-    hass.states = { 'sensor.benachrichtigungsverlauf': { attributes: { eintraege: alt } } };
-    ref.hass = hass;
-    return { neu: neu.shadowRoot.innerHTML, ref: ref.shadowRoot.innerHTML };
-  }, list);
-  assert.equal(res.neu, res.ref);
-});

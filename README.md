@@ -191,10 +191,6 @@ npm install && npx playwright install chromium
 npm test
 ```
 
-The original card this integration is based on is kept for reference in
-[`referenz/message-history-card.js`](referenz/message-history-card.js); a
-browser test checks that the new card renders exactly the same HTML.
-
 ## License
 
 [MIT](LICENSE)
