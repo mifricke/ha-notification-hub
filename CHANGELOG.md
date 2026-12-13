@@ -12,6 +12,9 @@ All notable changes to this project are listed here. The format follows
   slightly. Taps now use the browser's click, which tolerates small movements
   and a starting scroll; seeking starts only after a clearly horizontal swipe
   of at least 16 pixels.
+- The card file is loaded with a checksum of its content instead of the
+  version number, so browsers and the companion apps pick up a changed card
+  also when the integration is installed from the development branch.
 
 ## [1.2.0] - 2026-12-13
 

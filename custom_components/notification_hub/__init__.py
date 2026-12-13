@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import hashlib
 import logging
 from pathlib import Path
 
@@ -15,7 +16,6 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.typing import ConfigType
-from homeassistant.loader import async_get_integration
 
 from .const import (
     CARD_FILENAME,
@@ -130,9 +130,15 @@ async def async_unload_entry(
 async def _async_register_card(hass: HomeAssistant) -> None:
     """Load the dashboard card on every frontend, no resource needed.
 
-    The integration version in the URL busts browser caches after updates.
+    A checksum of the card file in the URL makes browsers and the companion
+    apps load the card anew whenever its content changes, also for an
+    installation from the development branch without a new version number.
     """
-    integration = await async_get_integration(hass, DOMAIN)
-    url = f"{FRONTEND_URL_BASE}/{CARD_FILENAME}?v={integration.version}"
+    card = Path(__file__).parent / "frontend" / CARD_FILENAME
+
+    def _checksum() -> str:
+        return hashlib.sha256(card.read_bytes()).hexdigest()[:12]
+
+    url = f"{FRONTEND_URL_BASE}/{CARD_FILENAME}?v={await hass.async_add_executor_job(_checksum)}"
     frontend.add_extra_js_url(hass, url)
     hass.data[DATA_CARD_URL] = url

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from http import HTTPStatus
+from pathlib import Path
 
 import pytest
 
@@ -274,7 +276,10 @@ async def test_card_is_registered(
 
     urls = [u for u in hass.data[DATA_EXTRA_MODULE_URL].urls if DOMAIN in u]
     assert len(urls) == 1
-    assert "?v=" in urls[0] and "legacy=1" not in urls[0]
+    # The URL carries a checksum of the card file, so changes bust caches
+    card = Path(__file__).parents[1] / "custom_components" / DOMAIN / "frontend"
+    content = (card / "notification-hub-card.js").read_bytes()
+    assert urls[0].endswith(f"?v={hashlib.sha256(content).hexdigest()[:12]}")
 
     client = await hass_client()
     response = await client.get(urls[0])
