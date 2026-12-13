@@ -121,8 +121,10 @@ class NotificationHubCard extends HTMLElement {
         box.classList.toggle('playing', !v.paused && !v.ended);
         // Hide the snapshot only once the video shows a frame (no black flash).
         if (ev.type === 'playing' || ev.type === 'seeked') box.classList.add('started');
+        // At the end the snapshot comes back until the next tap starts the video again.
+        if (ev.type === 'ended') box.classList.remove('started');
         const bar = box.querySelector('.progress');
-        if (bar) bar.style.width = v.duration ? `${(v.currentTime / v.duration) * 100}%` : '0';
+        if (bar) bar.style.width = v.duration && !v.ended ? `${(v.currentTime / v.duration) * 100}%` : '0';
       };
       ['play', 'playing', 'pause', 'ended', 'seeked', 'timeupdate'].forEach((t) => this.shadowRoot.addEventListener(t, status, true));
       // Tap anywhere on the video = play/pause (click event, see _click), horizontal

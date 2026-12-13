@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Card: when a video has played to the end, the snapshot is shown again until
+  the next tap starts the video from the beginning.
+
 ## [1.2.1] - 2026-12-13
 
 ### Fixed

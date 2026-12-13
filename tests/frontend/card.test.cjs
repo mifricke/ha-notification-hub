@@ -268,6 +268,41 @@ test('video player markup, tap and swipe', async () => {
   assert.ok(res.clickAfterSwipeIgnored);
 });
 
+test('video shows the snapshot again after the end', async () => {
+  await openPage();
+  const e = entry({ image: '/a.jpg', video: '/a.mp4' });
+  const res = await shadow((l) => {
+    const state = new WeakMap();
+    let ended = false;
+    Object.defineProperty(HTMLMediaElement.prototype, 'paused', { configurable: true, get() { return !state.get(this); } });
+    Object.defineProperty(HTMLMediaElement.prototype, 'ended', { configurable: true, get() { return ended; } });
+    Object.defineProperty(HTMLMediaElement.prototype, 'duration', { configurable: true, get() { return 15; } });
+    HTMLMediaElement.prototype.play = function () { ended = false; state.set(this, true); window.played = (window.played || 0) + 1; return Promise.resolve(); };
+    HTMLMediaElement.prototype.pause = function () { state.set(this, false); };
+    window.mount({});
+    window.push(l);
+    const box = window.card.shadowRoot.querySelector('.video');
+    const v = box.querySelector('video');
+    const preview = box.querySelector('img.preview');
+    const shown = () => getComputedStyle(preview).display !== 'none';
+    box.click();
+    v.dispatchEvent(new Event('playing'));
+    const whilePlaying = shown();
+    ended = true;
+    state.set(v, false);
+    v.dispatchEvent(new Event('pause'));
+    v.dispatchEvent(new Event('ended'));
+    const afterEnd = { preview: shown(), playing: box.classList.contains('playing'), bar: box.querySelector('.progress').style.width };
+    box.click();
+    v.dispatchEvent(new Event('playing'));
+    return { whilePlaying, afterEnd, played: window.played, again: !shown() };
+  }, [e]);
+  assert.equal(res.whilePlaying, false);
+  assert.deepEqual(res.afterEnd, { preview: true, playing: false, bar: '0px' });
+  assert.equal(res.played, 2);
+  assert.ok(res.again);
+});
+
 test('confirm button: open, confirming, failure, confirmed, expired', async () => {
   await openPage();
   const now = Date.now();
