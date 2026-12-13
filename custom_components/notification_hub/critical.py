@@ -19,6 +19,7 @@ from .const import (
     E_OPEN_UNTIL,
     E_STATUS,
     E_STATUS_TIME,
+    E_TITLE,
     EVENT_CONFIRMED,
     EVENT_UNCONFIRMED,
     MOBILE_APP_ACTION_EVENT,
@@ -43,8 +44,8 @@ CLEAR_MESSAGE = "clear_notification"
 class CriticalJob:
     """State of one open critical notification, persisted across restarts."""
 
-    kennung: str
-    titel: str
+    notification_id: str
+    title: str
     services: list[str]
     payload: dict[str, Any]
     interval_minutes: int
@@ -116,15 +117,15 @@ class CriticalManager:
             except TypeError:
                 _LOGGER.warning("Dropping unreadable stored critical notification %s", raw)
                 continue
-            _LOGGER.debug("Resuming critical notification %s", job.kennung)
+            _LOGGER.debug("Resuming critical notification %s", job.notification_id)
             self._start(job)
 
     @callback
     def async_start(
         self,
         *,
-        kennung: str,
-        titel: str,
+        notification_id: str,
+        title: str,
         services: list[str],
         payload: dict[str, Any],
         interval_minutes: int,
@@ -133,8 +134,8 @@ class CriticalManager:
     ) -> None:
         """Start repeating a new critical notification."""
         job = CriticalJob(
-            kennung=kennung,
-            titel=titel,
+            notification_id=notification_id,
+            title=title,
             services=services,
             payload=payload,
             interval_minutes=interval_minutes,
@@ -146,9 +147,9 @@ class CriticalManager:
 
     @callback
     def _start(self, job: CriticalJob) -> None:
-        self._jobs[job.kennung] = job
+        self._jobs[job.notification_id] = job
         self.entry.async_create_background_task(
-            self.hass, self._run(job), f"notification_hub critical {job.kennung}"
+            self.hass, self._run(job), f"notification_hub critical {job.notification_id}"
         )
 
     async def _run(self, job: CriticalJob) -> None:
@@ -188,17 +189,17 @@ class CriticalManager:
 
     @callback
     def _finish_unconfirmed(self, job: CriticalJob) -> None:
-        self._jobs.pop(job.kennung, None)
+        self._jobs.pop(job.notification_id, None)
         self._save()
         _LOGGER.info(
             "Critical notification %s ('%s') was not confirmed after %s sends",
-            job.kennung,
-            job.titel,
+            job.notification_id,
+            job.title,
             job.sent,
         )
         self.hass.bus.async_fire(
             EVENT_UNCONFIRMED,
-            {"kennung": job.kennung, "titel": job.titel, "wiederholungen": job.sent},
+            {"id": job.notification_id, "title": job.title, "sends": job.sent},
         )
 
     @callback
@@ -206,46 +207,46 @@ class CriticalManager:
         action = str(event.data.get("action") or "")
         if not action.startswith(CONFIRM_ACTION_PREFIX):
             return
-        kennung = action.removeprefix(CONFIRM_ACTION_PREFIX)
-        if kennung not in self._jobs and not self._history_open(kennung):
+        notification_id = action.removeprefix(CONFIRM_ACTION_PREFIX)
+        if notification_id not in self._jobs and not self._history_open(notification_id):
             return
         self.async_confirm(
-            kennung,
+            notification_id,
             source=SOURCE_APP,
             device=str(event.data.get("sourceDeviceName") or ""),
             user_id=event.context.user_id,
         )
 
-    def _history_open(self, kennung: str) -> bool:
+    def _history_open(self, notification_id: str) -> bool:
         """Return whether the history has an entry with this id still open."""
         now = dt_util.now()
         for entry in self.history.entries:
-            if entry[E_ID] != kennung or entry[E_STATUS]:
+            if entry[E_ID] != notification_id or entry[E_STATUS]:
                 continue
             until = dt_util.parse_datetime(entry.get(E_OPEN_UNTIL) or "")
             if until is not None and until > now:
                 return True
         return False
 
-    def can_confirm(self, kennung: str) -> bool:
+    def can_confirm(self, notification_id: str) -> bool:
         """Return whether the id belongs to an open critical notification."""
-        return kennung in self._jobs or self._history_open(kennung)
+        return notification_id in self._jobs or self._history_open(notification_id)
 
     @callback
     def async_confirm(
         self,
-        kennung: str,
+        notification_id: str,
         *,
         source: str,
         device: str = "",
         user_id: str | None = None,
     ) -> bool:
         """Confirm a critical notification; return False if it is unknown."""
-        job = self._jobs.pop(kennung, None)
-        if job is None and not self._history_open(kennung):
+        job = self._jobs.pop(notification_id, None)
+        if job is None and not self._history_open(notification_id):
             return False
 
-        titel = job.titel if job else ""
+        title = job.title if job else ""
         if job is not None:
             job.confirmed = True
             job.wake.set()
@@ -256,28 +257,28 @@ class CriticalManager:
                 async_send_all(
                     self.hass,
                     job.services,
-                    {"message": CLEAR_MESSAGE, "data": {"tag": kennung}},
+                    {"message": CLEAR_MESSAGE, "data": {"tag": notification_id}},
                 ),
-                f"notification_hub clear {kennung}",
+                f"notification_hub clear {notification_id}",
             )
 
         now = dt_util.now().isoformat(timespec="seconds")
         for entry in self.history.entries:
-            if entry[E_ID] == kennung:
-                titel = titel or entry.get("titel", "")
+            if entry[E_ID] == notification_id:
+                title = title or entry.get(E_TITLE, "")
         self.history.async_update(
-            lambda e: e[E_ID] == kennung,
+            lambda e: e[E_ID] == notification_id,
             {E_STATUS: STATUS_CONFIRMED, E_STATUS_TIME: now},
         )
-        _LOGGER.info("Critical notification %s confirmed via %s", kennung, source)
+        _LOGGER.info("Critical notification %s confirmed via %s", notification_id, source)
         self.hass.bus.async_fire(
             EVENT_CONFIRMED,
             {
-                "kennung": kennung,
-                "titel": titel,
-                "quelle": source,
-                "geraet": device,
-                "benutzer_id": user_id,
+                "id": notification_id,
+                "title": title,
+                "source": source,
+                "device": device,
+                "user_id": user_id,
             },
         )
         return True

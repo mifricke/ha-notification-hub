@@ -12,7 +12,7 @@ const BV_TEXTE = {
     bestaetigen: 'Bestätigen', wird_bestaetigt: 'Wird bestätigt …',
     loeschen_titel: 'Eintrag löschen', loeschen_frage: 'Löschen?',
     leer: 'Noch keine Benachrichtigungen.', fehler: 'Die Benachrichtigungszentrale ist nicht eingerichtet.',
-    titel: 'Titel', bild_tage: 'Bilder und Videos anzeigen für', tage: 'Tage', nur_admin: 'Löschen nur für Administratoren',
+    title: 'Titel', media_days: 'Bilder und Videos anzeigen für', tage: 'Tage', admin_only: 'Löschen nur für Administratoren',
     stub_titel: 'Benachrichtigungen',
   },
   en: {
@@ -22,10 +22,22 @@ const BV_TEXTE = {
     bestaetigen: 'Confirm', wird_bestaetigt: 'Confirming …',
     loeschen_titel: 'Delete entry', loeschen_frage: 'Delete?',
     leer: 'No notifications yet.', fehler: 'Notification Hub is not set up.',
-    titel: 'Title', bild_tage: 'Show images and videos for', tage: 'days', nur_admin: 'Deleting only for administrators',
+    title: 'Title', media_days: 'Show images and videos for', tage: 'days', admin_only: 'Deleting only for administrators',
     stub_titel: 'Notifications',
   },
 };
+// Card options; the German keys of the original card are still accepted.
+const BV_ALTE_OPTIONEN = { titel: 'title', bild_tage: 'media_days', nur_admin: 'admin_only' };
+function bvKonfig(config) {
+  const cfg = Object.assign({ media_days: 30, admin_only: true }, config || {});
+  Object.entries(BV_ALTE_OPTIONEN).forEach(([alt, neu]) => {
+    if (alt in cfg) {
+      if (!(neu in (config || {}))) cfg[neu] = cfg[alt];
+      delete cfg[alt];
+    }
+  });
+  return cfg;
+}
 function bvSprache(hass) {
   const l = (hass && ((hass.locale && hass.locale.language) || hass.language)) || navigator.language || 'en';
   return String(l).toLowerCase().startsWith('de') ? 'de' : 'en';
@@ -94,7 +106,7 @@ function bvTag(d) {
 
 class NotificationHubCard extends HTMLElement {
   setConfig(config) {
-    this._cfg = Object.assign({ bild_tage: 30, nur_admin: true }, config || {});
+    this._cfg = bvKonfig(config);
     if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
       this.shadowRoot.innerHTML = `<style>${BV_STIL}</style><ha-card><div class="ueberschrift"></div><div class="liste"></div></ha-card>`;
@@ -154,13 +166,13 @@ class NotificationHubCard extends HTMLElement {
       sr.addEventListener('pointerup', ende);
       sr.addEventListener('pointercancel', ende);
     }
-    this.shadowRoot.querySelector('.ueberschrift').textContent = this._cfg.titel || '';
+    this.shadowRoot.querySelector('.ueberschrift').textContent = this._cfg.title || '';
     this._render();
   }
 
   set hass(hass) {
     this._hass = hass;
-    const darf = !this._cfg || !this._cfg.nur_admin || !!(hass.user && hass.user.is_admin);
+    const darf = !this._cfg || !this._cfg.admin_only || !!(hass.user && hass.user.is_admin);
     const sprache = bvSprache(hass);
     if (darf !== this._darf || sprache !== this._sprache) {
       this._darf = darf;
@@ -180,7 +192,7 @@ class NotificationHubCard extends HTMLElement {
     this._abo = this._hass.connection.subscribeMessage((msg) => {
       this._fehler = false;
       this._fehlerSeit = 0;
-      this._letzte = msg.eintraege;
+      this._letzte = msg.entries;
       this._render();
     }, { type: `${NH_DOMAIN}/subscribe` });
     this._abo.catch(() => {
@@ -208,7 +220,7 @@ class NotificationHubCard extends HTMLElement {
   }
 
   static getConfigElement() { return document.createElement('notification-hub-card-editor'); }
-  static getStubConfig(hass) { return { titel: bvTexte(hass).stub_titel }; }
+  static getStubConfig(hass) { return { title: bvTexte(hass).stub_titel }; }
 
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full', rows: 'auto' }; }
@@ -222,7 +234,7 @@ class NotificationHubCard extends HTMLElement {
     const teile = [];
     let letzterTag = null;
     liste.forEach((e) => {
-      const t = new Date(e.zeit);
+      const t = new Date(e.time);
       if (isNaN(t)) return;
       const tag = bvTag(t);
       const diff = Math.round((heute - tag) / 86400000);
@@ -233,37 +245,37 @@ class NotificationHubCard extends HTMLElement {
         teile.push({ key: 'tag:' + label, html: label });
         letzterTag = label;
       }
-      const prio = e.prioritaet || (bvBool(e.kritisch) ? 'kritisch' : 'normal');
+      const prio = e.priority || 'normal';
       const sys = bvBool(e.system);
       let ic = 'mdi:bell-outline', ik = 'i-normal';
-      if (prio === 'kritisch') { ic = 'mdi:alert-octagon'; ik = 'i-kritisch'; }
-      else if (e.bild) { ic = 'mdi:cctv'; ik = 'i-kamera'; }
-      else if (prio === 'dringend') { ic = 'mdi:alert-circle-outline'; ik = 'i-dringend'; }
+      if (prio === 'critical') { ic = 'mdi:alert-octagon'; ik = 'i-kritisch'; }
+      else if (e.image) { ic = 'mdi:cctv'; ik = 'i-kamera'; }
+      else if (prio === 'urgent') { ic = 'mdi:alert-circle-outline'; ik = 'i-dringend'; }
       else if (sys) { ic = 'mdi:cog-outline'; ik = 'i-system'; }
-      else if (prio === 'leise') { ic = 'mdi:bell-sleep-outline'; ik = 'i-leise'; }
+      else if (prio === 'quiet') { ic = 'mdi:bell-sleep-outline'; ik = 'i-leise'; }
       let badges = '';
-      if (prio === 'kritisch') badges += `<span class="badge b-kritisch">${tx.kritisch}</span>`;
-      else if (prio === 'dringend') badges += `<span class="badge b-dringend">${tx.dringend}</span>`;
-      else if (prio === 'leise') badges += `<span class="badge b-leise">${tx.leise}</span>`;
+      if (prio === 'critical') badges += `<span class="badge b-kritisch">${tx.kritisch}</span>`;
+      else if (prio === 'urgent') badges += `<span class="badge b-dringend">${tx.dringend}</span>`;
+      else if (prio === 'quiet') badges += `<span class="badge b-leise">${tx.leise}</span>`;
       if (sys) badges += `<span class="badge b-system">${tx.system}</span>`;
       let knopf = '';
-      if (e.kennung) {
-        if (e.status === 'bestaetigt') badges += `<span class="badge b-ok">${tx.bestaetigt}</span>`;
-        else if (e.offen_bis && new Date(e.offen_bis) > jetzt) knopf = `<br><button class="bestaetigen" data-aktion="bestaetigen" data-kennung="${bvEsc(e.kennung)}"><ha-icon icon="mdi:check"></ha-icon>${tx.bestaetigen}</button>`;
-        else if (e.offen_bis) badges += `<span class="badge b-offen">${tx.unbestaetigt}</span>`;
+      if (e.id) {
+        if (e.status === 'confirmed') badges += `<span class="badge b-ok">${tx.bestaetigt}</span>`;
+        else if (e.open_until && new Date(e.open_until) > jetzt) knopf = `<br><button class="bestaetigen" data-aktion="bestaetigen" data-kennung="${bvEsc(e.id)}"><ha-icon icon="mdi:check"></ha-icon>${tx.bestaetigen}</button>`;
+        else if (e.open_until) badges += `<span class="badge b-offen">${tx.unbestaetigt}</span>`;
       }
       const uhr = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
       const zeit = this._sprache === 'de' ? `${t.getDate()}. ${tx.monate[t.getMonth()]} ${uhr}` : `${tx.monate[t.getMonth()]} ${t.getDate()}, ${uhr}`;
-      const zeigeMedien = (e.bild || e.video) && (jetzt - t) < this._cfg.bild_tage * 86400000;
+      const zeigeMedien = (e.image || e.video) && (jetzt - t) < this._cfg.media_days * 86400000;
       let medien = '';
       if (zeigeMedien && e.video) {
-        medien = `<div class="bild video" data-aktion="video"><video src="${bvEsc(e.video)}"${e.bild ? ` poster="${bvEsc(e.bild)}"` : ''} playsinline webkit-playsinline muted preload="none" disablepictureinpicture disableremoteplayback></video>${e.bild ? `<img class="vorschau" src="${bvEsc(e.bild)}" loading="lazy" alt="">` : ''}<div class="play"><span><ha-icon icon="mdi:play"></ha-icon></span></div><div class="spur"><div class="fortschritt"></div></div></div>`;
+        medien = `<div class="bild video" data-aktion="video"><video src="${bvEsc(e.video)}"${e.image ? ` poster="${bvEsc(e.image)}"` : ''} playsinline webkit-playsinline muted preload="none" disablepictureinpicture disableremoteplayback></video>${e.image ? `<img class="vorschau" src="${bvEsc(e.image)}" loading="lazy" alt="">` : ''}<div class="play"><span><ha-icon icon="mdi:play"></ha-icon></span></div><div class="spur"><div class="fortschritt"></div></div></div>`;
       } else if (zeigeMedien) {
-        medien = `<a class="bild" href="${bvEsc(e.bild)}" target="_blank"><img src="${bvEsc(e.bild)}" loading="lazy"></a>`;
+        medien = `<a class="bild" href="${bvEsc(e.image)}" target="_blank"><img src="${bvEsc(e.image)}" loading="lazy"></a>`;
       }
-      teile.push({ key: 'e:' + e.zeit, zeit: e.zeit, html: `<div class="zeile">
+      teile.push({ key: 'e:' + e.time, zeit: e.time, html: `<div class="zeile">
           <div class="icon ${ik}"><ha-icon icon="${ic}"></ha-icon></div>
-          <div class="inhalt"><span class="titel">${bvEsc(e.titel)}</span>${badges}<br>${bvEsc(e.text)}${knopf}</div>
+          <div class="inhalt"><span class="titel">${bvEsc(e.title)}</span>${badges}<br>${bvEsc(e.message)}${knopf}</div>
           <div class="rechts">
             <div class="zeit">${zeit}</div>
             ${this._darf ? `<button class="del" data-aktion="loeschen" title="${tx.loeschen_titel}"><span>${tx.loeschen_frage}</span><ha-icon icon="mdi:delete-outline"></ha-icon></button>` : ''}
@@ -328,7 +340,7 @@ class NotificationHubCard extends HTMLElement {
       if (!this._hass || btn.disabled) return;
       btn.disabled = true;
       btn.lastChild.textContent = tx.wird_bestaetigt;
-      this._hass.callService(NH_DOMAIN, 'bestaetigen', { kennung: btn.dataset.kennung }).catch(() => {
+      this._hass.callService(NH_DOMAIN, 'confirm', { id: btn.dataset.kennung }).catch(() => {
         btn.disabled = false;
         btn.lastChild.textContent = tx.bestaetigen;
       });
@@ -339,7 +351,7 @@ class NotificationHubCard extends HTMLElement {
     clearTimeout(this._timer);
     const eintrag = btn.closest('.eintrag');
     eintrag.classList.add('weg');
-    this._hass.callService(NH_DOMAIN, 'loeschen', { zeit: eintrag.dataset.zeit }).catch(() => {
+    this._hass.callService(NH_DOMAIN, 'delete', { time: eintrag.dataset.zeit }).catch(() => {
       eintrag.classList.remove('weg');
     });
   }
@@ -347,14 +359,14 @@ class NotificationHubCard extends HTMLElement {
 
 function bvSchema(tx) {
   return [
-    { name: 'titel', selector: { text: {} } },
-    { name: 'bild_tage', selector: { number: { min: 1, max: 365, mode: 'box', unit_of_measurement: tx.tage } } },
-    { name: 'nur_admin', selector: { boolean: {} } },
+    { name: 'title', selector: { text: {} } },
+    { name: 'media_days', selector: { number: { min: 1, max: 365, mode: 'box', unit_of_measurement: tx.tage } } },
+    { name: 'admin_only', selector: { boolean: {} } },
   ];
 }
 
 class NotificationHubCardEditor extends HTMLElement {
-  setConfig(config) { this._cfg = config || {}; this._baue(); }
+  setConfig(config) { this._cfg = bvKonfig(config); this._baue(); }
   set hass(hass) { this._hass = hass; this._baue(); }
   _baue() {
     if (!this._hass || !this._cfg) return;
@@ -363,7 +375,7 @@ class NotificationHubCardEditor extends HTMLElement {
       this._form.computeLabel = (s) => bvTexte(this._hass)[s.name] || s.name;
       this._form.addEventListener('value-changed', (ev) => {
         const neu = Object.assign({}, this._cfg, ev.detail.value);
-        if (!neu.titel) delete neu.titel;
+        if (!neu.title) delete neu.title;
         this._cfg = neu;
         this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: neu }, bubbles: true, composed: true }));
       });
@@ -371,7 +383,7 @@ class NotificationHubCardEditor extends HTMLElement {
     }
     this._form.hass = this._hass;
     this._form.schema = bvSchema(bvTexte(this._hass));
-    this._form.data = Object.assign({ bild_tage: 30, nur_admin: true }, this._cfg);
+    this._form.data = Object.assign({ media_days: 30, admin_only: true }, this._cfg);
   }
 }
 function nhDefine(name, cls) {

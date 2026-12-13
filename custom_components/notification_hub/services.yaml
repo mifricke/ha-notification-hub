@@ -1,23 +1,23 @@
-senden:
+send:
   fields:
-    titel:
+    title:
       required: true
-      example: "Haustür"
+      example: "Front door"
       selector:
         text:
-    nachricht:
+    message:
       required: true
-      example: "Es hat geklingelt"
+      example: "Someone rang the bell"
       selector:
         text:
           multiline: true
-    empfaenger:
+    recipients:
       selector:
         device:
           multiple: true
           filter:
             - integration: mobile_app
-    kamera:
+    camera:
       selector:
         entity:
           filter:
@@ -26,22 +26,22 @@ senden:
       default: false
       selector:
         boolean:
-    prioritaet:
+    priority:
       default: normal
       selector:
         select:
           mode: list
-          translation_key: prioritaet
+          translation_key: priority
           options:
-            - leise
+            - quiet
             - normal
-            - dringend
-            - kritisch
-    systemnachricht:
+            - urgent
+            - critical
+    system_message:
       default: false
       selector:
         boolean:
-    abstand_minuten:
+    repeat_interval:
       default: 2
       selector:
         number:
@@ -50,32 +50,32 @@ senden:
           step: 1
           unit_of_measurement: min
           mode: box
-    max_wiederholungen:
+    max_repeats:
       default: 10
       selector:
         number:
           min: 1
           max: 50
           mode: box
-    im_verlauf:
+    save_to_history:
       default: true
       selector:
         boolean:
 
-bestaetigen:
+confirm:
   fields:
-    kennung:
+    id:
       required: true
-      example: "meldung_20261213_081400_0123456789"
+      example: "notification_20261213_081400_0123456789"
       selector:
         text:
 
-loeschen:
+delete:
   fields:
-    zeit:
+    time:
       selector:
         text:
-    alle:
+    all:
       default: false
       selector:
         boolean:

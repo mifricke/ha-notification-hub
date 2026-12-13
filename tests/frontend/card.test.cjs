@@ -30,7 +30,7 @@ window.makeHass = (opts = {}) => ({
     subscribeMessage(cb, msg) {
       window.subscribed = msg;
       if (opts.subscribeFails) return Promise.reject({ code: 'not_loaded' });
-      window.push = (eintraege) => cb({ eintraege });
+      window.push = (entries) => cb({ entries });
       return Promise.resolve(() => { window.unsubscribed = true; });
     },
   },
@@ -75,8 +75,8 @@ const iso = (d) => {
 
 function entry(overrides) {
   return {
-    zeit: iso(new Date()), titel: 'Titel', text: 'Text', bild: '', video: '', kamera: '',
-    kritisch: false, system: false, prioritaet: 'normal', kennung: '', offen_bis: '', status: '', status_zeit: '',
+    time: iso(new Date()), title: 'Titel', message: 'Text', image: '', video: '', camera: '',
+    system: false, priority: 'normal', id: '', open_until: '', status: '', status_time: '',
     ...overrides,
   };
 }
@@ -96,13 +96,13 @@ test('subscribes and renders headings, time, icons, badges and escaping', async 
   const yesterday = new Date(now.getTime() - 86400000);
   const old = new Date(2025, 2, 7, 9, 5);
   const list = [
-    entry({ zeit: iso(now), titel: '<b>Haustür</b>', text: 'a & "b"', prioritaet: 'dringend' }),
-    entry({ zeit: iso(new Date(now.getTime() - 1000)), prioritaet: 'leise', system: true }),
-    entry({ zeit: iso(yesterday), prioritaet: 'kritisch', kritisch: true, kennung: 'meldung_1', offen_bis: iso(new Date(now.getTime() - 1000)) }),
-    entry({ zeit: iso(old), system: true }),
+    entry({ time: iso(now), title: '<b>Haustür</b>', message: 'a & "b"', priority: 'urgent' }),
+    entry({ time: iso(new Date(now.getTime() - 1000)), priority: 'quiet', system: true }),
+    entry({ time: iso(yesterday), priority: 'critical', id: 'meldung_1', open_until: iso(new Date(now.getTime() - 1000)) }),
+    entry({ time: iso(old), system: true }),
   ];
   const result = await shadow((l) => {
-    window.mount({ titel: 'Benachrichtigungen' });
+    window.mount({ title: 'Benachrichtigungen' });
     window.push(l);
     const sr = window.card.shadowRoot;
     return {
@@ -113,7 +113,7 @@ test('subscribes and renders headings, time, icons, badges and escaping', async 
       inhalt: sr.querySelector('.inhalt').innerHTML,
       icons: [...sr.querySelectorAll('.icon')].map((i) => i.className + ' ' + i.firstElementChild.getAttribute('icon')),
       badges: [...sr.querySelectorAll('.eintrag')].map((e) => [...e.querySelectorAll('.badge')].map((b) => b.textContent)),
-      zeit: sr.querySelectorAll('.zeit')[3].textContent,
+      time: sr.querySelectorAll('.zeit')[3].textContent,
       dels: sr.querySelectorAll('.del').length,
       grid: window.card.getGridOptions(),
     };
@@ -130,7 +130,7 @@ test('subscribes and renders headings, time, icons, badges and escaping', async 
     'icon i-system mdi:cog-outline',
   ]);
   assert.deepEqual(result.badges, [['Dringend'], ['Leise', 'System'], ['Kritisch', 'Unbestätigt'], ['System']]);
-  assert.equal(result.zeit, '7. März 09:05');
+  assert.equal(result.time, '7. März 09:05');
   assert.equal(result.dels, 4);
   assert.deepEqual(result.grid, { columns: 'full', rows: 'auto' });
 });
@@ -163,7 +163,7 @@ test('two-tap delete calls the integration action, admins only', async () => {
     return { armed, calls: window.calls, weg: sr.querySelector('.eintrag').classList.contains('weg') };
   }, [e]);
   assert.ok(res.armed);
-  assert.deepEqual(res.calls, [{ domain: 'notification_hub', service: 'loeschen', data: { zeit: e.zeit } }]);
+  assert.deepEqual(res.calls, [{ domain: 'notification_hub', service: 'delete', data: { time: e.time } }]);
   assert.ok(res.weg);
 
   // Failed delete makes the entry visible again
@@ -175,7 +175,7 @@ test('two-tap delete calls the integration action, admins only', async () => {
   const counts = await shadow((l) => {
     const a = window.mount({}, { admin: false }); window.push(l);
     const n1 = a.shadowRoot.querySelectorAll('.del').length;
-    const b = window.mount({ nur_admin: false }, { admin: false }); window.push(l);
+    const b = window.mount({ admin_only: false }, { admin: false }); window.push(l);
     return [n1, b.shadowRoot.querySelectorAll('.del').length];
   }, [e]);
   assert.deepEqual(counts, [0, 1]);
@@ -183,24 +183,24 @@ test('two-tap delete calls the integration action, admins only', async () => {
 
 test('only changed entries are rebuilt', async () => {
   await openPage();
-  const a = entry({ zeit: iso(new Date(Date.now() - 2000)), titel: 'a', bild: '/a.jpg' });
-  const b = entry({ zeit: iso(new Date(Date.now() - 1000)), titel: 'b' });
+  const a = entry({ time: iso(new Date(Date.now() - 2000)), title: 'a', image: '/a.jpg' });
+  const b = entry({ time: iso(new Date(Date.now() - 1000)), title: 'b' });
   const res = await shadow(([a, b]) => {
     window.mount({});
     window.push([b, a]);
     const sr = window.card.shadowRoot;
     const nodes = () => Object.fromEntries([...sr.querySelectorAll('.eintrag')].map((n) => [n.dataset.zeit, n]));
     const before = nodes();
-    const c = { ...b, zeit: new Date().toISOString(), titel: 'c' };
+    const c = { ...b, time: new Date().toISOString(), title: 'c' };
     window.push([c, b, { ...a, video: '/a.mp4' }]);
     const after1 = nodes();
     window.push([c, { ...a, video: '/a.mp4' }]);
     const after2 = nodes();
     return {
-      keptB: before[b.zeit] === after1[b.zeit],
-      replacedA: before[a.zeit] !== after1[a.zeit],
-      hasVideo: !!after1[a.zeit].querySelector('video'),
-      keptA: after1[a.zeit] === after2[a.zeit],
+      keptB: before[b.time] === after1[b.time],
+      replacedA: before[a.time] !== after1[a.time],
+      hasVideo: !!after1[a.time].querySelector('video'),
+      keptA: after1[a.time] === after2[a.time],
       titles: [...sr.querySelectorAll('.titel')].map((t) => t.textContent),
     };
   }, [a, b]);
@@ -213,7 +213,7 @@ test('only changed entries are rebuilt', async () => {
 
 test('video player markup, tap and swipe', async () => {
   await openPage();
-  const e = entry({ bild: '/a.jpg', video: '/a.mp4' });
+  const e = entry({ image: '/a.jpg', video: '/a.mp4' });
   const res = await shadow((l) => {
     // Stub media playback: headless has no real clip
     const state = new WeakMap();
@@ -258,7 +258,7 @@ test('video player markup, tap and swipe', async () => {
 test('confirm button: open, confirming, failure, confirmed, expired', async () => {
   await openPage();
   const now = Date.now();
-  const open = entry({ prioritaet: 'kritisch', kritisch: true, kennung: 'meldung_x', offen_bis: iso(new Date(now + 600000)) });
+  const open = entry({ priority: 'critical', id: 'meldung_x', open_until: iso(new Date(now + 600000)) });
   const res = await shadow(async (l) => {
     window.mount({}, { admin: false });
     window.push(l);
@@ -266,12 +266,12 @@ test('confirm button: open, confirming, failure, confirmed, expired', async () =
     const btn = sr.querySelector('.bestaetigen');
     const label = btn.textContent;
     btn.click();
-    const during = { text: btn.textContent, disabled: btn.disabled };
+    const during = { message: btn.textContent, disabled: btn.disabled };
     return { label, during, calls: window.calls };
   }, [open]);
   assert.equal(res.label, 'Bestätigen');
-  assert.deepEqual(res.during, { text: 'Wird bestätigt …', disabled: true });
-  assert.deepEqual(res.calls, [{ domain: 'notification_hub', service: 'bestaetigen', data: { kennung: 'meldung_x' } }]);
+  assert.deepEqual(res.during, { message: 'Wird bestätigt …', disabled: true });
+  assert.deepEqual(res.calls, [{ domain: 'notification_hub', service: 'confirm', data: { id: 'meldung_x' } }]);
 
   await openPage();
   await shadow((l) => { window.failCalls = true; window.mount({}); window.push(l); window.card.shadowRoot.querySelector('.bestaetigen').click(); }, [open]);
@@ -286,8 +286,8 @@ test('confirm button: open, confirming, failure, confirmed, expired', async () =
       [...e.querySelectorAll('.badge')].map((b) => b.textContent), !!e.querySelector('.bestaetigen'),
     ]);
   }, [
-    { ...open, status: 'bestaetigt', status_zeit: iso(new Date()) },
-    { ...open, zeit: iso(new Date(now - 5000)), offen_bis: iso(new Date(now - 1000)) },
+    { ...open, status: 'confirmed', status_time: iso(new Date()) },
+    { ...open, time: iso(new Date(now - 5000)), open_until: iso(new Date(now - 1000)) },
   ]);
   assert.deepEqual(badges, [[['Kritisch', 'Bestätigt'], false], [['Kritisch', 'Unbestätigt'], false]]);
 });
@@ -299,7 +299,7 @@ test('English UI for non-German users', async () => {
     window.push(l);
     const sr = window.card.shadowRoot;
     return { day: sr.querySelector('h3').textContent, badge: sr.querySelector('.badge').textContent };
-  }, [entry({ prioritaet: 'dringend' })]);
+  }, [entry({ priority: 'urgent' })]);
   assert.deepEqual(res, { day: 'Today', badge: 'Urgent' });
 });
 
@@ -319,15 +319,18 @@ test('legacy card name only with legacy=1', async () => {
   assert.equal(await shadow(() => !!customElements.get('benachrichtigungs-verlauf-card')), false);
   await openPage('?legacy=1');
   const res = await shadow((l) => {
-    const card = window.mount({}, { tag: 'benachrichtigungs-verlauf-card' });
+    // Old card options (titel, nur_admin) keep working under the legacy name
+    const card = window.mount({ titel: 'Alt', nur_admin: false }, { tag: 'benachrichtigungs-verlauf-card', admin: false });
     window.push(l);
     return {
       editor: !!customElements.get('benachrichtigungs-verlauf-card-editor'),
       titles: [...card.shadowRoot.querySelectorAll('.titel')].map((t) => t.textContent),
+      heading: card.shadowRoot.querySelector('.ueberschrift').textContent,
+      dels: card.shadowRoot.querySelectorAll('.del').length,
       stub: customElements.get('benachrichtigungs-verlauf-card').getStubConfig(window.makeHass()),
     };
-  }, [entry({ titel: 'alt' })]);
-  assert.deepEqual(res, { editor: true, titles: ['alt'], stub: { titel: 'Benachrichtigungen' } });
+  }, [entry({ title: 'alt' })]);
+  assert.deepEqual(res, { editor: true, titles: ['alt'], heading: 'Alt', dels: 1, stub: { title: 'Benachrichtigungen' } });
 });
 
 test('renders exactly like the reference card (German)', async () => {
@@ -336,20 +339,27 @@ test('renders exactly like the reference card (German)', async () => {
   await page.addScriptTag({ content: REF });
   const now = Date.now();
   const list = [
-    entry({ zeit: iso(new Date(now)), titel: '<i>x</i>', text: 'a & b', prioritaet: 'dringend', bild: '/a.jpg', video: '/a.mp4' }),
-    entry({ zeit: iso(new Date(now - 1000)), prioritaet: 'kritisch', kritisch: true, kennung: 'meldung_1', offen_bis: iso(new Date(now + 600000)) }),
-    entry({ zeit: iso(new Date(now - 2000)), prioritaet: 'kritisch', kennung: 'meldung_2', offen_bis: iso(new Date(now - 1)), status: 'bestaetigt' }),
-    entry({ zeit: iso(new Date(now - 86400000)), bild: '/b.jpg', system: true }),
-    entry({ zeit: iso(new Date(2025, 0, 2, 3, 4)), prioritaet: 'leise' }),
+    entry({ time: iso(new Date(now)), title: '<i>x</i>', message: 'a & b', priority: 'urgent', image: '/a.jpg', video: '/a.mp4' }),
+    entry({ time: iso(new Date(now - 1000)), priority: 'critical', id: 'meldung_1', open_until: iso(new Date(now + 600000)) }),
+    entry({ time: iso(new Date(now - 2000)), priority: 'critical', id: 'meldung_2', open_until: iso(new Date(now - 1)), status: 'confirmed' }),
+    entry({ time: iso(new Date(now - 86400000)), image: '/b.jpg', system: true }),
+    entry({ time: iso(new Date(2025, 0, 2, 3, 4)), priority: 'quiet' }),
   ];
   const res = await shadow((l) => {
-    const neu = window.mount({ titel: 'T' });
+    const neu = window.mount({ title: 'T' });
     window.push(l);
     const ref = document.createElement('benachrichtigungs-verlauf-card');
     ref.setConfig({ titel: 'T' });
     document.body.appendChild(ref);
     const hass = window.makeHass();
-    hass.states = { 'sensor.benachrichtigungsverlauf': { attributes: { eintraege: l } } };
+    // The reference card reads the old German field names
+    const alt = l.map((e) => ({
+      zeit: e.time, titel: e.title, text: e.message, bild: e.image, video: e.video, kamera: e.camera,
+      kritisch: e.priority === 'critical', system: e.system,
+      prioritaet: { quiet: 'leise', normal: 'normal', urgent: 'dringend', critical: 'kritisch' }[e.priority],
+      kennung: e.id, offen_bis: e.open_until, status: e.status === 'confirmed' ? 'bestaetigt' : e.status, status_zeit: e.status_time,
+    }));
+    hass.states = { 'sensor.benachrichtigungsverlauf': { attributes: { eintraege: alt } } };
     ref.hass = hass;
     return { neu: neu.shadowRoot.innerHTML, ref: ref.shadowRoot.innerHTML };
   }, list);

@@ -28,67 +28,64 @@ DEFAULT_MEDIA_DAYS: Final = 30
 DEFAULT_CLIP_DURATION: Final = 10
 DEFAULT_CLIP_LOOKBACK: Final = 5
 
-# Services (action names and field names are part of the public contract and
-# mirror the original script, so existing automations can switch over easily)
-SERVICE_SEND: Final = "senden"
-SERVICE_CONFIRM: Final = "bestaetigen"
-SERVICE_DELETE: Final = "loeschen"
+# Services
+SERVICE_SEND: Final = "send"
+SERVICE_CONFIRM: Final = "confirm"
+SERVICE_DELETE: Final = "delete"
 
-ATTR_TITLE: Final = "titel"
-ATTR_MESSAGE: Final = "nachricht"
-ATTR_RECIPIENTS: Final = "empfaenger"
-ATTR_CAMERA: Final = "kamera"
+ATTR_TITLE: Final = "title"
+ATTR_MESSAGE: Final = "message"
+ATTR_RECIPIENTS: Final = "recipients"
+ATTR_CAMERA: Final = "camera"
 ATTR_VIDEO: Final = "video"
-ATTR_PRIORITY: Final = "prioritaet"
-ATTR_SYSTEM: Final = "systemnachricht"
-ATTR_INTERVAL: Final = "abstand_minuten"
-ATTR_MAX_REPEATS: Final = "max_wiederholungen"
-ATTR_STORE: Final = "im_verlauf"
-ATTR_CRITICAL_LEGACY: Final = "kritisch"
-ATTR_ID: Final = "kennung"
-ATTR_TIME: Final = "zeit"
-ATTR_ALL: Final = "alle"
+ATTR_PRIORITY: Final = "priority"
+ATTR_SYSTEM: Final = "system_message"
+ATTR_INTERVAL: Final = "repeat_interval"
+ATTR_MAX_REPEATS: Final = "max_repeats"
+ATTR_STORE: Final = "save_to_history"
+ATTR_ID: Final = "id"
+ATTR_TIME: Final = "time"
+ATTR_ALL: Final = "all"
 
 DEFAULT_INTERVAL: Final = 2
 DEFAULT_MAX_REPEATS: Final = 10
 
 # Priorities
-PRIORITY_QUIET: Final = "leise"
+PRIORITY_QUIET: Final = "quiet"
 PRIORITY_NORMAL: Final = "normal"
-PRIORITY_URGENT: Final = "dringend"
-PRIORITY_CRITICAL: Final = "kritisch"
+PRIORITY_URGENT: Final = "urgent"
+PRIORITY_CRITICAL: Final = "critical"
 PRIORITIES: Final = [PRIORITY_QUIET, PRIORITY_NORMAL, PRIORITY_URGENT, PRIORITY_CRITICAL]
 
 # Events
 MOBILE_APP_ACTION_EVENT: Final = "mobile_app_notification_action"
-EVENT_CONFIRMED: Final = f"{DOMAIN}_bestaetigt"
-EVENT_UNCONFIRMED: Final = f"{DOMAIN}_unbestaetigt"
+EVENT_CONFIRMED: Final = f"{DOMAIN}_confirmed"
+EVENT_UNCONFIRMED: Final = f"{DOMAIN}_unconfirmed"
 
-# Sources of a confirmation (field ``quelle`` of the confirmed event)
+# Sources of a confirmation (field ``source`` of the confirmed event)
 SOURCE_APP: Final = "app"
-SOURCE_CARD: Final = "karte"
-SOURCE_ACTION: Final = "aktion"
+SOURCE_CARD: Final = "card"
+SOURCE_ACTION: Final = "action"
 
-# Action identifier prefix of the "confirm" button in critical pushes
-CONFIRM_ACTION_PREFIX: Final = "BESTAETIGT_"
+# Prefixes of notification ids and of the "confirm" button action
+ID_PREFIX: Final = "notification_"
+CONFIRM_ACTION_PREFIX: Final = "NOTIFICATION_HUB_CONFIRM_"
 
-# History entry fields (kept identical to the original template sensor so the
-# card works unchanged)
-E_TIME: Final = "zeit"
-E_TITLE: Final = "titel"
-E_TEXT: Final = "text"
-E_IMAGE: Final = "bild"
+# History entry fields
+E_TIME: Final = "time"
+E_TITLE: Final = "title"
+E_MESSAGE: Final = "message"
+E_IMAGE: Final = "image"
 E_VIDEO: Final = "video"
-E_CAMERA: Final = "kamera"
-E_CRITICAL: Final = "kritisch"
+E_CAMERA: Final = "camera"
 E_SYSTEM: Final = "system"
-E_PRIORITY: Final = "prioritaet"
-E_ID: Final = "kennung"
-E_OPEN_UNTIL: Final = "offen_bis"
+E_PRIORITY: Final = "priority"
+E_ID: Final = "id"
+E_OPEN_UNTIL: Final = "open_until"
 E_STATUS: Final = "status"
-E_STATUS_TIME: Final = "status_zeit"
+E_STATUS_TIME: Final = "status_time"
 
-STATUS_CONFIRMED: Final = "bestaetigt"
+STATUS_CONFIRMED: Final = "confirmed"
 
 # Frontend
 FRONTEND_URL_BASE: Final = f"/{DOMAIN}/frontend"

@@ -90,40 +90,40 @@
       "message": "Notification Hub is not set up."
     },
     "delete_nothing": {
-      "message": "Give either a time stamp (zeit) or set alle."
+      "message": "Give either a time stamp (time) or set all."
     },
     "unknown_id": {
-      "message": "No open critical notification with identifier {kennung}."
+      "message": "No open critical notification with id {id}."
     }
   },
   "selector": {
-    "prioritaet": {
+    "priority": {
       "options": {
-        "leise": "Quiet – no sound, screen stays off, lands silently in Notification Center",
+        "quiet": "Quiet – no sound, screen stays off, lands silently in Notification Center",
         "normal": "Normal – sound and banner; vibration only when silenced, muted in Focus",
-        "dringend": "Urgent – like Normal, but also breaks through Focus/Do Not Disturb",
-        "kritisch": "Critical – rings even when silenced and in Focus, repeats until “Confirm”"
+        "urgent": "Urgent – like Normal, but also breaks through Focus/Do Not Disturb",
+        "critical": "Critical – rings even when silenced and in Focus, repeats until “Confirm”"
       }
     }
   },
   "services": {
-    "senden": {
+    "send": {
       "name": "Send notification",
       "description": "Sends a push notification to companion apps and records it in the history.",
       "fields": {
-        "titel": {
+        "title": {
           "name": "Title",
           "description": "Heading of the message."
         },
-        "nachricht": {
+        "message": {
           "name": "Message",
           "description": "Text of the message."
         },
-        "empfaenger": {
+        "recipients": {
           "name": "Recipients",
           "description": "Devices with the HA app that receive the message (any number). Empty = default recipients."
         },
-        "kamera": {
+        "camera": {
           "name": "Camera",
           "description": "Optional: save a snapshot of this camera and attach it to the message."
         },
@@ -131,47 +131,47 @@
           "name": "Video instead of image",
           "description": "Camera only: additionally record a 15-second clip (5 s before the trigger, 10 s after). The history shows the image right away and replaces it with the video after about 15 s. The push arrives immediately with the image."
         },
-        "prioritaet": {
+        "priority": {
           "name": "Priority",
           "description": "How prominently the message appears on the iPhone. Urgent and Critical must be allowed in the iOS notification settings of the HA app."
         },
-        "systemnachricht": {
+        "system_message": {
           "name": "System message",
           "description": "Only send to the system recipients. The selection under “Recipients” is ignored."
         },
-        "abstand_minuten": {
+        "repeat_interval": {
           "name": "Critical: repeat every",
           "description": "Interval between repetitions. Only for priority “Critical”."
         },
-        "max_wiederholungen": {
+        "max_repeats": {
           "name": "Critical: maximum repetitions",
           "description": "Stops after this, even without confirmation. Only for priority “Critical”."
         },
-        "im_verlauf": {
+        "save_to_history": {
           "name": "Save in history",
           "description": "Record the message in the notification history. Off = push only, no entry."
         }
       }
     },
-    "bestaetigen": {
+    "confirm": {
       "name": "Confirm notification",
       "description": "Confirms a critical notification, exactly like the “Confirm” button in the push. Stops the repetitions and removes the notification from all devices.",
       "fields": {
-        "kennung": {
-          "name": "Identifier",
-          "description": "Identifier of the critical notification (meldung_…)."
+        "id": {
+          "name": "Id",
+          "description": "Id of the critical notification (notification_…)."
         }
       }
     },
-    "loeschen": {
+    "delete": {
       "name": "Delete history entry",
       "description": "Deletes one entry (by its time stamp) or all entries from the notification history.",
       "fields": {
-        "zeit": {
+        "time": {
           "name": "Time stamp",
-          "description": "Time stamp (zeit) of the entry to delete."
+          "description": "Time stamp (time) of the entry to delete."
         },
-        "alle": {
+        "all": {
           "name": "All",
           "description": "Delete all entries."
         }

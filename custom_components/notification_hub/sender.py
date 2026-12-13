@@ -25,7 +25,13 @@ MOBILE_APP_DOMAIN = "mobile_app"
 # Key under which mobile_app keeps the device name given at registration
 MOBILE_APP_DEVICE_NAME = "device_name"
 
-CONFIRM_TITLE = "Bestätigen"
+# Title of the confirm button in critical pushes, by Home Assistant language
+CONFIRM_TITLES = {"de": "Bestätigen", "en": "Confirm"}
+
+
+def confirm_title(language: str | None) -> str:
+    """Return the confirm button title for the given language."""
+    return CONFIRM_TITLES.get((language or "en").split("-")[0].lower(), "Confirm")
 
 
 def resolve_recipient(hass: HomeAssistant, target: str) -> str | None:
@@ -87,6 +93,7 @@ def build_push_data(
     tap_url: str | None = None,
     image_url: str | None = None,
     notification_id: str | None = None,
+    confirm_label: str = "Confirm",
 ) -> dict[str, Any]:
     """Build the ``data`` part of the push for the given priority."""
     data: dict[str, Any] = {}
@@ -107,7 +114,7 @@ def build_push_data(
         data["actions"] = [
             {
                 "action": f"{CONFIRM_ACTION_PREFIX}{notification_id}",
-                "title": CONFIRM_TITLE,
+                "title": confirm_label,
             }
         ]
     return data

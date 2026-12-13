@@ -90,40 +90,40 @@
       "message": "Die Benachrichtigungszentrale ist nicht eingerichtet."
     },
     "delete_nothing": {
-      "message": "Entweder einen Zeitstempel (zeit) angeben oder alle einschalten."
+      "message": "Entweder einen Zeitstempel (time) angeben oder all einschalten."
     },
     "unknown_id": {
-      "message": "Keine offene kritische Meldung mit der Kennung {kennung}."
+      "message": "Keine offene kritische Meldung mit der Kennung {id}."
     }
   },
   "selector": {
-    "prioritaet": {
+    "priority": {
       "options": {
-        "leise": "Leise – kein Ton, Bildschirm bleibt aus, landet still in der Mitteilungszentrale",
+        "quiet": "Leise – kein Ton, Bildschirm bleibt aus, landet still in der Mitteilungszentrale",
         "normal": "Normal – Ton und Banner; bei Lautlos nur Vibration, im Fokus stumm",
-        "dringend": "Dringend – wie Normal, kommt aber auch im Fokus/Nicht stören durch",
-        "kritisch": "Kritisch – klingelt auch bei Lautlos und Fokus, wird wiederholt bis „Bestätigen“"
+        "urgent": "Dringend – wie Normal, kommt aber auch im Fokus/Nicht stören durch",
+        "critical": "Kritisch – klingelt auch bei Lautlos und Fokus, wird wiederholt bis „Bestätigen“"
       }
     }
   },
   "services": {
-    "senden": {
+    "send": {
       "name": "Benachrichtigung senden",
       "description": "Sendet eine Push-Nachricht an die HA-App und trägt sie in den Verlauf ein.",
       "fields": {
-        "titel": {
+        "title": {
           "name": "Titel",
           "description": "Überschrift der Nachricht."
         },
-        "nachricht": {
+        "message": {
           "name": "Nachricht",
           "description": "Text der Nachricht."
         },
-        "empfaenger": {
+        "recipients": {
           "name": "Empfänger",
           "description": "Geräte mit der HA-App, die die Nachricht bekommen (beliebig viele). Leer = Standard-Empfänger."
         },
-        "kamera": {
+        "camera": {
           "name": "Kamera",
           "description": "Optional: Snapshot dieser Kamera speichern und an die Nachricht hängen."
         },
@@ -131,47 +131,47 @@
           "name": "Video statt Bild",
           "description": "Nur mit Kamera: zusätzlich einen 15-Sekunden-Clip aufnehmen (5 s vor dem Auslösen, 10 s danach). Im Verlauf steht sofort das Bild, nach etwa 15 s wird es durch das Video ersetzt. Die Push-Nachricht kommt sofort mit Bild."
         },
-        "prioritaet": {
+        "priority": {
           "name": "Priorität",
           "description": "Wie stark die Nachricht auf dem iPhone auffällt. Dringend und Kritisch müssen in den iOS-Mitteilungseinstellungen der HA-App erlaubt sein."
         },
-        "systemnachricht": {
+        "system_message": {
           "name": "Systemnachricht",
           "description": "Nur an den System-Empfänger senden. Die Auswahl unter „Empfänger“ wird dann ignoriert."
         },
-        "abstand_minuten": {
+        "repeat_interval": {
           "name": "Kritisch: Wiederholen alle",
           "description": "Abstand zwischen den Wiederholungen. Nur bei Priorität „Kritisch“."
         },
-        "max_wiederholungen": {
+        "max_repeats": {
           "name": "Kritisch: Höchstzahl Wiederholungen",
           "description": "Danach wird aufgehört, auch ohne Bestätigung. Nur bei Priorität „Kritisch“."
         },
-        "im_verlauf": {
+        "save_to_history": {
           "name": "Im Verlauf speichern",
           "description": "Nachricht in den Benachrichtigungsverlauf eintragen. Aus = nur Push, kein Eintrag."
         }
       }
     },
-    "bestaetigen": {
+    "confirm": {
       "name": "Benachrichtigung bestätigen",
       "description": "Bestätigt eine kritische Benachrichtigung, genau wie der Knopf „Bestätigen“ in der Push. Beendet die Wiederholungen und entfernt die Meldung von allen Geräten.",
       "fields": {
-        "kennung": {
+        "id": {
           "name": "Kennung",
-          "description": "Kennung der kritischen Meldung (meldung_…)."
+          "description": "Kennung der kritischen Meldung (notification_…)."
         }
       }
     },
-    "loeschen": {
+    "delete": {
       "name": "Verlaufseintrag löschen",
       "description": "Löscht einen Eintrag (über seinen Zeitstempel) oder alle Einträge aus dem Benachrichtigungsverlauf.",
       "fields": {
-        "zeit": {
+        "time": {
           "name": "Zeitstempel",
-          "description": "Zeitstempel (zeit) des zu löschenden Eintrags."
+          "description": "Zeitstempel (time) des zu löschenden Eintrags."
         },
-        "alle": {
+        "all": {
           "name": "Alle",
           "description": "Alle Einträge löschen."
         }

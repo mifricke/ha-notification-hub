@@ -20,9 +20,9 @@ TAP = "/dashboard-test/messages"
 
 
 async def _send(hass: HomeAssistant, **data):
-    data = {"titel": "Haustür", "nachricht": "Es hat geklingelt", **data}
+    data = {"title": "Haustür", "message": "Es hat geklingelt", **data}
     response = await hass.services.async_call(
-        DOMAIN, "senden", data, blocking=True, return_response=True
+        DOMAIN, "send", data, blocking=True, return_response=True
     )
     await hass.async_block_till_done()
     return response
@@ -72,19 +72,19 @@ def test_push_data_per_priority() -> None:
     """Each priority produces the documented push data."""
     assert build_push_data("normal") == {}
     assert build_push_data("normal", tap_url=TAP) == {"url": TAP}
-    assert build_push_data("leise", tap_url=TAP) == {
+    assert build_push_data("quiet", tap_url=TAP) == {
         "url": TAP,
         "push": {"interruption-level": "passive"},
     }
-    assert build_push_data("dringend") == {"push": {"interruption-level": "time-sensitive"}}
-    assert build_push_data("kritisch", tap_url=TAP, notification_id="meldung_1") == {
+    assert build_push_data("urgent") == {"push": {"interruption-level": "time-sensitive"}}
+    assert build_push_data("critical", tap_url=TAP, notification_id="notification_1") == {
         "url": TAP,
-        "tag": "meldung_1",
+        "tag": "notification_1",
         "push": {
             "sound": {"name": "default", "critical": 1, "volume": 1.0},
             "interruption-level": "critical",
         },
-        "actions": [{"action": "BESTAETIGT_meldung_1", "title": "Bestätigen"}],
+        "actions": [{"action": "NOTIFICATION_HUB_CONFIRM_notification_1", "title": "Confirm"}],
     }
     assert build_push_data("normal", image_url="https://x/y.jpg") == {"image": "https://x/y.jpg"}
 
@@ -105,14 +105,13 @@ async def test_send_to_default_recipient(hass: HomeAssistant, phones, setup_entr
     entries = _history(setup_entry)
     assert len(entries) == 1
     entry = entries[0]
-    assert entry["titel"] == "Haustür"
-    assert entry["text"] == "Es hat geklingelt"
-    assert entry["prioritaet"] == "normal"
-    assert entry["kritisch"] is False
+    assert entry["title"] == "Haustür"
+    assert entry["message"] == "Es hat geklingelt"
+    assert entry["priority"] == "normal"
     assert entry["system"] is False
-    assert entry["bild"] == entry["video"] == entry["kamera"] == ""
-    assert entry["kennung"] == entry["offen_bis"] == entry["status"] == ""
-    assert response == {"kennung": "", "zeit": entry["zeit"]}
+    assert entry["image"] == entry["video"] == entry["camera"] == ""
+    assert entry["id"] == entry["open_until"] == entry["status"] == ""
+    assert response == {"id": "", "time": entry["time"]}
 
 
 async def test_send_to_given_recipients_deduplicated(
@@ -120,7 +119,7 @@ async def test_send_to_given_recipients_deduplicated(
 ) -> None:
     """Given recipients replace the defaults, duplicates are removed."""
     b = phones.add("Phone B")
-    await _send(hass, empfaenger=[b, "notify.mobile_app_phone_b", "unknown-device"])
+    await _send(hass, recipients=[b, "notify.mobile_app_phone_b", "unknown-device"])
     assert phones.sent_to() == ["mobile_app_phone_b"]
 
 
@@ -128,14 +127,14 @@ async def test_unknown_recipients_fall_back_to_system(
     hass: HomeAssistant, phones, setup_entry
 ) -> None:
     """If no given recipient can be resolved, the system recipient is used."""
-    await _send(hass, empfaenger=["unknown-device"])
+    await _send(hass, recipients=["unknown-device"])
     assert phones.sent_to() == ["mobile_app_admin_phone"]
 
 
 async def test_system_message(hass: HomeAssistant, phones, setup_entry) -> None:
     """System messages ignore the recipients and are marked in the history."""
     b = phones.add("Phone B")
-    await _send(hass, empfaenger=[b], systemnachricht=True)
+    await _send(hass, recipients=[b], system_message=True)
     assert phones.sent_to() == ["mobile_app_admin_phone"]
     assert _history(setup_entry)[0]["system"] is True
 
@@ -147,7 +146,7 @@ async def test_failing_recipient_does_not_stop_others(
     b = phones.add("Phone B")
     c = phones.add("Phone C")
     phones.failing.add("mobile_app_phone_b")
-    await _send(hass, empfaenger=[b, c])
+    await _send(hass, recipients=[b, c])
     assert phones.sent_to() == ["mobile_app_phone_c"]
     assert "notify.mobile_app_phone_b failed" in caplog.text
 
@@ -157,29 +156,30 @@ async def test_priority_in_push_and_history(
     hass: HomeAssistant, phones, setup_entry, priority: str
 ) -> None:
     """The priority ends up in push data and history."""
-    response = await _send(hass, prioritaet=priority)
+    response = await _send(hass, priority=priority)
     entry = _history(setup_entry)[0]
-    assert entry["prioritaet"] == priority
-    assert entry["kritisch"] is (priority == "kritisch")
+    assert entry["priority"] == priority
     data = phones.calls[0].data["data"]
-    expected = build_push_data(priority, tap_url=TAP, notification_id=entry["kennung"] or None)
+    expected = build_push_data(priority, tap_url=TAP, notification_id=entry["id"] or None)
     assert data == expected
-    if priority == "kritisch":
-        assert entry["kennung"].startswith("meldung_")
-        assert response["kennung"] == entry["kennung"]
+    if priority == "critical":
+        assert entry["id"].startswith("notification_")
+        assert response["id"] == entry["id"]
 
 
-async def test_legacy_critical_flag(hass: HomeAssistant, phones, setup_entry) -> None:
-    """``kritisch: true`` without priority means priority critical."""
-    await _send(hass, kritisch=True)
-    assert _history(setup_entry)[0]["prioritaet"] == "kritisch"
-    await _send(hass, kritisch=True, prioritaet="leise")
-    assert _history(setup_entry)[0]["prioritaet"] == "leise"
+async def test_confirm_label_follows_language(hass: HomeAssistant, phones, setup_entry) -> None:
+    """The confirm button title follows the Home Assistant language."""
+    hass.config.language = "de"
+    await _send(hass, priority="critical")
+    assert phones.calls[-1].data["data"]["actions"][0]["title"] == "Bestätigen"
+    hass.config.language = "en"
+    await _send(hass, priority="critical")
+    assert phones.calls[-1].data["data"]["actions"][0]["title"] == "Confirm"
 
 
 async def test_without_history(hass: HomeAssistant, phones, setup_entry) -> None:
     """``im_verlauf: false`` only sends the push."""
-    await _send(hass, im_verlauf=False)
+    await _send(hass, save_to_history=False)
     assert phones.sent_to() == ["mobile_app_phone_a"]
     assert _history(setup_entry) == []
 

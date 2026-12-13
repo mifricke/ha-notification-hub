@@ -35,7 +35,7 @@ def ws_list(
     if (history := _history(hass)) is None:
         connection.send_error(msg["id"], "not_loaded", "Notification Hub is not set up")
         return
-    connection.send_result(msg["id"], {"eintraege": history.entries})
+    connection.send_result(msg["id"], {"entries": history.entries})
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_SUBSCRIBE})
@@ -55,7 +55,7 @@ def ws_subscribe(
     @callback
     def _forward(entries: list[dict[str, Any]]) -> None:
         connection.send_message(
-            websocket_api.event_message(msg_id, {"eintraege": entries})
+            websocket_api.event_message(msg_id, {"entries": entries})
         )
 
     connection.subscriptions[msg_id] = history.async_subscribe(_forward)

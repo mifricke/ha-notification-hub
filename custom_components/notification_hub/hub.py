@@ -14,10 +14,16 @@ from .const import (
     CONF_DEFAULT_RECIPIENTS,
     CONF_SYSTEM_RECIPIENTS,
     CONF_TAP_URL,
+    ID_PREFIX,
     PRIORITY_CRITICAL,
 )
 from .critical import CriticalManager, open_until
-from .sender import async_send_all, build_push_data, resolve_recipients
+from .sender import (
+    async_send_all,
+    build_push_data,
+    confirm_title,
+    resolve_recipients,
+)
 from .store import NotificationHistory, new_entry
 
 if TYPE_CHECKING:
@@ -43,9 +49,9 @@ class SendRequest:
 
 
 def new_notification_id() -> str:
-    """Return an id like ``meldung_20261213_081400_0123456789``."""
+    """Return an id like ``notification_20261213_081400_0123456789``."""
     stamp = dt_util.now().strftime("%Y%m%d_%H%M%S")
-    return f"meldung_{stamp}_{secrets.randbelow(10**10):010d}"
+    return f"{ID_PREFIX}{stamp}_{secrets.randbelow(10**10):010d}"
 
 
 class NotificationHub:
@@ -114,7 +120,7 @@ class NotificationHub:
                 new_entry(
                     time=time,
                     title=request.title,
-                    text=request.message,
+                    message=request.message,
                     priority=request.priority,
                     system=request.system,
                     notification_id=notification_id,
@@ -130,6 +136,7 @@ class NotificationHub:
             request.priority,
             tap_url=self.options.get(CONF_TAP_URL) or None,
             notification_id=notification_id or None,
+            confirm_label=confirm_title(self.hass.config.language),
         ):
             payload["data"] = data
 
@@ -137,8 +144,8 @@ class NotificationHub:
             # The manager sends the first push right away and repeats it
             # until it is confirmed.
             self.critical.async_start(
-                kennung=notification_id,
-                titel=request.title,
+                notification_id=notification_id,
+                title=request.title,
                 services=services,
                 payload=payload,
                 interval_minutes=request.interval_minutes,
@@ -154,4 +161,4 @@ class NotificationHub:
                 f"notification_hub send {time}",
             )
 
-        return {"kennung": notification_id, "zeit": time}
+        return {"id": notification_id, "time": time}

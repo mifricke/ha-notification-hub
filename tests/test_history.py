@@ -25,7 +25,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 def _entry(history: NotificationHistory, title: str, **kwargs) -> dict:
     return history.async_add(
-        new_entry(time=history.unique_time(), title=title, text="t", **kwargs)
+        new_entry(time=history.unique_time(), title=title, message="t", **kwargs)
     )
 
 
@@ -38,27 +38,27 @@ async def test_add_limit_update_remove(hass: HomeAssistant) -> None:
 
     for i in range(5):
         _entry(history, f"n{i}")
-    assert [e["titel"] for e in history.entries] == ["n4", "n3", "n2"]
+    assert [e["title"] for e in history.entries] == ["n4", "n3", "n2"]
     assert len(seen) == 5
 
     # Keys are unique even within the same millisecond
-    assert len({e["zeit"] for e in history.entries}) == 3
+    assert len({e["time"] for e in history.entries}) == 3
 
     # Fill in a video later, like the camera recording will do
     target = history.entries[1]
-    assert history.async_update(lambda e: e["zeit"] == target["zeit"], {"video": "/clip.mp4"}) == 1
-    assert history.get(target["zeit"])["video"] == "/clip.mp4"
+    assert history.async_update(lambda e: e["time"] == target["time"], {"video": "/clip.mp4"}) == 1
+    assert history.get(target["time"])["video"] == "/clip.mp4"
     assert history.async_update(lambda e: False, {"video": "x"}) == 0
 
     # Status of a confirmed critical entry
     history.async_update(
-        lambda e: e["titel"] == "n4", {"status": "bestaetigt", "status_zeit": "2026-12-13T08:00:00+01:00"}
+        lambda e: e["title"] == "n4", {"status": "confirmed", "status_time": "2026-12-13T08:00:00+01:00"}
     )
-    assert history.entries[0]["status"] == "bestaetigt"
+    assert history.entries[0]["status"] == "confirmed"
 
-    assert history.async_remove(target["zeit"]) is True
-    assert history.async_remove(target["zeit"]) is False
-    assert [e["titel"] for e in history.entries] == ["n4", "n2"]
+    assert history.async_remove(target["time"]) is True
+    assert history.async_remove(target["time"]) is False
+    assert [e["title"] for e in history.entries] == ["n4", "n2"]
 
     history.async_clear()
     assert history.entries == []
@@ -72,8 +72,8 @@ async def test_entries_are_copies(hass: HomeAssistant) -> None:
     """Callers cannot change stored entries by accident."""
     history = NotificationHistory(hass, 5)
     _entry(history, "a")
-    history.entries[0]["titel"] = "changed"
-    assert history.entries[0]["titel"] == "a"
+    history.entries[0]["title"] = "changed"
+    assert history.entries[0]["title"] == "a"
 
 
 async def test_unique_time_is_iso_with_timezone(hass: HomeAssistant) -> None:
@@ -94,15 +94,15 @@ async def test_persisted_and_trimmed(hass: HomeAssistant, hass_storage) -> None:
 
     reloaded = NotificationHistory(hass, 2)
     await reloaded.async_load()
-    assert [e["titel"] for e in reloaded.entries] == ["n3", "n2"]
+    assert [e["title"] for e in reloaded.entries] == ["n3", "n2"]
 
 
 async def test_history_survives_reload(hass: HomeAssistant, phones, setup_entry) -> None:
     """Entries written through the action are still there after a reload."""
-    await hass.services.async_call(DOMAIN, "senden", {"titel": "a", "nachricht": "b"}, blocking=True)
+    await hass.services.async_call(DOMAIN, "send", {"title": "a", "message": "b"}, blocking=True)
     await hass.config_entries.async_reload(setup_entry.entry_id)
     await hass.async_block_till_done()
-    assert [e["titel"] for e in setup_entry.runtime_data.history.entries] == ["a"]
+    assert [e["title"] for e in setup_entry.runtime_data.history.entries] == ["a"]
 
 
 # --- delete action and admin check ------------------------------------------------
@@ -114,12 +114,12 @@ async def test_delete_single_and_all(hass: HomeAssistant, setup_entry, hass_admi
     a = _entry(history, "a")
     _entry(history, "b")
     ctx = Context(user_id=hass_admin_user.id)
-    await hass.services.async_call(DOMAIN, "loeschen", {"zeit": a["zeit"]}, blocking=True, context=ctx)
-    assert [e["titel"] for e in history.entries] == ["b"]
-    await hass.services.async_call(DOMAIN, "loeschen", {"alle": True}, blocking=True, context=ctx)
+    await hass.services.async_call(DOMAIN, "delete", {"time": a["time"]}, blocking=True, context=ctx)
+    assert [e["title"] for e in history.entries] == ["b"]
+    await hass.services.async_call(DOMAIN, "delete", {"all": True}, blocking=True, context=ctx)
     assert history.entries == []
     with pytest.raises(ServiceValidationError):
-        await hass.services.async_call(DOMAIN, "loeschen", {}, blocking=True, context=ctx)
+        await hass.services.async_call(DOMAIN, "delete", {}, blocking=True, context=ctx)
 
 
 async def test_delete_requires_admin(hass: HomeAssistant, setup_entry, hass_read_only_user) -> None:
@@ -128,11 +128,11 @@ async def test_delete_requires_admin(hass: HomeAssistant, setup_entry, hass_read
     a = _entry(history, "a")
     with pytest.raises(Unauthorized):
         await hass.services.async_call(
-            DOMAIN, "loeschen", {"zeit": a["zeit"]}, blocking=True,
+            DOMAIN, "delete", {"time": a["time"]}, blocking=True,
             context=Context(user_id=hass_read_only_user.id),
         )
     assert len(history.entries) == 1
-    await hass.services.async_call(DOMAIN, "loeschen", {"zeit": a["zeit"]}, blocking=True)
+    await hass.services.async_call(DOMAIN, "delete", {"time": a["time"]}, blocking=True)
     assert history.entries == []
 
 
@@ -146,7 +146,7 @@ async def test_delete_admin_check_can_be_disabled(
     history = setup_entry.runtime_data.history
     a = _entry(history, "a")
     await hass.services.async_call(
-        DOMAIN, "loeschen", {"zeit": a["zeit"]}, blocking=True,
+        DOMAIN, "delete", {"time": a["time"]}, blocking=True,
         context=Context(user_id=hass_read_only_user.id),
     )
     assert history.entries == []
@@ -164,18 +164,18 @@ async def test_websocket_list_and_subscribe(hass: HomeAssistant, setup_entry, ha
     await client.send_json_auto_id({"type": f"{DOMAIN}/list"})
     msg = await client.receive_json()
     assert msg["success"]
-    assert [e["titel"] for e in msg["result"]["eintraege"]] == ["a"]
+    assert [e["title"] for e in msg["result"]["entries"]] == ["a"]
 
     await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe"})
     msg = await client.receive_json()
     assert msg["success"]
     msg = await client.receive_json()
     assert msg["type"] == "event"
-    assert [e["titel"] for e in msg["event"]["eintraege"]] == ["a"]
+    assert [e["title"] for e in msg["event"]["entries"]] == ["a"]
 
     _entry(history, "b")
     msg = await client.receive_json()
-    assert [e["titel"] for e in msg["event"]["eintraege"]] == ["b", "a"]
+    assert [e["title"] for e in msg["event"]["entries"]] == ["b", "a"]
 
 
 async def test_websocket_not_loaded(hass: HomeAssistant, setup_entry, hass_ws_client) -> None:
@@ -200,18 +200,18 @@ async def test_sensors(hass: HomeAssistant, setup_entry) -> None:
     now = dt_util.now()
     _entry(history, "a")
     _entry(
-        history, "crit", priority="kritisch", notification_id="meldung_x",
+        history, "crit", priority="critical", notification_id="notification_x",
         open_until=(now + timedelta(minutes=5)).isoformat(),
     )
     _entry(
-        history, "old crit", priority="kritisch", notification_id="meldung_y",
+        history, "old crit", priority="critical", notification_id="notification_y",
         open_until=(now - timedelta(minutes=5)).isoformat(),
     )
     await hass.async_block_till_done()
 
     count = hass.states.get("sensor.notification_hub_history_entries")
     assert count.state == "3"
-    assert "eintraege" not in count.attributes
+    assert "entries" not in count.attributes
     last = hass.states.get("sensor.notification_hub_last_notification")
     assert dt_util.parse_datetime(last.state) is not None
     assert hass.states.get("sensor.notification_hub_open_critical_notifications").state == "1"

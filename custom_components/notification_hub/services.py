@@ -19,7 +19,6 @@ from homeassistant.helpers import config_validation as cv
 from .const import (
     ATTR_ALL,
     ATTR_CAMERA,
-    ATTR_CRITICAL_LEGACY,
     ATTR_ID,
     ATTR_INTERVAL,
     ATTR_MAX_REPEATS,
@@ -36,7 +35,6 @@ from .const import (
     DEFAULT_MAX_REPEATS,
     DOMAIN,
     PRIORITIES,
-    PRIORITY_CRITICAL,
     PRIORITY_NORMAL,
     SERVICE_CONFIRM,
     SERVICE_DELETE,
@@ -58,9 +56,7 @@ SEND_SCHEMA = vol.Schema(
         ),
         vol.Optional(ATTR_CAMERA): vol.Any(None, "", cv.entity_domain("camera")),
         vol.Optional(ATTR_VIDEO, default=False): cv.boolean,
-        # No default here: an old call with only ``kritisch: true`` must still
-        # end up as a critical message.
-        vol.Optional(ATTR_PRIORITY): vol.In(PRIORITIES),
+        vol.Optional(ATTR_PRIORITY, default=PRIORITY_NORMAL): vol.In(PRIORITIES),
         vol.Optional(ATTR_SYSTEM, default=False): cv.boolean,
         vol.Optional(ATTR_INTERVAL, default=DEFAULT_INTERVAL): vol.All(
             vol.Coerce(int), vol.Range(min=1, max=30)
@@ -69,7 +65,6 @@ SEND_SCHEMA = vol.Schema(
             vol.Coerce(int), vol.Range(min=1, max=50)
         ),
         vol.Optional(ATTR_STORE, default=True): cv.boolean,
-        vol.Optional(ATTR_CRITICAL_LEGACY): cv.boolean,
     }
 )
 
@@ -93,14 +88,6 @@ def _get_hub(hass: HomeAssistant) -> NotificationHub:
     return entries[0].runtime_data
 
 
-def _priority(data: dict) -> str:
-    if priority := data.get(ATTR_PRIORITY):
-        return priority
-    if data.get(ATTR_CRITICAL_LEGACY):
-        return PRIORITY_CRITICAL
-    return PRIORITY_NORMAL
-
-
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register the actions of the integration."""
@@ -112,7 +99,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             title=data[ATTR_TITLE],
             message=data[ATTR_MESSAGE],
             recipients=[r for r in data[ATTR_RECIPIENTS] if r],
-            priority=_priority(data),
+            priority=data[ATTR_PRIORITY],
             system=data[ATTR_SYSTEM],
             store=data[ATTR_STORE],
             camera=data.get(ATTR_CAMERA) or None,
@@ -125,17 +112,17 @@ def async_setup_services(hass: HomeAssistant) -> None:
     async def async_confirm(call: ServiceCall) -> None:
         # Allowed for every user, like the confirm button in the push.
         hub = _get_hub(hass)
-        kennung = call.data[ATTR_ID].strip()
+        notification_id = call.data[ATTR_ID].strip()
         user_id = call.context.user_id
         if not hub.critical.async_confirm(
-            kennung,
+            notification_id,
             source=SOURCE_CARD if user_id else SOURCE_ACTION,
             user_id=user_id,
         ):
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="unknown_id",
-                translation_placeholders={"kennung": kennung},
+                translation_placeholders={"id": notification_id},
             )
 
     async def async_delete(call: ServiceCall) -> None:
