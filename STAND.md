@@ -188,8 +188,8 @@ paths, cleanup, repair hint "preload stream".
 - Done 2026-12-13: all automations of the reference installation that called
   `script.benachrichtigung` (15) now call `notification_hub.send` directly
   (fields renamed, priority values translated; triggers, conditions and
-  texts unchanged). Open: a live test of a critical notification, then
-  remove the old scripts, template sensor, recorder exclusion,
+  texts unchanged). Live test of a critical notification on iOS passed
+  (loud alert, repeat, confirm from the push). Open: remove the old scripts, template sensor, recorder exclusion,
   `shell_command`, cleanup automation and inline card resource; replace the
   card type on the dashboard. Only with the user's go-ahead.
 - Done: README screenshots. Open: HACS validation (repository topics),
