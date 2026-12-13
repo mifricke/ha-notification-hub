@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-13
+
 ### Changed
 
 - Card: when a video has played to the end, the snapshot is shown again until
@@ -76,7 +78,8 @@ All notable changes to this project are listed here. The format follows
 
 First stable release.
 
-[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.2.1...main
+[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.2.2...main
+[1.2.2]: https://github.com/mifricke/ha-notification-hub/compare/1.2.1...1.2.2
 [1.2.1]: https://github.com/mifricke/ha-notification-hub/compare/1.2.0...1.2.1
 [1.2.0]: https://github.com/mifricke/ha-notification-hub/compare/1.1.0...1.2.0
 [1.1.0]: https://github.com/mifricke/ha-notification-hub/compare/1.0.0...1.1.0
