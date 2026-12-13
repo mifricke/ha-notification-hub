@@ -1,0 +1,15 @@
+{
+  "domain": "notification_hub",
+  "name": "Notification Hub",
+  "after_dependencies": ["camera", "cloud", "mobile_app"],
+  "codeowners": ["@mifricke"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "websocket_api"],
+  "documentation": "https://github.com/mifricke/ha-notification-hub",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/mifricke/ha-notification-hub/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

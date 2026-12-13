@@ -1,0 +1,4 @@
+pytest-homeassistant-custom-component
+# Needed to set up the frontend dependency in tests; keep in step with the
+# version required by homeassistant/components/frontend/manifest.json
+home-assistant-frontend

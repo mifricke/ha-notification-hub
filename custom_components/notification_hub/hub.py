@@ -1,0 +1,137 @@
+"""Central object of a Notification Hub config entry."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import logging
+import secrets
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
+
+from .const import (
+    CONF_DEFAULT_RECIPIENTS,
+    CONF_SYSTEM_RECIPIENTS,
+    CONF_TAP_URL,
+    PRIORITY_CRITICAL,
+)
+from .sender import async_send_all, build_push_data, resolve_recipients
+from .store import NotificationHistory, new_entry
+
+if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigEntry
+
+_LOGGER = logging.getLogger(__name__)
+
+
+@dataclass(slots=True)
+class SendRequest:
+    """Validated input of the send action."""
+
+    title: str
+    message: str
+    recipients: list[str]
+    priority: str
+    system: bool
+    store: bool
+    camera: str | None = None
+    video: bool = False
+    interval_minutes: int = 2
+    max_repeats: int = 10
+
+
+def new_notification_id() -> str:
+    """Return an id like ``meldung_20261213_081400_0123456789``."""
+    stamp = dt_util.now().strftime("%Y%m%d_%H%M%S")
+    return f"meldung_{stamp}_{secrets.randbelow(10**10):010d}"
+
+
+class NotificationHub:
+    """Sends notifications and keeps the history of one config entry."""
+
+    def __init__(
+        self, hass: HomeAssistant, entry: ConfigEntry, history: NotificationHistory
+    ) -> None:
+        """Initialize the hub."""
+        self.hass = hass
+        self.entry = entry
+        self.history = history
+
+    @property
+    def options(self) -> dict[str, Any]:
+        """Return the entry options."""
+        return dict(self.entry.options)
+
+    def resolve_services(self, recipients: list[str], system: bool) -> list[str]:
+        """Return the notify services a message goes to.
+
+        System messages go to the system recipients only. Otherwise the given
+        recipients are used, or the default recipients if none were given. If
+        nothing is left after resolution, the system recipients are the final
+        fallback.
+        """
+        services: list[str] = []
+        if not system:
+            targets = recipients or self.options.get(CONF_DEFAULT_RECIPIENTS, [])
+            services = resolve_recipients(self.hass, targets)
+        if not services:
+            services = resolve_recipients(
+                self.hass, self.options.get(CONF_SYSTEM_RECIPIENTS, [])
+            )
+        return services
+
+    async def async_send(self, request: SendRequest) -> dict[str, Any]:
+        """Send a notification and record it in the history."""
+        if request.camera:
+            _LOGGER.warning(
+                "Camera attachments are not supported yet; sending %s without image",
+                request.camera,
+            )
+
+        services = self.resolve_services(request.recipients, request.system)
+        if not services:
+            _LOGGER.warning(
+                "No recipient for notification '%s': configure default or system "
+                "recipients in the Notification Hub options",
+                request.title,
+            )
+
+        notification_id = (
+            new_notification_id() if request.priority == PRIORITY_CRITICAL else ""
+        )
+        time = self.history.unique_time()
+
+        if request.store:
+            self.history.async_add(
+                new_entry(
+                    time=time,
+                    title=request.title,
+                    text=request.message,
+                    priority=request.priority,
+                    system=request.system,
+                    notification_id=notification_id,
+                )
+            )
+
+        payload: dict[str, Any] = {
+            "title": request.title,
+            "message": request.message,
+        }
+        if data := build_push_data(
+            request.priority,
+            tap_url=self.options.get(CONF_TAP_URL) or None,
+            notification_id=notification_id or None,
+        ):
+            payload["data"] = data
+
+        if services:
+            # Deliver in the background so the action returns immediately,
+            # like the original script started via script.turn_on.
+            self.entry.async_create_task(
+                self.hass,
+                async_send_all(self.hass, services, payload),
+                f"notification_hub send {time}",
+            )
+
+        return {"kennung": notification_id, "zeit": time}

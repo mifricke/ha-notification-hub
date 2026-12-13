@@ -1,0 +1,152 @@
+"""Config and options flow for Notification Hub."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
+from homeassistant.core import callback
+from homeassistant.helpers import selector
+
+from .const import (
+    CONF_CLIP_DURATION,
+    CONF_CLIP_LOOKBACK,
+    CONF_DEFAULT_RECIPIENTS,
+    CONF_DELETE_ADMIN_ONLY,
+    CONF_EXTERNAL_URL,
+    CONF_LEGACY_CARD_NAME,
+    CONF_MAX_ENTRIES,
+    CONF_MEDIA_DAYS,
+    CONF_SYSTEM_RECIPIENTS,
+    CONF_TAP_URL,
+    DEFAULT_CLIP_DURATION,
+    DEFAULT_CLIP_LOOKBACK,
+    DEFAULT_MAX_ENTRIES,
+    DEFAULT_MEDIA_DAYS,
+    DOMAIN,
+)
+
+DEFAULT_OPTIONS: dict[str, Any] = {
+    CONF_DEFAULT_RECIPIENTS: [],
+    CONF_SYSTEM_RECIPIENTS: [],
+    CONF_TAP_URL: "",
+    CONF_EXTERNAL_URL: "",
+    CONF_MAX_ENTRIES: DEFAULT_MAX_ENTRIES,
+    CONF_MEDIA_DAYS: DEFAULT_MEDIA_DAYS,
+    CONF_CLIP_DURATION: DEFAULT_CLIP_DURATION,
+    CONF_CLIP_LOOKBACK: DEFAULT_CLIP_LOOKBACK,
+    CONF_DELETE_ADMIN_ONLY: True,
+    CONF_LEGACY_CARD_NAME: False,
+}
+
+_DEVICES = selector.DeviceSelector(
+    selector.DeviceSelectorConfig(
+        multiple=True, filter=[selector.DeviceFilterSelectorConfig(integration="mobile_app")]
+    )
+)
+
+
+def _number(minimum: int, maximum: int, unit: str) -> selector.NumberSelector:
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=minimum,
+            max=maximum,
+            step=1,
+            mode=selector.NumberSelectorMode.BOX,
+            unit_of_measurement=unit,
+        )
+    )
+
+
+def _schema(values: dict[str, Any]) -> vol.Schema:
+    """Return the settings form, pre-filled with the given values."""
+    v = {**DEFAULT_OPTIONS, **values}
+    return vol.Schema(
+        {
+            vol.Optional(
+                CONF_DEFAULT_RECIPIENTS, default=v[CONF_DEFAULT_RECIPIENTS]
+            ): _DEVICES,
+            vol.Optional(
+                CONF_SYSTEM_RECIPIENTS, default=v[CONF_SYSTEM_RECIPIENTS]
+            ): _DEVICES,
+            vol.Optional(
+                CONF_TAP_URL, description={"suggested_value": v[CONF_TAP_URL]}
+            ): selector.TextSelector(),
+            vol.Optional(
+                CONF_EXTERNAL_URL, description={"suggested_value": v[CONF_EXTERNAL_URL]}
+            ): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.URL)
+            ),
+            vol.Required(CONF_MAX_ENTRIES, default=v[CONF_MAX_ENTRIES]): _number(
+                1, 500, ""
+            ),
+            vol.Required(CONF_MEDIA_DAYS, default=v[CONF_MEDIA_DAYS]): _number(
+                1, 365, "d"
+            ),
+            vol.Required(CONF_CLIP_DURATION, default=v[CONF_CLIP_DURATION]): _number(
+                1, 120, "s"
+            ),
+            vol.Required(CONF_CLIP_LOOKBACK, default=v[CONF_CLIP_LOOKBACK]): _number(
+                0, 30, "s"
+            ),
+            vol.Required(
+                CONF_DELETE_ADMIN_ONLY, default=v[CONF_DELETE_ADMIN_ONLY]
+            ): selector.BooleanSelector(),
+            vol.Required(
+                CONF_LEGACY_CARD_NAME, default=v[CONF_LEGACY_CARD_NAME]
+            ): selector.BooleanSelector(),
+        }
+    )
+
+
+def _clean(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Normalize form input into stored options."""
+    options = {**DEFAULT_OPTIONS, **user_input}
+    for key in (CONF_MAX_ENTRIES, CONF_MEDIA_DAYS, CONF_CLIP_DURATION, CONF_CLIP_LOOKBACK):
+        options[key] = int(options[key])
+    options[CONF_TAP_URL] = (options.get(CONF_TAP_URL) or "").strip()
+    options[CONF_EXTERNAL_URL] = (options.get(CONF_EXTERNAL_URL) or "").strip().rstrip("/")
+    return options
+
+
+class NotificationHubConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Set up Notification Hub from the UI."""
+
+    VERSION = 1
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the settings."""
+        if user_input is not None:
+            return self.async_create_entry(
+                title="Notification Hub", data={}, options=_clean(user_input)
+            )
+        return self.async_show_form(step_id="user", data_schema=_schema({}))
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> NotificationHubOptionsFlow:
+        """Return the options flow."""
+        return NotificationHubOptionsFlow()
+
+
+class NotificationHubOptionsFlow(OptionsFlowWithReload):
+    """Change the settings."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the settings form."""
+        if user_input is not None:
+            return self.async_create_entry(data=_clean(user_input))
+        return self.async_show_form(
+            step_id="init", data_schema=_schema(dict(self.config_entry.options))
+        )

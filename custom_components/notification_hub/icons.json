@@ -1,0 +1,13 @@
+{
+  "entity": {
+    "sensor": {
+      "entries": { "default": "mdi:bell-badge-outline" },
+      "last_notification": { "default": "mdi:bell-ring-outline" },
+      "open_critical": { "default": "mdi:alert-octagon-outline" }
+    }
+  },
+  "services": {
+    "senden": { "service": "mdi:bell-ring-outline" },
+    "loeschen": { "service": "mdi:delete-outline" }
+  }
+}

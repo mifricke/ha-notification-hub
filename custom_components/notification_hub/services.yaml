@@ -1,0 +1,73 @@
+senden:
+  fields:
+    titel:
+      required: true
+      example: "Haustür"
+      selector:
+        text:
+    nachricht:
+      required: true
+      example: "Es hat geklingelt"
+      selector:
+        text:
+          multiline: true
+    empfaenger:
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: mobile_app
+    kamera:
+      selector:
+        entity:
+          filter:
+            - domain: camera
+    video:
+      default: false
+      selector:
+        boolean:
+    prioritaet:
+      default: normal
+      selector:
+        select:
+          mode: list
+          translation_key: prioritaet
+          options:
+            - leise
+            - normal
+            - dringend
+            - kritisch
+    systemnachricht:
+      default: false
+      selector:
+        boolean:
+    abstand_minuten:
+      default: 2
+      selector:
+        number:
+          min: 1
+          max: 30
+          step: 1
+          unit_of_measurement: min
+          mode: box
+    max_wiederholungen:
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 50
+          mode: box
+    im_verlauf:
+      default: true
+      selector:
+        boolean:
+
+loeschen:
+  fields:
+    zeit:
+      selector:
+        text:
+    alle:
+      default: false
+      selector:
+        boolean:

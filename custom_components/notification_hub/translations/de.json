@@ -1,0 +1,168 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Bereits eingerichtet. Nur eine einzige Konfiguration möglich."
+    },
+    "step": {
+      "user": {
+        "title": "Benachrichtigungszentrale",
+        "description": "Push-Nachrichten an die Home-Assistant-App mit Verlauf im Dashboard. Alle Einstellungen lassen sich später ändern.",
+        "data": {
+          "default_recipients": "Standard-Empfänger",
+          "system_recipients": "System-Empfänger",
+          "tap_url": "Tipp-Ziel",
+          "external_url": "Externe Basis-URL",
+          "max_entries": "Max. Einträge im Verlauf",
+          "media_days": "Bilder und Videos aufbewahren",
+          "clip_duration": "Clip-Länge",
+          "clip_lookback": "Vorlauf",
+          "delete_admin_only": "Löschen nur für Administratoren",
+          "legacy_card_name": "Alten Kartennamen zusätzlich registrieren"
+        },
+        "data_description": {
+          "default_recipients": "Geräte mit der HA-App, die eine Nachricht bekommen, wenn kein Empfänger angegeben ist.",
+          "system_recipients": "Geräte für Systemnachrichten und letzte Rückfallebene, wenn sonst kein Empfänger übrig bleibt.",
+          "tap_url": "Ansicht, die beim Tippen auf die Push öffnet, z. B. /dashboard-home/messages. Leer = kein Link.",
+          "external_url": "Adresse, unter der Bilder in Pushes von außen erreichbar sind. Leer = automatisch ermitteln.",
+          "max_entries": "Ältere Einträge werden entfernt.",
+          "media_days": "Ältere Snapshots und Clips werden täglich gelöscht.",
+          "clip_duration": "Aufnahmezeit nach dem Auslösen.",
+          "clip_lookback": "Aufnahmezeit vor dem Auslösen. Dafür muss bei der Kamera „Stream vorladen“ an sein.",
+          "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft).",
+          "legacy_card_name": "Macht die Karte zusätzlich als custom:benachrichtigungs-verlauf-card verfügbar. Erst einschalten, wenn die alte Inline-Karte entfernt ist."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Benachrichtigungszentrale",
+        "data": {
+          "default_recipients": "Standard-Empfänger",
+          "system_recipients": "System-Empfänger",
+          "tap_url": "Tipp-Ziel",
+          "external_url": "Externe Basis-URL",
+          "max_entries": "Max. Einträge im Verlauf",
+          "media_days": "Bilder und Videos aufbewahren",
+          "clip_duration": "Clip-Länge",
+          "clip_lookback": "Vorlauf",
+          "delete_admin_only": "Löschen nur für Administratoren",
+          "legacy_card_name": "Alten Kartennamen zusätzlich registrieren"
+        },
+        "data_description": {
+          "default_recipients": "Geräte mit der HA-App, die eine Nachricht bekommen, wenn kein Empfänger angegeben ist.",
+          "system_recipients": "Geräte für Systemnachrichten und letzte Rückfallebene, wenn sonst kein Empfänger übrig bleibt.",
+          "tap_url": "Ansicht, die beim Tippen auf die Push öffnet, z. B. /dashboard-home/messages. Leer = kein Link.",
+          "external_url": "Adresse, unter der Bilder in Pushes von außen erreichbar sind. Leer = automatisch ermitteln.",
+          "max_entries": "Ältere Einträge werden entfernt.",
+          "media_days": "Ältere Snapshots und Clips werden täglich gelöscht.",
+          "clip_duration": "Aufnahmezeit nach dem Auslösen.",
+          "clip_lookback": "Aufnahmezeit vor dem Auslösen. Dafür muss bei der Kamera „Stream vorladen“ an sein.",
+          "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft).",
+          "legacy_card_name": "Macht die Karte zusätzlich als custom:benachrichtigungs-verlauf-card verfügbar. Erst einschalten, wenn die alte Inline-Karte entfernt ist."
+        }
+      }
+    }
+  },
+  "device": {
+    "hub": {
+      "name": "Benachrichtigungszentrale"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "entries": {
+        "name": "Einträge im Verlauf",
+        "unit_of_measurement": "Einträge"
+      },
+      "last_notification": {
+        "name": "Letzte Benachrichtigung"
+      },
+      "open_critical": {
+        "name": "Offene kritische Meldungen",
+        "unit_of_measurement": "Meldungen"
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Die Benachrichtigungszentrale ist nicht eingerichtet."
+    },
+    "delete_nothing": {
+      "message": "Entweder einen Zeitstempel (zeit) angeben oder alle einschalten."
+    }
+  },
+  "selector": {
+    "prioritaet": {
+      "options": {
+        "leise": "Leise – kein Ton, Bildschirm bleibt aus, landet still in der Mitteilungszentrale",
+        "normal": "Normal – Ton und Banner; bei Lautlos nur Vibration, im Fokus stumm",
+        "dringend": "Dringend – wie Normal, kommt aber auch im Fokus/Nicht stören durch",
+        "kritisch": "Kritisch – klingelt auch bei Lautlos und Fokus, wird wiederholt bis „Bestätigen“"
+      }
+    }
+  },
+  "services": {
+    "senden": {
+      "name": "Benachrichtigung senden",
+      "description": "Sendet eine Push-Nachricht an die HA-App und trägt sie in den Verlauf ein.",
+      "fields": {
+        "titel": {
+          "name": "Titel",
+          "description": "Überschrift der Nachricht."
+        },
+        "nachricht": {
+          "name": "Nachricht",
+          "description": "Text der Nachricht."
+        },
+        "empfaenger": {
+          "name": "Empfänger",
+          "description": "Geräte mit der HA-App, die die Nachricht bekommen (beliebig viele). Leer = Standard-Empfänger."
+        },
+        "kamera": {
+          "name": "Kamera",
+          "description": "Optional: Snapshot dieser Kamera speichern und an die Nachricht hängen."
+        },
+        "video": {
+          "name": "Video statt Bild",
+          "description": "Nur mit Kamera: zusätzlich einen 15-Sekunden-Clip aufnehmen (5 s vor dem Auslösen, 10 s danach). Im Verlauf steht sofort das Bild, nach etwa 15 s wird es durch das Video ersetzt. Die Push-Nachricht kommt sofort mit Bild."
+        },
+        "prioritaet": {
+          "name": "Priorität",
+          "description": "Wie stark die Nachricht auf dem iPhone auffällt. Dringend und Kritisch müssen in den iOS-Mitteilungseinstellungen der HA-App erlaubt sein."
+        },
+        "systemnachricht": {
+          "name": "Systemnachricht",
+          "description": "Nur an den System-Empfänger senden. Die Auswahl unter „Empfänger“ wird dann ignoriert."
+        },
+        "abstand_minuten": {
+          "name": "Kritisch: Wiederholen alle",
+          "description": "Abstand zwischen den Wiederholungen. Nur bei Priorität „Kritisch“."
+        },
+        "max_wiederholungen": {
+          "name": "Kritisch: Höchstzahl Wiederholungen",
+          "description": "Danach wird aufgehört, auch ohne Bestätigung. Nur bei Priorität „Kritisch“."
+        },
+        "im_verlauf": {
+          "name": "Im Verlauf speichern",
+          "description": "Nachricht in den Benachrichtigungsverlauf eintragen. Aus = nur Push, kein Eintrag."
+        }
+      }
+    },
+    "loeschen": {
+      "name": "Verlaufseintrag löschen",
+      "description": "Löscht einen Eintrag (über seinen Zeitstempel) oder alle Einträge aus dem Benachrichtigungsverlauf.",
+      "fields": {
+        "zeit": {
+          "name": "Zeitstempel",
+          "description": "Zeitstempel (zeit) des zu löschenden Eintrags."
+        },
+        "alle": {
+          "name": "Alle",
+          "description": "Alle Einträge löschen."
+        }
+      }
+    }
+  }
+}

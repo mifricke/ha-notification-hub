@@ -1,0 +1,201 @@
+"""Tests for the send action, recipient resolution and push payloads."""
+
+from __future__ import annotations
+
+import logging
+
+import pytest
+
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
+
+from custom_components.notification_hub.const import DOMAIN, PRIORITIES
+from custom_components.notification_hub.sender import (
+    build_push_data,
+    resolve_recipient,
+    resolve_recipients,
+)
+
+TAP = "/dashboard-test/messages"
+
+
+async def _send(hass: HomeAssistant, **data):
+    data = {"titel": "Haustür", "nachricht": "Es hat geklingelt", **data}
+    response = await hass.services.async_call(
+        DOMAIN, "senden", data, blocking=True, return_response=True
+    )
+    await hass.async_block_till_done()
+    return response
+
+
+def _history(entry):
+    return entry.runtime_data.history.entries
+
+
+# --- recipient resolution ---------------------------------------------------
+
+
+async def test_resolve_device_uses_registered_name(hass: HomeAssistant, phones) -> None:
+    """A renamed device still maps to the service of its registration name."""
+    device_id = phones.add("Ursprünglicher Name", renamed="Neuer Name")
+    assert resolve_recipient(hass, device_id) == "mobile_app_ursprunglicher_name"
+
+
+async def test_resolve_service_names(hass: HomeAssistant, phones) -> None:
+    """Service names are accepted with and without the notify prefix."""
+    phones.add_service("mobile_app_xyz")
+    assert resolve_recipient(hass, "mobile_app_xyz") == "mobile_app_xyz"
+    assert resolve_recipient(hass, "notify.mobile_app_xyz") == "mobile_app_xyz"
+
+
+async def test_resolve_unknown_is_skipped(
+    hass: HomeAssistant, phones, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Unknown devices and services are skipped with a warning."""
+    without_service = phones.add("No Push", service=False)
+    phones.add_service("mobile_app_ok")
+    caplog.set_level(logging.WARNING)
+    result = resolve_recipients(
+        hass,
+        ["does-not-exist", without_service, "notify.mobile_app_ok", "mobile_app_ok", "notify.missing"],
+    )
+    assert result == ["mobile_app_ok"]
+    assert "does-not-exist" in caplog.text
+    assert "No Push" in caplog.text
+    assert "notify.missing" in caplog.text
+
+
+# --- push payloads ------------------------------------------------------------
+
+
+def test_push_data_per_priority() -> None:
+    """Each priority produces the documented push data."""
+    assert build_push_data("normal") == {}
+    assert build_push_data("normal", tap_url=TAP) == {"url": TAP}
+    assert build_push_data("leise", tap_url=TAP) == {
+        "url": TAP,
+        "push": {"interruption-level": "passive"},
+    }
+    assert build_push_data("dringend") == {"push": {"interruption-level": "time-sensitive"}}
+    assert build_push_data("kritisch", tap_url=TAP, notification_id="meldung_1") == {
+        "url": TAP,
+        "tag": "meldung_1",
+        "push": {
+            "sound": {"name": "default", "critical": 1, "volume": 1.0},
+            "interruption-level": "critical",
+        },
+        "actions": [{"action": "BESTAETIGT_meldung_1", "title": "Bestätigen"}],
+    }
+    assert build_push_data("normal", image_url="https://x/y.jpg") == {"image": "https://x/y.jpg"}
+
+
+# --- the action -----------------------------------------------------------------
+
+
+async def test_send_to_default_recipient(hass: HomeAssistant, phones, setup_entry) -> None:
+    """Without recipients the default recipients get the push."""
+    response = await _send(hass)
+    assert phones.sent_to() == ["mobile_app_phone_a"]
+    call = phones.calls[0]
+    assert call.data == {
+        "title": "Haustür",
+        "message": "Es hat geklingelt",
+        "data": {"url": TAP},
+    }
+    entries = _history(setup_entry)
+    assert len(entries) == 1
+    entry = entries[0]
+    assert entry["titel"] == "Haustür"
+    assert entry["text"] == "Es hat geklingelt"
+    assert entry["prioritaet"] == "normal"
+    assert entry["kritisch"] is False
+    assert entry["system"] is False
+    assert entry["bild"] == entry["video"] == entry["kamera"] == ""
+    assert entry["kennung"] == entry["offen_bis"] == entry["status"] == ""
+    assert response == {"kennung": "", "zeit": entry["zeit"]}
+
+
+async def test_send_to_given_recipients_deduplicated(
+    hass: HomeAssistant, phones, setup_entry
+) -> None:
+    """Given recipients replace the defaults, duplicates are removed."""
+    b = phones.add("Phone B")
+    await _send(hass, empfaenger=[b, "notify.mobile_app_phone_b", "unknown-device"])
+    assert phones.sent_to() == ["mobile_app_phone_b"]
+
+
+async def test_unknown_recipients_fall_back_to_system(
+    hass: HomeAssistant, phones, setup_entry
+) -> None:
+    """If no given recipient can be resolved, the system recipient is used."""
+    await _send(hass, empfaenger=["unknown-device"])
+    assert phones.sent_to() == ["mobile_app_admin_phone"]
+
+
+async def test_system_message(hass: HomeAssistant, phones, setup_entry) -> None:
+    """System messages ignore the recipients and are marked in the history."""
+    b = phones.add("Phone B")
+    await _send(hass, empfaenger=[b], systemnachricht=True)
+    assert phones.sent_to() == ["mobile_app_admin_phone"]
+    assert _history(setup_entry)[0]["system"] is True
+
+
+async def test_failing_recipient_does_not_stop_others(
+    hass: HomeAssistant, phones, setup_entry, caplog: pytest.LogCaptureFixture
+) -> None:
+    """An error at one recipient is logged; the others still get the push."""
+    b = phones.add("Phone B")
+    c = phones.add("Phone C")
+    phones.failing.add("mobile_app_phone_b")
+    await _send(hass, empfaenger=[b, c])
+    assert phones.sent_to() == ["mobile_app_phone_c"]
+    assert "notify.mobile_app_phone_b failed" in caplog.text
+
+
+@pytest.mark.parametrize("priority", PRIORITIES)
+async def test_priority_in_push_and_history(
+    hass: HomeAssistant, phones, setup_entry, priority: str
+) -> None:
+    """The priority ends up in push data and history."""
+    response = await _send(hass, prioritaet=priority)
+    entry = _history(setup_entry)[0]
+    assert entry["prioritaet"] == priority
+    assert entry["kritisch"] is (priority == "kritisch")
+    data = phones.calls[0].data["data"]
+    expected = build_push_data(priority, tap_url=TAP, notification_id=entry["kennung"] or None)
+    assert data == expected
+    if priority == "kritisch":
+        assert entry["kennung"].startswith("meldung_")
+        assert response["kennung"] == entry["kennung"]
+
+
+async def test_legacy_critical_flag(hass: HomeAssistant, phones, setup_entry) -> None:
+    """``kritisch: true`` without priority means priority critical."""
+    await _send(hass, kritisch=True)
+    assert _history(setup_entry)[0]["prioritaet"] == "kritisch"
+    await _send(hass, kritisch=True, prioritaet="leise")
+    assert _history(setup_entry)[0]["prioritaet"] == "leise"
+
+
+async def test_without_history(hass: HomeAssistant, phones, setup_entry) -> None:
+    """``im_verlauf: false`` only sends the push."""
+    await _send(hass, im_verlauf=False)
+    assert phones.sent_to() == ["mobile_app_phone_a"]
+    assert _history(setup_entry) == []
+
+
+async def test_no_tap_url(hass: HomeAssistant, phones, setup_entry) -> None:
+    """Without tap target there is no url in the push."""
+    hass.config_entries.async_update_entry(
+        setup_entry, options={**setup_entry.options, "tap_url": ""}
+    )
+    await hass.async_block_till_done()
+    await _send(hass)
+    assert "data" not in phones.calls[-1].data
+
+
+async def test_send_requires_loaded_entry(hass: HomeAssistant, setup_entry) -> None:
+    """The action fails cleanly when the entry is not loaded."""
+    await hass.config_entries.async_unload(setup_entry.entry_id)
+    with pytest.raises(ServiceValidationError):
+        await _send(hass)

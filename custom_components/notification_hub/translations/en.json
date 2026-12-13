@@ -1,0 +1,168 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Already configured. Only a single configuration possible."
+    },
+    "step": {
+      "user": {
+        "title": "Notification Hub",
+        "description": "Push notifications to Home Assistant companion apps with a history on the dashboard. All settings can be changed later.",
+        "data": {
+          "default_recipients": "Default recipients",
+          "system_recipients": "System recipients",
+          "tap_url": "Tap target",
+          "external_url": "External base URL",
+          "max_entries": "Maximum history entries",
+          "media_days": "Keep images and videos",
+          "clip_duration": "Clip length",
+          "clip_lookback": "Clip lookback",
+          "delete_admin_only": "Deleting only for administrators",
+          "legacy_card_name": "Also register the legacy card name"
+        },
+        "data_description": {
+          "default_recipients": "Devices with the companion app that receive a message when no recipient is given.",
+          "system_recipients": "Devices for system messages, and the last fallback if no other recipient is left.",
+          "tap_url": "View that opens when tapping the push, e.g. /dashboard-home/messages. Empty: no link.",
+          "external_url": "Address under which images in pushes are reachable from outside. Empty: determined automatically.",
+          "max_entries": "Older entries are removed.",
+          "media_days": "Snapshots and clips older than this are deleted daily.",
+          "clip_duration": "Recording time after the trigger.",
+          "clip_lookback": "Recording time before the trigger. Requires 'Preload stream' on the camera.",
+          "delete_admin_only": "Only administrators may delete history entries (checked on the server).",
+          "legacy_card_name": "Makes the card also available as custom:benachrichtigungs-verlauf-card. Only enable once the old inline card has been removed."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Notification Hub",
+        "data": {
+          "default_recipients": "Default recipients",
+          "system_recipients": "System recipients",
+          "tap_url": "Tap target",
+          "external_url": "External base URL",
+          "max_entries": "Maximum history entries",
+          "media_days": "Keep images and videos",
+          "clip_duration": "Clip length",
+          "clip_lookback": "Clip lookback",
+          "delete_admin_only": "Deleting only for administrators",
+          "legacy_card_name": "Also register the legacy card name"
+        },
+        "data_description": {
+          "default_recipients": "Devices with the companion app that receive a message when no recipient is given.",
+          "system_recipients": "Devices for system messages, and the last fallback if no other recipient is left.",
+          "tap_url": "View that opens when tapping the push, e.g. /dashboard-home/messages. Empty: no link.",
+          "external_url": "Address under which images in pushes are reachable from outside. Empty: determined automatically.",
+          "max_entries": "Older entries are removed.",
+          "media_days": "Snapshots and clips older than this are deleted daily.",
+          "clip_duration": "Recording time after the trigger.",
+          "clip_lookback": "Recording time before the trigger. Requires 'Preload stream' on the camera.",
+          "delete_admin_only": "Only administrators may delete history entries (checked on the server).",
+          "legacy_card_name": "Makes the card also available as custom:benachrichtigungs-verlauf-card. Only enable once the old inline card has been removed."
+        }
+      }
+    }
+  },
+  "device": {
+    "hub": {
+      "name": "Notification Hub"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "entries": {
+        "name": "History entries",
+        "unit_of_measurement": "entries"
+      },
+      "last_notification": {
+        "name": "Last notification"
+      },
+      "open_critical": {
+        "name": "Open critical notifications",
+        "unit_of_measurement": "notifications"
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Notification Hub is not set up."
+    },
+    "delete_nothing": {
+      "message": "Give either a time stamp (zeit) or set alle."
+    }
+  },
+  "selector": {
+    "prioritaet": {
+      "options": {
+        "leise": "Quiet – no sound, screen stays off, lands silently in Notification Center",
+        "normal": "Normal – sound and banner; vibration only when silenced, muted in Focus",
+        "dringend": "Urgent – like Normal, but also breaks through Focus/Do Not Disturb",
+        "kritisch": "Critical – rings even when silenced and in Focus, repeats until “Confirm”"
+      }
+    }
+  },
+  "services": {
+    "senden": {
+      "name": "Send notification",
+      "description": "Sends a push notification to companion apps and records it in the history.",
+      "fields": {
+        "titel": {
+          "name": "Title",
+          "description": "Heading of the message."
+        },
+        "nachricht": {
+          "name": "Message",
+          "description": "Text of the message."
+        },
+        "empfaenger": {
+          "name": "Recipients",
+          "description": "Devices with the HA app that receive the message (any number). Empty = default recipients."
+        },
+        "kamera": {
+          "name": "Camera",
+          "description": "Optional: save a snapshot of this camera and attach it to the message."
+        },
+        "video": {
+          "name": "Video instead of image",
+          "description": "Camera only: additionally record a 15-second clip (5 s before the trigger, 10 s after). The history shows the image right away and replaces it with the video after about 15 s. The push arrives immediately with the image."
+        },
+        "prioritaet": {
+          "name": "Priority",
+          "description": "How prominently the message appears on the iPhone. Urgent and Critical must be allowed in the iOS notification settings of the HA app."
+        },
+        "systemnachricht": {
+          "name": "System message",
+          "description": "Only send to the system recipients. The selection under “Recipients” is ignored."
+        },
+        "abstand_minuten": {
+          "name": "Critical: repeat every",
+          "description": "Interval between repetitions. Only for priority “Critical”."
+        },
+        "max_wiederholungen": {
+          "name": "Critical: maximum repetitions",
+          "description": "Stops after this, even without confirmation. Only for priority “Critical”."
+        },
+        "im_verlauf": {
+          "name": "Save in history",
+          "description": "Record the message in the notification history. Off = push only, no entry."
+        }
+      }
+    },
+    "loeschen": {
+      "name": "Delete history entry",
+      "description": "Deletes one entry (by its time stamp) or all entries from the notification history.",
+      "fields": {
+        "zeit": {
+          "name": "Time stamp",
+          "description": "Time stamp (zeit) of the entry to delete."
+        },
+        "alle": {
+          "name": "All",
+          "description": "Delete all entries."
+        }
+      }
+    }
+  }
+}

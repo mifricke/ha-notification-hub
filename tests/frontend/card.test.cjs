@@ -1,0 +1,357 @@
+// Browser tests for the Notification Hub card with a stub `hass` object.
+// Run with: node --test tests/frontend/
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const CARD = fs.readFileSync(
+  path.join(__dirname, '../../custom_components/notification_hub/frontend/notification-hub-card.js'),
+  'utf8',
+);
+const ORIGIN = 'http://nh.test';
+
+// Stub of the Home Assistant frontend: a websocket subscription the test can push
+// lists into, and a recorder for service calls.
+const STUB = `
+window.calls = [];
+window.failCalls = false;
+window.makeHass = (opts = {}) => ({
+  language: opts.language || 'de',
+  locale: { language: opts.language || 'de' },
+  user: { is_admin: opts.admin !== false },
+  states: {},
+  callService(domain, service, data) {
+    window.calls.push({ domain, service, data });
+    return window.failCalls ? Promise.reject(new Error('fail')) : Promise.resolve();
+  },
+  connection: {
+    subscribeMessage(cb, msg) {
+      window.subscribed = msg;
+      if (opts.subscribeFails) return Promise.reject({ code: 'not_loaded' });
+      window.push = (eintraege) => cb({ eintraege });
+      return Promise.resolve(() => { window.unsubscribed = true; });
+    },
+  },
+});
+window.mount = (config, opts) => {
+  const card = document.createElement(opts && opts.tag || 'notification-hub-card');
+  card.setConfig(config || {});
+  document.body.appendChild(card);
+  card.hass = window.makeHass(opts);
+  window.card = card;
+  return card;
+};
+`;
+
+let browser;
+let page;
+
+async function openPage(query = '') {
+  if (page) await page.close();
+  page = await browser.newPage();
+  await page.route(`${ORIGIN}/**`, (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/card.js') {
+      return route.fulfill({ contentType: 'text/javascript', body: CARD });
+    }
+    return route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html><body><script>${STUB}</script><script type="module" src="/card.js${query}"></script></body></html>`,
+    });
+  });
+  await page.goto(`${ORIGIN}/`);
+  await page.waitForFunction(() => customElements.get('notification-hub-card'));
+}
+
+const iso = (d) => {
+  // Local ISO time with offset, like the integration writes it
+  const pad = (n, l = 2) => String(n).padStart(l, '0');
+  const off = -d.getTimezoneOffset();
+  const sign = off >= 0 ? '+' : '-';
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}${sign}${pad(Math.floor(Math.abs(off) / 60))}:${pad(Math.abs(off) % 60)}`;
+};
+
+function entry(overrides) {
+  return {
+    zeit: iso(new Date()), titel: 'Titel', text: 'Text', bild: '', video: '', kamera: '',
+    kritisch: false, system: false, prioritaet: 'normal', kennung: '', offen_bis: '', status: '', status_zeit: '',
+    ...overrides,
+  };
+}
+
+const shadow = (fn, ...args) => page.evaluate(fn, ...args);
+
+before(async () => {
+  browser = await chromium.launch();
+});
+after(async () => {
+  await browser.close();
+});
+
+test('subscribes and renders headings, time, icons, badges and escaping', async () => {
+  await openPage();
+  const now = new Date();
+  const yesterday = new Date(now.getTime() - 86400000);
+  const old = new Date(2025, 2, 7, 9, 5);
+  const list = [
+    entry({ zeit: iso(now), titel: '<b>Haustür</b>', text: 'a & "b"', prioritaet: 'dringend' }),
+    entry({ zeit: iso(new Date(now.getTime() - 1000)), prioritaet: 'leise', system: true }),
+    entry({ zeit: iso(yesterday), prioritaet: 'kritisch', kritisch: true, kennung: 'meldung_1', offen_bis: iso(new Date(now.getTime() - 1000)) }),
+    entry({ zeit: iso(old), system: true }),
+  ];
+  const result = await shadow((l) => {
+    window.mount({ titel: 'Benachrichtigungen' });
+    window.push(l);
+    const sr = window.card.shadowRoot;
+    return {
+      subscribed: window.subscribed,
+      heading: sr.querySelector('.ueberschrift').textContent,
+      days: [...sr.querySelectorAll('h3')].map((h) => h.textContent),
+      titles: [...sr.querySelectorAll('.titel')].map((t) => t.innerHTML),
+      inhalt: sr.querySelector('.inhalt').innerHTML,
+      icons: [...sr.querySelectorAll('.icon')].map((i) => i.className + ' ' + i.firstElementChild.getAttribute('icon')),
+      badges: [...sr.querySelectorAll('.eintrag')].map((e) => [...e.querySelectorAll('.badge')].map((b) => b.textContent)),
+      zeit: sr.querySelectorAll('.zeit')[3].textContent,
+      dels: sr.querySelectorAll('.del').length,
+      grid: window.card.getGridOptions(),
+    };
+  }, list);
+  assert.deepEqual(result.subscribed, { type: 'notification_hub/subscribe' });
+  assert.equal(result.heading, 'Benachrichtigungen');
+  assert.deepEqual(result.days, ['Heute', 'Gestern', '07.03.2025']);
+  assert.equal(result.titles[0], '&lt;b&gt;Haustür&lt;/b&gt;');
+  assert.match(result.inhalt, /a &amp; "b"|a &amp; &quot;b&quot;/);
+  assert.deepEqual(result.icons, [
+    'icon i-dringend mdi:alert-circle-outline',
+    'icon i-system mdi:cog-outline',
+    'icon i-kritisch mdi:alert-octagon',
+    'icon i-system mdi:cog-outline',
+  ]);
+  assert.deepEqual(result.badges, [['Dringend'], ['Leise', 'System'], ['Kritisch', 'Unbestätigt'], ['System']]);
+  assert.equal(result.zeit, '7. März 09:05');
+  assert.equal(result.dels, 4);
+  assert.deepEqual(result.grid, { columns: 'full', rows: 'auto' });
+});
+
+test('empty list and subscription error', async () => {
+  await openPage();
+  const empty = await shadow(() => {
+    window.mount({});
+    window.push([]);
+    return window.card.shadowRoot.querySelector('.leer').textContent;
+  });
+  assert.equal(empty, 'Noch keine Benachrichtigungen.');
+  await openPage();
+  await shadow(() => { window.mount({}, { subscribeFails: true }); });
+  await page.waitForFunction(() => window.card.shadowRoot.querySelector('.leer')
+    && window.card.shadowRoot.querySelector('.leer').textContent.includes('nicht eingerichtet'));
+});
+
+test('two-tap delete calls the integration action, admins only', async () => {
+  await openPage();
+  const e = entry({});
+  const res = await shadow(async (l) => {
+    window.mount({});
+    window.push(l);
+    const sr = window.card.shadowRoot;
+    const del = sr.querySelector('.del');
+    del.click();
+    const armed = del.classList.contains('scharf') && window.calls.length === 0;
+    del.click();
+    return { armed, calls: window.calls, weg: sr.querySelector('.eintrag').classList.contains('weg') };
+  }, [e]);
+  assert.ok(res.armed);
+  assert.deepEqual(res.calls, [{ domain: 'notification_hub', service: 'loeschen', data: { zeit: e.zeit } }]);
+  assert.ok(res.weg);
+
+  // Failed delete makes the entry visible again
+  await openPage();
+  await shadow((l) => { window.failCalls = true; window.mount({}); window.push(l); const d = window.card.shadowRoot.querySelector('.del'); d.click(); d.click(); }, [e]);
+  await page.waitForFunction(() => !window.card.shadowRoot.querySelector('.eintrag').classList.contains('weg'));
+
+  await openPage();
+  const counts = await shadow((l) => {
+    const a = window.mount({}, { admin: false }); window.push(l);
+    const n1 = a.shadowRoot.querySelectorAll('.del').length;
+    const b = window.mount({ nur_admin: false }, { admin: false }); window.push(l);
+    return [n1, b.shadowRoot.querySelectorAll('.del').length];
+  }, [e]);
+  assert.deepEqual(counts, [0, 1]);
+});
+
+test('only changed entries are rebuilt', async () => {
+  await openPage();
+  const a = entry({ zeit: iso(new Date(Date.now() - 2000)), titel: 'a', bild: '/a.jpg' });
+  const b = entry({ zeit: iso(new Date(Date.now() - 1000)), titel: 'b' });
+  const res = await shadow(([a, b]) => {
+    window.mount({});
+    window.push([b, a]);
+    const sr = window.card.shadowRoot;
+    const nodes = () => Object.fromEntries([...sr.querySelectorAll('.eintrag')].map((n) => [n.dataset.zeit, n]));
+    const before = nodes();
+    const c = { ...b, zeit: new Date().toISOString(), titel: 'c' };
+    window.push([c, b, { ...a, video: '/a.mp4' }]);
+    const after1 = nodes();
+    window.push([c, { ...a, video: '/a.mp4' }]);
+    const after2 = nodes();
+    return {
+      keptB: before[b.zeit] === after1[b.zeit],
+      replacedA: before[a.zeit] !== after1[a.zeit],
+      hasVideo: !!after1[a.zeit].querySelector('video'),
+      keptA: after1[a.zeit] === after2[a.zeit],
+      titles: [...sr.querySelectorAll('.titel')].map((t) => t.textContent),
+    };
+  }, [a, b]);
+  assert.ok(res.keptB);
+  assert.ok(res.replacedA);
+  assert.ok(res.hasVideo);
+  assert.ok(res.keptA);
+  assert.deepEqual(res.titles, ['c', 'a']);
+});
+
+test('video player markup, tap and swipe', async () => {
+  await openPage();
+  const e = entry({ bild: '/a.jpg', video: '/a.mp4' });
+  const res = await shadow((l) => {
+    // Stub media playback: headless has no real clip
+    const state = new WeakMap();
+    Object.defineProperty(HTMLMediaElement.prototype, 'paused', { configurable: true, get() { return !state.get(this); } });
+    Object.defineProperty(HTMLMediaElement.prototype, 'duration', { configurable: true, get() { return 15; } });
+    HTMLMediaElement.prototype.play = function () { state.set(this, true); window.played = (window.played || 0) + 1; return Promise.resolve(); };
+    HTMLMediaElement.prototype.pause = function () { state.set(this, false); };
+    window.mount({});
+    window.push(l);
+    const sr = window.card.shadowRoot;
+    const box = sr.querySelector('.video');
+    const v = box.querySelector('video');
+    const r = box.getBoundingClientRect();
+    const ev = (type, x, y) => box.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, clientX: x, clientY: y, pointerId: 1 }));
+    const markup = {
+      muted: v.muted, playsinline: v.hasAttribute('playsinline'), preload: v.getAttribute('preload'),
+      controls: v.hasAttribute('controls'), pip: v.hasAttribute('disablepictureinpicture'),
+      remote: v.hasAttribute('disableremoteplayback'), vorschau: !!box.querySelector('img.vorschau'),
+      play: !!box.querySelector('.play'), margin: getComputedStyle(box).margin,
+    };
+    ev('pointerdown', r.left + 10, r.top + 10); ev('pointerup', r.left + 10, r.top + 10);
+    const afterTap = !v.paused;
+    ev('pointerdown', r.left + 10, r.top + 10); ev('pointerup', r.left + 10, r.top + 10);
+    const afterSecondTap = v.paused;
+    ev('pointerdown', r.left + 10, r.top + 10);
+    ev('pointermove', r.left + r.width / 2, r.top + 12);
+    const seek = v.currentTime;
+    const schiebt = box.classList.contains('schiebt');
+    ev('pointerup', r.left + r.width / 2, r.top + 12);
+    return { markup, afterTap, afterSecondTap, seek, schiebt };
+  }, [e]);
+  assert.deepEqual(res.markup, {
+    muted: true, playsinline: true, preload: 'none', controls: false, pip: true, remote: true,
+    vorschau: true, play: true, margin: '6px 10px 0px 42px',
+  });
+  assert.ok(res.afterTap);
+  assert.ok(res.afterSecondTap);
+  assert.ok(res.schiebt);
+  assert.ok(Math.abs(res.seek - 7.5) < 0.1, `seek ${res.seek}`);
+});
+
+test('confirm button: open, confirming, failure, confirmed, expired', async () => {
+  await openPage();
+  const now = Date.now();
+  const open = entry({ prioritaet: 'kritisch', kritisch: true, kennung: 'meldung_x', offen_bis: iso(new Date(now + 600000)) });
+  const res = await shadow(async (l) => {
+    window.mount({}, { admin: false });
+    window.push(l);
+    const sr = window.card.shadowRoot;
+    const btn = sr.querySelector('.bestaetigen');
+    const label = btn.textContent;
+    btn.click();
+    const during = { text: btn.textContent, disabled: btn.disabled };
+    return { label, during, calls: window.calls };
+  }, [open]);
+  assert.equal(res.label, 'Bestätigen');
+  assert.deepEqual(res.during, { text: 'Wird bestätigt …', disabled: true });
+  assert.deepEqual(res.calls, [{ domain: 'notification_hub', service: 'bestaetigen', data: { kennung: 'meldung_x' } }]);
+
+  await openPage();
+  await shadow((l) => { window.failCalls = true; window.mount({}); window.push(l); window.card.shadowRoot.querySelector('.bestaetigen').click(); }, [open]);
+  await page.waitForFunction(() => {
+    const b = window.card.shadowRoot.querySelector('.bestaetigen');
+    return !b.disabled && b.textContent === 'Bestätigen';
+  });
+
+  const badges = await shadow((l) => {
+    window.push(l);
+    return [...window.card.shadowRoot.querySelectorAll('.eintrag')].map((e) => [
+      [...e.querySelectorAll('.badge')].map((b) => b.textContent), !!e.querySelector('.bestaetigen'),
+    ]);
+  }, [
+    { ...open, status: 'bestaetigt', status_zeit: iso(new Date()) },
+    { ...open, zeit: iso(new Date(now - 5000)), offen_bis: iso(new Date(now - 1000)) },
+  ]);
+  assert.deepEqual(badges, [[['Kritisch', 'Bestätigt'], false], [['Kritisch', 'Unbestätigt'], false]]);
+});
+
+test('English UI for non-German users', async () => {
+  await openPage();
+  const res = await shadow((l) => {
+    window.mount({}, { language: 'en' });
+    window.push(l);
+    const sr = window.card.shadowRoot;
+    return { day: sr.querySelector('h3').textContent, badge: sr.querySelector('.badge').textContent };
+  }, [entry({ prioritaet: 'dringend' })]);
+  assert.deepEqual(res, { day: 'Today', badge: 'Urgent' });
+});
+
+test('unsubscribes when removed', async () => {
+  await openPage();
+  const res = await shadow(async (l) => {
+    window.mount({}); window.push(l);
+    window.card.remove();
+    await new Promise((r) => setTimeout(r, 0));
+    return window.unsubscribed === true;
+  }, []);
+  assert.ok(res);
+});
+
+test('legacy card name only with legacy=1', async () => {
+  await openPage();
+  assert.equal(await shadow(() => !!customElements.get('benachrichtigungs-verlauf-card')), false);
+  await openPage('?legacy=1');
+  const res = await shadow((l) => {
+    const card = window.mount({}, { tag: 'benachrichtigungs-verlauf-card' });
+    window.push(l);
+    return {
+      editor: !!customElements.get('benachrichtigungs-verlauf-card-editor'),
+      titles: [...card.shadowRoot.querySelectorAll('.titel')].map((t) => t.textContent),
+      stub: customElements.get('benachrichtigungs-verlauf-card').getStubConfig(window.makeHass()),
+    };
+  }, [entry({ titel: 'alt' })]);
+  assert.deepEqual(res, { editor: true, titles: ['alt'], stub: { titel: 'Benachrichtigungen' } });
+});
+
+test('renders exactly like the reference card (German)', async () => {
+  const REF = fs.readFileSync(path.join(__dirname, '../../referenz/message-history-card.js'), 'utf8');
+  await openPage();
+  await page.addScriptTag({ content: REF });
+  const now = Date.now();
+  const list = [
+    entry({ zeit: iso(new Date(now)), titel: '<i>x</i>', text: 'a & b', prioritaet: 'dringend', bild: '/a.jpg', video: '/a.mp4' }),
+    entry({ zeit: iso(new Date(now - 1000)), prioritaet: 'kritisch', kritisch: true, kennung: 'meldung_1', offen_bis: iso(new Date(now + 600000)) }),
+    entry({ zeit: iso(new Date(now - 2000)), prioritaet: 'kritisch', kennung: 'meldung_2', offen_bis: iso(new Date(now - 1)), status: 'bestaetigt' }),
+    entry({ zeit: iso(new Date(now - 86400000)), bild: '/b.jpg', system: true }),
+    entry({ zeit: iso(new Date(2025, 0, 2, 3, 4)), prioritaet: 'leise' }),
+  ];
+  const res = await shadow((l) => {
+    const neu = window.mount({ titel: 'T' });
+    window.push(l);
+    const ref = document.createElement('benachrichtigungs-verlauf-card');
+    ref.setConfig({ titel: 'T' });
+    document.body.appendChild(ref);
+    const hass = window.makeHass();
+    hass.states = { 'sensor.benachrichtigungsverlauf': { attributes: { eintraege: l } } };
+    ref.hass = hass;
+    return { neu: neu.shadowRoot.innerHTML, ref: ref.shadowRoot.innerHTML };
+  }, list);
+  assert.equal(res.neu, res.ref);
+});

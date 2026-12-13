@@ -1,0 +1,11 @@
+{
+  "name": "ha-notification-hub-card-tests",
+  "private": true,
+  "description": "Browser tests for the Notification Hub dashboard card",
+  "scripts": {
+    "test": "node --test tests/frontend/"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

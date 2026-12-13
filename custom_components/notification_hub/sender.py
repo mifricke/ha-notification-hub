@@ -1,0 +1,138 @@
+"""Recipient resolution, push payloads and delivery."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Iterable
+import logging
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.util import slugify
+
+from .const import (
+    CONFIRM_ACTION_PREFIX,
+    PRIORITY_CRITICAL,
+    PRIORITY_QUIET,
+    PRIORITY_URGENT,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+NOTIFY_DOMAIN = "notify"
+MOBILE_APP_DOMAIN = "mobile_app"
+# Key under which mobile_app keeps the device name given at registration
+MOBILE_APP_DEVICE_NAME = "device_name"
+
+CONFIRM_TITLE = "Bestätigen"
+
+
+def resolve_recipient(hass: HomeAssistant, target: str) -> str | None:
+    """Translate a device id or notify service name into a notify service name.
+
+    Returns the service name without the ``notify.`` prefix, or None if the
+    target cannot be resolved to an existing notify service.
+    """
+    target = str(target).strip()
+    if not target:
+        return None
+
+    name = target.removeprefix(f"{NOTIFY_DOMAIN}.")
+    if hass.services.has_service(NOTIFY_DOMAIN, name):
+        return name
+
+    if device := dr.async_get(hass).async_get(target):
+        candidates: list[str] = []
+        # The mobile_app notify service is named after the device name the app
+        # sent at registration, not after the (possibly renamed) device.
+        for entry_id in device.config_entries:
+            entry = hass.config_entries.async_get_entry(entry_id)
+            if (
+                entry is not None
+                and entry.domain == MOBILE_APP_DOMAIN
+                and (device_name := entry.data.get(MOBILE_APP_DEVICE_NAME))
+            ):
+                candidates.append(f"{MOBILE_APP_DOMAIN}_{slugify(device_name)}")
+        if device.name:
+            candidates.append(f"{MOBILE_APP_DOMAIN}_{slugify(device.name)}")
+        for candidate in candidates:
+            if hass.services.has_service(NOTIFY_DOMAIN, candidate):
+                return candidate
+        _LOGGER.warning(
+            "Skipping recipient %s: no notify service found for device %s",
+            target,
+            device.name_by_user or device.name,
+        )
+        return None
+
+    _LOGGER.warning(
+        "Skipping recipient %s: neither a known device nor a notify service", target
+    )
+    return None
+
+
+def resolve_recipients(hass: HomeAssistant, targets: Iterable[str]) -> list[str]:
+    """Resolve several targets, skipping unknown ones and removing duplicates."""
+    services: list[str] = []
+    for target in targets:
+        if (service := resolve_recipient(hass, target)) and service not in services:
+            services.append(service)
+    return services
+
+
+def build_push_data(
+    priority: str,
+    *,
+    tap_url: str | None = None,
+    image_url: str | None = None,
+    notification_id: str | None = None,
+) -> dict[str, Any]:
+    """Build the ``data`` part of the push for the given priority."""
+    data: dict[str, Any] = {}
+    if tap_url:
+        data["url"] = tap_url
+    if image_url:
+        data["image"] = image_url
+    if priority == PRIORITY_QUIET:
+        data["push"] = {"interruption-level": "passive"}
+    elif priority == PRIORITY_URGENT:
+        data["push"] = {"interruption-level": "time-sensitive"}
+    elif priority == PRIORITY_CRITICAL:
+        data["tag"] = notification_id
+        data["push"] = {
+            "sound": {"name": "default", "critical": 1, "volume": 1.0},
+            "interruption-level": "critical",
+        }
+        data["actions"] = [
+            {
+                "action": f"{CONFIRM_ACTION_PREFIX}{notification_id}",
+                "title": CONFIRM_TITLE,
+            }
+        ]
+    return data
+
+
+async def async_send_one(
+    hass: HomeAssistant, service: str, payload: dict[str, Any]
+) -> bool:
+    """Send to a single notify service; errors are logged, never raised."""
+    try:
+        await hass.services.async_call(
+            NOTIFY_DOMAIN, service, payload, blocking=True
+        )
+    except Exception:  # noqa: BLE001 - one recipient must never stop the others
+        _LOGGER.exception("Sending notification via notify.%s failed", service)
+        return False
+    return True
+
+
+async def async_send_all(
+    hass: HomeAssistant, services: Iterable[str], payload: dict[str, Any]
+) -> dict[str, bool]:
+    """Send the same payload to all services, each guarded on its own."""
+    services = list(services)
+    results = await asyncio.gather(
+        *(async_send_one(hass, service, payload) for service in services)
+    )
+    return dict(zip(services, results, strict=True))
