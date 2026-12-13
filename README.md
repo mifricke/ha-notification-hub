@@ -10,6 +10,10 @@ notification history and a dashboard card – set up entirely from the UI.
 
 German name in the UI: *Benachrichtigungszentrale*.
 
+![Dashboard card in light and dark mode](docs/images/card.png)
+
+<sub>Screenshots use demo data and drawn camera images.</sub>
+
 ## Features
 
 - **One action** `notification_hub.send` that is fully editable in the
@@ -78,6 +82,10 @@ of your Home Assistant configuration and restart.
 Only one instance can be set up.
 
 ## Settings
+
+All settings are changed later via *Settings → Devices & services → Notification Hub → Configure*.
+
+<img src="docs/images/options.png" alt="Options dialog" width="420">
 
 | Setting | Default | Meaning |
 |---|---|---|
