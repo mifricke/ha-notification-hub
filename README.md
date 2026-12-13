@@ -271,9 +271,12 @@ npm test
 
 Changes are listed in the [changelog](CHANGELOG.md) under *Unreleased*. For a
 release, raise `version` in `manifest.json`, turn *Unreleased* into the
-version's entry and publish a GitHub
-release with the tag `<version>` (e.g. `1.2.0`); a workflow checks that all
-three match.
+version's entry (`## [<version>] - <date>`) and push to `main`. Once the
+*Tests* and *Validate* workflows of that commit have passed, the *Publish
+release* workflow tags the commit with the plain version (e.g. `1.3.0`) and
+publishes a GitHub release whose text is the version's changelog entry. A push
+without a new version publishes nothing. A release created by hand is checked
+by the *Release check* workflow.
 
 ## License
 

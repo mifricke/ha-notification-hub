@@ -24,6 +24,11 @@ All notable changes to this project are listed here. The format follows
 - Card: line breaks in the message are shown instead of being joined into one
   line.
 
+### Development
+
+- Releases are published automatically: a new version in `manifest.json` on
+  `main` gets its tag and GitHub release once all checks have passed.
+
 ## [1.2.2] - 2026-12-13
 
 ### Changed
