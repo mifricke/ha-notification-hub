@@ -123,7 +123,7 @@ uses them yet, so there is no migration):
 - The card's internal JS identifiers and CSS classes stay as in the reference
   card, so its rendered HTML is still byte-identical (the test maps the data
   to the old field names for the reference card).
-- The phase 4 import must map the old sensor's German fields to these names.
+- (A phase 4 import was planned to map the old German fields; dropped.)
 
 ## Phase 3 – done
 
@@ -177,14 +177,8 @@ paths, cleanup, repair hint "preload stream".
 
 ## Next: phase 4
 
-- Import from `sensor.benachrichtigungsverlauf` (attribute `eintraege`):
-  map the German fields (`zeit`→`time`, `titel`→`title`, `text`→`message`,
-  `bild`→`image`, `video`, `kamera`→`camera`, `prioritaet`→`priority` with
-  values `leise/normal/dringend/kritisch`→`quiet/normal/urgent/critical`,
-  `system`, `kennung`→`id`, `offen_bis`→`open_until`, `status`
-  `bestaetigt`→`confirmed`, `status_zeit`→`status_time`). Keep
-  `/local/snapshots/…` and `/local/clips/…` paths working, or move the files
-  into the media folder.
+- Import of the old history: dropped (2026-12-13). The user does not need
+  the old entries; the old template sensor is removed without import.
 - Done 2026-12-13: all automations of the reference installation that called
   `script.benachrichtigung` (15) now call `notification_hub.send` directly
   (fields renamed, priority values translated; triggers, conditions and
