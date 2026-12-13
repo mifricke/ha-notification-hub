@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-13
+
 ### Added
 
 - Optional `icon` field in `notification_hub.send`: the card shows it instead
@@ -101,7 +103,8 @@ All notable changes to this project are listed here. The format follows
 
 First stable release.
 
-[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.2.2...main
+[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.3.0...main
+[1.3.0]: https://github.com/mifricke/ha-notification-hub/compare/1.2.2...1.3.0
 [1.2.2]: https://github.com/mifricke/ha-notification-hub/compare/1.2.1...1.2.2
 [1.2.1]: https://github.com/mifricke/ha-notification-hub/compare/1.2.0...1.2.1
 [1.2.0]: https://github.com/mifricke/ha-notification-hub/compare/1.1.0...1.2.0
