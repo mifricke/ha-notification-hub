@@ -12,6 +12,13 @@ All notable changes to this project are listed here. The format follows
   of the automatic icon (the colour still follows the priority), and Android
   pushes use it as notification icon. iOS always shows the app icon.
 
+### Changed
+
+- Action editor: optional fields of `notification_hub.send` and
+  `notification_hub.delete` are no longer pre-selected with their default
+  values. Unset fields still use the defaults, which the field descriptions
+  now name.
+
 ## [1.2.2] - 2026-12-13
 
 ### Changed

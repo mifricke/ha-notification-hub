@@ -139,7 +139,7 @@
         },
         "priority": {
           "name": "Priority",
-          "description": "How prominently the message appears on the iPhone. Urgent and Critical must be allowed in the iOS notification settings of the HA app."
+          "description": "How prominently the message appears on the iPhone. Urgent and Critical must be allowed in the iOS notification settings of the HA app. Default: Normal."
         },
         "system_message": {
           "name": "System message",
@@ -147,15 +147,15 @@
         },
         "repeat_interval": {
           "name": "Critical: repeat every",
-          "description": "Interval between repetitions. Only for priority “Critical”."
+          "description": "Interval between repetitions. Only for priority “Critical”. Default: 2 minutes."
         },
         "max_repeats": {
           "name": "Critical: maximum repetitions",
-          "description": "Stops after this, even without confirmation. Only for priority “Critical”."
+          "description": "Stops after this, even without confirmation. Only for priority “Critical”. Default: 10."
         },
         "save_to_history": {
           "name": "Save in history",
-          "description": "Record the message in the notification history. Off = push only, no entry."
+          "description": "Record the message in the notification history. Off = push only, no entry. Default: on."
         }
       }
     },

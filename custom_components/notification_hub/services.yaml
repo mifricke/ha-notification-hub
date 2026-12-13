@@ -27,11 +27,9 @@ send:
           filter:
             - domain: camera
     video:
-      default: false
       selector:
         boolean:
     priority:
-      default: normal
       selector:
         select:
           mode: list
@@ -42,11 +40,9 @@ send:
             - urgent
             - critical
     system_message:
-      default: false
       selector:
         boolean:
     repeat_interval:
-      default: 2
       selector:
         number:
           min: 1
@@ -55,14 +51,12 @@ send:
           unit_of_measurement: min
           mode: box
     max_repeats:
-      default: 10
       selector:
         number:
           min: 1
           max: 50
           mode: box
     save_to_history:
-      default: true
       selector:
         boolean:
 
@@ -80,6 +74,5 @@ delete:
       selector:
         text:
     all:
-      default: false
       selector:
         boolean:

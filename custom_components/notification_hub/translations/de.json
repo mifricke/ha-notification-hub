@@ -139,7 +139,7 @@
         },
         "priority": {
           "name": "Priorität",
-          "description": "Wie stark die Nachricht auf dem iPhone auffällt. Dringend und Kritisch müssen in den iOS-Mitteilungseinstellungen der HA-App erlaubt sein."
+          "description": "Wie stark die Nachricht auf dem iPhone auffällt. Dringend und Kritisch müssen in den iOS-Mitteilungseinstellungen der HA-App erlaubt sein. Ohne Angabe: Normal."
         },
         "system_message": {
           "name": "Systemnachricht",
@@ -147,15 +147,15 @@
         },
         "repeat_interval": {
           "name": "Kritisch: Wiederholen alle",
-          "description": "Abstand zwischen den Wiederholungen. Nur bei Priorität „Kritisch“."
+          "description": "Abstand zwischen den Wiederholungen. Nur bei Priorität „Kritisch“. Ohne Angabe: 2 Minuten."
         },
         "max_repeats": {
           "name": "Kritisch: Höchstzahl Wiederholungen",
-          "description": "Danach wird aufgehört, auch ohne Bestätigung. Nur bei Priorität „Kritisch“."
+          "description": "Danach wird aufgehört, auch ohne Bestätigung. Nur bei Priorität „Kritisch“. Ohne Angabe: 10."
         },
         "save_to_history": {
           "name": "Im Verlauf speichern",
-          "description": "Nachricht in den Benachrichtigungsverlauf eintragen. Aus = nur Push, kein Eintrag."
+          "description": "Nachricht in den Benachrichtigungsverlauf eintragen. Aus = nur Push, kein Eintrag. Ohne Angabe: an."
         }
       }
     },
