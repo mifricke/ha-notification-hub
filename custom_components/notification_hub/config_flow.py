@@ -48,7 +48,8 @@ DEFAULT_OPTIONS: dict[str, Any] = {
 
 _DEVICES = selector.DeviceSelector(
     selector.DeviceSelectorConfig(
-        multiple=True, filter=[selector.DeviceFilterSelectorConfig(integration="mobile_app")]
+        multiple=True,
+        filter=[selector.DeviceFilterSelectorConfig(integration="mobile_app")],
     )
 )
 
@@ -109,10 +110,17 @@ def _schema(values: dict[str, Any]) -> vol.Schema:
 def _clean(user_input: dict[str, Any]) -> dict[str, Any]:
     """Normalize form input into stored options."""
     options = {**DEFAULT_OPTIONS, **user_input}
-    for key in (CONF_MAX_ENTRIES, CONF_MEDIA_DAYS, CONF_CLIP_DURATION, CONF_CLIP_LOOKBACK):
+    for key in (
+        CONF_MAX_ENTRIES,
+        CONF_MEDIA_DAYS,
+        CONF_CLIP_DURATION,
+        CONF_CLIP_LOOKBACK,
+    ):
         options[key] = int(options[key])
     options[CONF_TAP_URL] = (options.get(CONF_TAP_URL) or "").strip()
-    options[CONF_EXTERNAL_URL] = (options.get(CONF_EXTERNAL_URL) or "").strip().rstrip("/")
+    options[CONF_EXTERNAL_URL] = (
+        (options.get(CONF_EXTERNAL_URL) or "").strip().rstrip("/")
+    )
     return options
 
 

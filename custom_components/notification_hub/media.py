@@ -63,9 +63,7 @@ async def async_prepare_media_dir(hass: HomeAssistant) -> Path:
     return resolved
 
 
-async def async_save_snapshot(
-    hass: HomeAssistant, entity_id: str, name: str
-) -> bool:
+async def async_save_snapshot(hass: HomeAssistant, entity_id: str, name: str) -> bool:
     """Save a snapshot of the camera; return False if none could be taken."""
     try:
         image = await camera_component.async_get_image(
@@ -106,7 +104,7 @@ async def async_record_clip(
             },
             blocking=True,
         )
-    except Exception:  # noqa: BLE001 - a failed clip must not affect the rest
+    except Exception:
         _LOGGER.exception("Recording a clip from %s failed", entity_id)
         return False
 
@@ -119,7 +117,9 @@ async def async_record_clip(
     return True
 
 
-async def async_preload_stream_enabled(hass: HomeAssistant, entity_id: str) -> bool | None:
+async def async_preload_stream_enabled(
+    hass: HomeAssistant, entity_id: str
+) -> bool | None:
     """Return whether "preload stream" is on for the camera (None if unknown)."""
     prefs = hass.data.get(camera_component.DATA_CAMERA_PREFS)
     if prefs is None:
@@ -255,7 +255,9 @@ class MediaView(HomeAssistantView):
         path = media_dir(self.hass) / name
         if not await self.hass.async_add_executor_job(path.is_file):
             return web.Response(status=HTTPStatus.NOT_FOUND)
-        return web.FileResponse(path, headers={"Cache-Control": "private, max-age=86400"})
+        return web.FileResponse(
+            path, headers={"Cache-Control": "private, max-age=86400"}
+        )
 
 
 def file_stamp(moment: datetime) -> str:

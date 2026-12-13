@@ -19,7 +19,9 @@ from custom_components.notification_hub.const import (
 async def test_user_flow_creates_entry(hass: HomeAssistant, phones) -> None:
     """The user step stores the settings as options."""
     phone = phones.add("Phone A")
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
     assert result["type"] is FlowResultType.FORM
 
     result = await hass.config_entries.flow.async_configure(
@@ -44,7 +46,9 @@ async def test_user_flow_creates_entry(hass: HomeAssistant, phones) -> None:
 
 async def test_single_instance(hass: HomeAssistant, setup_entry) -> None:
     """Only one instance can be set up."""
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "single_instance_allowed"
 

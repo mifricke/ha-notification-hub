@@ -115,7 +115,9 @@ class CriticalManager:
             try:
                 job = CriticalJob(**raw)
             except TypeError:
-                _LOGGER.warning("Dropping unreadable stored critical notification %s", raw)
+                _LOGGER.warning(
+                    "Dropping unreadable stored critical notification %s", raw
+                )
                 continue
             _LOGGER.debug("Resuming critical notification %s", job.notification_id)
             self._start(job)
@@ -149,7 +151,9 @@ class CriticalManager:
     def _start(self, job: CriticalJob) -> None:
         self._jobs[job.notification_id] = job
         self.entry.async_create_background_task(
-            self.hass, self._run(job), f"notification_hub critical {job.notification_id}"
+            self.hass,
+            self._run(job),
+            f"notification_hub critical {job.notification_id}",
         )
 
     async def _run(self, job: CriticalJob) -> None:
@@ -208,7 +212,9 @@ class CriticalManager:
         if not action.startswith(CONFIRM_ACTION_PREFIX):
             return
         notification_id = action.removeprefix(CONFIRM_ACTION_PREFIX)
-        if notification_id not in self._jobs and not self._history_open(notification_id):
+        if notification_id not in self._jobs and not self._history_open(
+            notification_id
+        ):
             return
         self.async_confirm(
             notification_id,
@@ -270,7 +276,9 @@ class CriticalManager:
             lambda e: e[E_ID] == notification_id,
             {E_STATUS: STATUS_CONFIRMED, E_STATUS_TIME: now},
         )
-        _LOGGER.info("Critical notification %s confirmed via %s", notification_id, source)
+        _LOGGER.info(
+            "Critical notification %s confirmed via %s", notification_id, source
+        )
         self.hass.bus.async_fire(
             EVENT_CONFIRMED,
             {
@@ -294,4 +302,3 @@ class CriticalManager:
     async def async_flush(self) -> None:
         """Write the open notifications to disk now."""
         await self._store.async_save(self._data_to_save())
-

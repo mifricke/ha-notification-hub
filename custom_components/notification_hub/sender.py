@@ -125,10 +125,8 @@ async def async_send_one(
 ) -> bool:
     """Send to a single notify service; errors are logged, never raised."""
     try:
-        await hass.services.async_call(
-            NOTIFY_DOMAIN, service, payload, blocking=True
-        )
-    except Exception:  # noqa: BLE001 - one recipient must never stop the others
+        await hass.services.async_call(NOTIFY_DOMAIN, service, payload, blocking=True)
+    except Exception:
         _LOGGER.exception("Sending notification via notify.%s failed", service)
         return False
     return True

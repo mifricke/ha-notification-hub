@@ -13,6 +13,7 @@ from unittest.mock import patch
 from freezegun.api import FrozenDateTimeFactory
 import jwt
 import pytest
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from homeassistant.components.camera import Image
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -26,8 +27,6 @@ from custom_components.notification_hub.media import (
     async_preload_stream_enabled,
     media_dir,
 )
-
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 CAMERA = "camera.front_door"
 JPEG = b"\xff\xd8fake-jpeg\xff\xd9"
@@ -123,12 +122,16 @@ async def test_critical_id_matches_files_and_signature_covers_window(
     """The id of a critical message is derived from the file name."""
     response = await _send(hass, priority="critical", repeat_interval=5, max_repeats=10)
     entry = setup_entry.runtime_data.history.entries[0]
-    assert response["id"] == "notification_" + entry["image"].rsplit("/", 1)[1].removesuffix(".jpg")
+    assert response["id"] == "notification_" + entry["image"].rsplit("/", 1)[
+        1
+    ].removesuffix(".jpg")
     claims = _claims(phones.calls[0].data["data"]["image"])
     assert claims["exp"] - claims["iat"] >= 24 * 3600 + 50 * 60 - 5
 
 
-async def test_snapshot_failure(hass: HomeAssistant, phones, setup_entry, snapshot) -> None:
+async def test_snapshot_failure(
+    hass: HomeAssistant, phones, setup_entry, snapshot
+) -> None:
     """Without a snapshot the message is still sent and recorded."""
     snapshot.side_effect = HomeAssistantError("camera offline")
     await _send(hass)
@@ -140,7 +143,9 @@ async def test_relative_image_without_external_url(
     hass: HomeAssistant, phones, setup_entry, snapshot
 ) -> None:
     """Without an external URL the push carries the relative, unsigned path."""
-    with patch("custom_components.notification_hub.hub.external_base_url", return_value=None):
+    with patch(
+        "custom_components.notification_hub.hub.external_base_url", return_value=None
+    ):
         await _send(hass)
     entry = setup_entry.runtime_data.history.entries[0]
     assert phones.calls[0].data["data"]["image"] == entry["image"]
@@ -152,9 +157,11 @@ async def test_video_filled_in_later(
 ) -> None:
     """The push and the entry come first, the clip is added when complete."""
     response = await hass.services.async_call(
-        DOMAIN, "send",
+        DOMAIN,
+        "send",
         {"title": "t", "message": "m", "camera": CAMERA, "video": True},
-        blocking=True, return_response=True,
+        blocking=True,
+        return_response=True,
     )
     for _ in range(3):
         await asyncio.sleep(0)
@@ -214,7 +221,9 @@ async def test_preload_stream_repair_issue(
 
     preload_on.return_value = True
     await _send(hass, video=True)
-    assert ir.async_get(hass).async_get_issue(DOMAIN, f"preload_stream_{CAMERA}") is None
+    assert (
+        ir.async_get(hass).async_get_issue(DOMAIN, f"preload_stream_{CAMERA}") is None
+    )
 
 
 # --- protected media ------------------------------------------------------------
@@ -240,14 +249,18 @@ async def test_media_view_requires_auth(
 
     client = await hass_client()
     assert (await client.get(path)).status == HTTPStatus.OK
-    assert (await client.get("/api/notification_hub/media/missing.jpg")).status == HTTPStatus.NOT_FOUND
+    assert (
+        await client.get("/api/notification_hub/media/missing.jpg")
+    ).status == HTTPStatus.NOT_FOUND
     assert (
         await client.get("/api/notification_hub/media/20261213_081400_0123456788.jpg")
     ).status == HTTPStatus.NOT_FOUND
     # Path traversal is refused (by Home Assistant's filter or by the view)
     traversal = await client.get("/api/notification_hub/media/..%2F..%2Fsecrets.yaml")
     assert traversal.status in (HTTPStatus.BAD_REQUEST, HTTPStatus.NOT_FOUND)
-    assert (await client.get("/api/notification_hub/media/secrets.yaml")).status == HTTPStatus.NOT_FOUND
+    assert (
+        await client.get("/api/notification_hub/media/secrets.yaml")
+    ).status == HTTPStatus.NOT_FOUND
 
 
 async def test_websocket_signs_media(
@@ -257,19 +270,30 @@ async def test_websocket_signs_media(
     from custom_components.notification_hub.store import new_entry
 
     history = setup_entry.runtime_data.history
-    history.async_add(new_entry(
-        time=history.unique_time(), title="old", message="m",
-        image="/local/snapshots/x.jpg", video="/local/clips/x.mp4",
-    ))
-    history.async_add(new_entry(
-        time=history.unique_time(), title="new", message="m",
-        image="/api/notification_hub/media/20261213_081400_0123456789.jpg",
-    ))
+    history.async_add(
+        new_entry(
+            time=history.unique_time(),
+            title="old",
+            message="m",
+            image="/local/snapshots/x.jpg",
+            video="/local/clips/x.mp4",
+        )
+    )
+    history.async_add(
+        new_entry(
+            time=history.unique_time(),
+            title="new",
+            message="m",
+            image="/api/notification_hub/media/20261213_081400_0123456789.jpg",
+        )
+    )
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe"})
     assert (await client.receive_json())["success"]
     first = (await client.receive_json())["event"]["entries"]
-    assert first[0]["image"].startswith("/api/notification_hub/media/20261213_081400_0123456789.jpg?authSig=")
+    assert first[0]["image"].startswith(
+        "/api/notification_hub/media/20261213_081400_0123456789.jpg?authSig="
+    )
     assert first[1]["image"] == "/local/snapshots/x.jpg"
     assert first[1]["video"] == "/local/clips/x.mp4"
 

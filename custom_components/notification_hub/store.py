@@ -14,8 +14,8 @@ from homeassistant.util import dt as dt_util
 from .const import (
     E_CAMERA,
     E_ID,
-    E_MESSAGE,
     E_IMAGE,
+    E_MESSAGE,
     E_OPEN_UNTIL,
     E_PRIORITY,
     E_STATUS,
@@ -73,9 +73,7 @@ class NotificationHistory:
         """Initialize the history."""
         self.hass = hass
         self.max_entries = max_entries
-        self._store: Store[dict[str, Any]] = Store(
-            hass, STORAGE_VERSION, STORAGE_KEY
-        )
+        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         self._entries: list[dict[str, Any]] = []
         self._listeners: list[HistoryListener] = []
 

@@ -38,9 +38,9 @@ from .const import (
     PRIORITY_NORMAL,
     SERVICE_CONFIRM,
     SERVICE_DELETE,
+    SERVICE_SEND,
     SOURCE_ACTION,
     SOURCE_CARD,
-    SERVICE_SEND,
 )
 from .hub import SendRequest
 

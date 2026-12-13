@@ -5,19 +5,18 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
 
+from custom_components.notification_hub.config_flow import DEFAULT_OPTIONS
 from custom_components.notification_hub.const import (
     CONF_DEFAULT_RECIPIENTS,
     CONF_SYSTEM_RECIPIENTS,
     CONF_TAP_URL,
     DOMAIN,
 )
-from custom_components.notification_hub.config_flow import DEFAULT_OPTIONS
-
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 
 @pytest.fixture(autouse=True)
@@ -34,7 +33,9 @@ class FakePhones:
         self.failing: set[str] = set()
         self.devices: dict[str, str] = {}
 
-    def add(self, registered_name: str, *, renamed: str | None = None, service: bool = True) -> str:
+    def add(
+        self, registered_name: str, *, renamed: str | None = None, service: bool = True
+    ) -> str:
         """Add a mobile_app device and return its device id."""
         entry = MockConfigEntry(
             domain="mobile_app", data={"device_name": registered_name}
@@ -88,7 +89,9 @@ def options(phones: FakePhones) -> dict[str, Any]:
 @pytest.fixture
 async def setup_entry(hass: HomeAssistant, options: dict[str, Any]) -> MockConfigEntry:
     """Set up the integration with the default options."""
-    entry = MockConfigEntry(domain=DOMAIN, data={}, options=options, title="Notification Hub")
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={}, options=options, title="Notification Hub"
+    )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

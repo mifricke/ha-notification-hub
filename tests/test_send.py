@@ -57,7 +57,13 @@ async def test_resolve_unknown_is_skipped(
     caplog.set_level(logging.WARNING)
     result = resolve_recipients(
         hass,
-        ["does-not-exist", without_service, "notify.mobile_app_ok", "mobile_app_ok", "notify.missing"],
+        [
+            "does-not-exist",
+            without_service,
+            "notify.mobile_app_ok",
+            "mobile_app_ok",
+            "notify.missing",
+        ],
     )
     assert result == ["mobile_app_ok"]
     assert "does-not-exist" in caplog.text
@@ -76,23 +82,33 @@ def test_push_data_per_priority() -> None:
         "url": TAP,
         "push": {"interruption-level": "passive"},
     }
-    assert build_push_data("urgent") == {"push": {"interruption-level": "time-sensitive"}}
-    assert build_push_data("critical", tap_url=TAP, notification_id="notification_1") == {
+    assert build_push_data("urgent") == {
+        "push": {"interruption-level": "time-sensitive"}
+    }
+    assert build_push_data(
+        "critical", tap_url=TAP, notification_id="notification_1"
+    ) == {
         "url": TAP,
         "tag": "notification_1",
         "push": {
             "sound": {"name": "default", "critical": 1, "volume": 1.0},
             "interruption-level": "critical",
         },
-        "actions": [{"action": "NOTIFICATION_HUB_CONFIRM_notification_1", "title": "Confirm"}],
+        "actions": [
+            {"action": "NOTIFICATION_HUB_CONFIRM_notification_1", "title": "Confirm"}
+        ],
     }
-    assert build_push_data("normal", image_url="https://x/y.jpg") == {"image": "https://x/y.jpg"}
+    assert build_push_data("normal", image_url="https://x/y.jpg") == {
+        "image": "https://x/y.jpg"
+    }
 
 
 # --- the action -----------------------------------------------------------------
 
 
-async def test_send_to_default_recipient(hass: HomeAssistant, phones, setup_entry) -> None:
+async def test_send_to_default_recipient(
+    hass: HomeAssistant, phones, setup_entry
+) -> None:
     """Without recipients the default recipients get the push."""
     response = await _send(hass)
     assert phones.sent_to() == ["mobile_app_phone_a"]
@@ -160,14 +176,18 @@ async def test_priority_in_push_and_history(
     entry = _history(setup_entry)[0]
     assert entry["priority"] == priority
     data = phones.calls[0].data["data"]
-    expected = build_push_data(priority, tap_url=TAP, notification_id=entry["id"] or None)
+    expected = build_push_data(
+        priority, tap_url=TAP, notification_id=entry["id"] or None
+    )
     assert data == expected
     if priority == "critical":
         assert entry["id"].startswith("notification_")
         assert response["id"] == entry["id"]
 
 
-async def test_confirm_label_follows_language(hass: HomeAssistant, phones, setup_entry) -> None:
+async def test_confirm_label_follows_language(
+    hass: HomeAssistant, phones, setup_entry
+) -> None:
     """The confirm button title follows the Home Assistant language."""
     hass.config.language = "de"
     await _send(hass, priority="critical")

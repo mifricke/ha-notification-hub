@@ -6,6 +6,15 @@ on:
   workflow_dispatch:
 
 jobs:
+  ruff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v3
+      - uses: astral-sh/ruff-action@v3
+        with:
+          args: "format --check"
+
   pytest:
     runs-on: ubuntu-latest
     steps:
@@ -14,7 +23,7 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install -r requirements_test.txt
-      - run: python -m pytest -q
+      - run: python -m pytest -q --cov=custom_components.notification_hub --cov-report=term-missing --cov-fail-under=95
 
   card:
     runs-on: ubuntu-latest

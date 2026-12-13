@@ -82,7 +82,11 @@ async def async_setup_entry(
 
     entry.async_on_unload(
         async_track_time_change(
-            hass, _async_daily_cleanup, hour=CLEANUP_HOUR, minute=CLEANUP_MINUTE, second=0
+            hass,
+            _async_daily_cleanup,
+            hour=CLEANUP_HOUR,
+            minute=CLEANUP_MINUTE,
+            second=0,
         )
     )
 

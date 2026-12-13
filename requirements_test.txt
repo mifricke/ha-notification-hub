@@ -1,4 +1,5 @@
 pytest-homeassistant-custom-component
+pytest-cov
 # Requirements of the frontend and camera integrations, needed to set them up
 # or import them in tests; keep in step with their manifest.json
 home-assistant-frontend
