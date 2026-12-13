@@ -40,10 +40,8 @@ switched to the new data source, tests.
 
 ### Decisions taken in phase 1
 
-- Action and field names stay German (`senden`, `titel`, …) as specified.
-  Code, comments and README are English. (The original reason, a wrapper
-  script with the same fields, was dropped in phase 2; renaming to English
-  would still be possible before v1.0.0.)
+- (Superseded: names were switched to English after phase 2, see below.)
+  Code, comments and README are English.
 - Card element `notification-hub-card`; the old name
   `benachrichtigungs-verlauf-card` is only registered when the option
   *Also register the legacy card name* is on (default off). Otherwise the
@@ -101,6 +99,31 @@ events, tests.
   will be switched to `notification_hub.senden` directly in phase 4.
 - `quelle` values: `app`, `karte` (action called with a user, i.e. from the
   UI/card), `aktion` (no user, e.g. automation).
+
+## English names – done (before phase 3)
+
+All public names were switched to English (user decision; no installation
+uses them yet, so there is no migration):
+
+| Before | Now |
+|---|---|
+| actions `senden` / `bestaetigen` / `loeschen` | `send` / `confirm` / `delete` |
+| fields `titel`, `nachricht`, `empfaenger`, `kamera`, `video`, `prioritaet`, `systemnachricht`, `abstand_minuten`, `max_wiederholungen`, `im_verlauf` | `title`, `message`, `recipients`, `camera`, `video`, `priority`, `system_message`, `repeat_interval`, `max_repeats`, `save_to_history` |
+| `kennung` / `zeit` / `alle` | `id` / `time` / `all` |
+| priorities `leise`, `normal`, `dringend`, `kritisch` | `quiet`, `normal`, `urgent`, `critical` |
+| entry fields `zeit`, `titel`, `text`, `bild`, `video`, `kamera`, `kritisch`, `system`, `prioritaet`, `kennung`, `offen_bis`, `status` (`bestaetigt`), `status_zeit` | `time`, `title`, `message`, `image`, `video`, `camera`, *(dropped)*, `system`, `priority`, `id`, `open_until`, `status` (`confirmed`), `status_time` |
+| websocket payload `eintraege` | `entries` |
+| ids `meldung_…`, push action `BESTAETIGT_<id>` | `notification_…`, `NOTIFICATION_HUB_CONFIRM_<id>` |
+| events `notification_hub_bestaetigt` / `_unbestaetigt` with `kennung`, `titel`, `quelle` (`app`/`karte`/`aktion`), `geraet`, `benutzer_id` / `wiederholungen` | `notification_hub_confirmed` / `_unconfirmed` with `id`, `title`, `source` (`app`/`card`/`action`), `device`, `user_id` / `sends` |
+| card options `titel`, `bild_tage`, `nur_admin` | `title`, `media_days`, `admin_only` (old keys still accepted) |
+
+- Legacy service flag `kritisch: true` removed.
+- The confirm button title in pushes follows the Home Assistant language
+  (`Bestätigen` for German, otherwise `Confirm`).
+- The card's internal JS identifiers and CSS classes stay as in the reference
+  card, so its rendered HTML is still byte-identical (the test maps the data
+  to the old field names for the reference card).
+- The phase 4 import must map the old sensor's German fields to these names.
 
 ## Next: phase 3
 

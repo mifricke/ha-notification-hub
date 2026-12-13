@@ -12,17 +12,17 @@ German name in the UI: *Benachrichtigungszentrale*.
 
 ## Features
 
-- **One action** `notification_hub.senden` that is fully editable in the
+- **One action** `notification_hub.send` that is fully editable in the
   automation editor (no YAML needed): title, message, recipients (companion app
   devices), priority, system message, store in history.
 - **Priorities** mapped to iOS interruption levels:
 
   | Priority | Behaviour on the iPhone |
   |---|---|
-  | Quiet (`leise`) | No sound, screen stays off, lands silently in Notification Center |
+  | Quiet (`quiet`) | No sound, screen stays off, lands silently in Notification Center |
   | Normal (`normal`) | Sound and banner; vibration only when silenced, muted in Focus |
-  | Urgent (`dringend`) | Like Normal, but also breaks through Focus/Do Not Disturb |
-  | Critical (`kritisch`) | Rings even when silenced and in Focus, repeated until “Confirm” |
+  | Urgent (`urgent`) | Like Normal, but also breaks through Focus/Do Not Disturb |
+  | Critical (`critical`) | Rings even when silenced and in Focus, repeated until “Confirm” |
 
 - **Robust delivery:** recipients are resolved from devices or notify service
   names, unknown ones are skipped with a warning, duplicates removed, and an
@@ -79,66 +79,66 @@ Only one instance can be set up.
 
 ## Actions
 
-### `notification_hub.senden`
+### `notification_hub.send`
 
 | Field | Description | Default |
 |---|---|---|
-| `titel` | Title (required) | |
-| `nachricht` | Message (required) | |
-| `empfaenger` | Companion app devices or notify services (`mobile_app_x` / `notify.mobile_app_x`). Empty = default recipients | |
-| `kamera` | Camera for a snapshot *(phase 3)* | |
+| `title` | Title (required) | |
+| `message` | Message (required) | |
+| `recipients` | Companion app devices or notify services (`mobile_app_x` / `notify.mobile_app_x`). Empty = default recipients | |
+| `camera` | Camera for a snapshot *(phase 3)* | |
 | `video` | Record a clip instead of only an image *(phase 3)* | off |
-| `prioritaet` | `leise`, `normal`, `dringend`, `kritisch` | `normal` |
-| `systemnachricht` | Send to the system recipients only | off |
-| `abstand_minuten` | Critical: repeat every … minutes (1–30) | 2 |
-| `max_wiederholungen` | Critical: maximum number of sends (1–50) | 10 |
-| `im_verlauf` | Record in the history | on |
+| `priority` | `quiet`, `normal`, `urgent`, `critical` | `normal` |
+| `system_message` | Send to the system recipients only | off |
+| `repeat_interval` | Critical: repeat every … minutes (1–30) | 2 |
+| `max_repeats` | Critical: maximum number of sends (1–50) | 10 |
+| `save_to_history` | Record in the history | on |
 
-The old flag `kritisch: true` is still understood as priority critical.
-
-A critical notification is sent right away and then every `abstand_minuten`
-until it is confirmed, at most `max_wiederholungen` times. It can be confirmed
-until `abstand_minuten × max_wiederholungen` after the start.
+A critical notification is sent right away and then every `repeat_interval`
+minutes until it is confirmed, at most `max_repeats` times. It can be confirmed
+until `repeat_interval × max_repeats` after the start.
 
 The action can return a response:
 
 ```yaml
-action: notification_hub.senden
+action: notification_hub.send
 data:
-  titel: Front door
-  nachricht: Someone rang the bell
-  prioritaet: dringend
-response_variable: result   # result.kennung, result.zeit
+  title: Front door
+  message: Someone rang the bell
+  priority: urgent
+response_variable: result   # result.id (critical only), result.time
 ```
 
-### `notification_hub.bestaetigen`
+### `notification_hub.confirm`
 
-Confirms a critical notification by its `kennung`, exactly like the *Confirm*
+Confirms a critical notification by its `id`, exactly like the *Confirm*
 button in the push. Every user may call it (the card shows the button to all
 users).
 
-### `notification_hub.loeschen`
+### `notification_hub.delete`
 
-Deletes one history entry (`zeit`: the entry's time stamp) or all entries
-(`alle: true`).
+Deletes one history entry (`time`: the entry's time stamp) or all entries
+(`all: true`).
 
 ## Events
 
 | Event | Data | When |
 |---|---|---|
-| `notification_hub_bestaetigt` | `kennung`, `titel`, `quelle` (`app`, `karte` = called by a user, `aktion` = called without user, e.g. by an automation), `geraet` (device name reported by the app), `benutzer_id` | A critical notification was confirmed |
-| `notification_hub_unbestaetigt` | `kennung`, `titel`, `wiederholungen` | All repetitions passed without confirmation |
+| `notification_hub_confirmed` | `id`, `title`, `source` (`app`; `card` = action called by a user; `action` = called without user, e.g. by an automation), `device` (device name reported by the app), `user_id` | A critical notification was confirmed |
+| `notification_hub_unconfirmed` | `id`, `title`, `sends` | All repetitions passed without confirmation |
 
 ## Dashboard card
 
 ```yaml
 type: custom:notification-hub-card
-titel: Notifications      # optional
-bild_tage: 30             # show images/videos for entries younger than this
-nur_admin: true           # show the delete button to administrators only
+title: Notifications      # optional
+media_days: 30            # show images/videos for entries younger than this
+admin_only: true          # show the delete button to administrators only
 ```
 
-The card can also be added and configured from the card picker.
+The card can also be added and configured from the card picker. The option
+names of the original card (`titel`, `bild_tage`, `nur_admin`) are still
+accepted.
 
 ## iOS notes
 
