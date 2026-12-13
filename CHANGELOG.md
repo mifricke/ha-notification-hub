@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-13
+
 ### Fixed
 
 - Card: tapping a video to play or pause it failed when the finger moved
@@ -69,7 +71,8 @@ All notable changes to this project are listed here. The format follows
 
 First stable release.
 
-[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.2.0...main
+[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.2.1...main
+[1.2.1]: https://github.com/mifricke/ha-notification-hub/compare/1.2.0...1.2.1
 [1.2.0]: https://github.com/mifricke/ha-notification-hub/compare/1.1.0...1.2.0
 [1.1.0]: https://github.com/mifricke/ha-notification-hub/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/mifricke/ha-notification-hub/releases/tag/1.0.0
