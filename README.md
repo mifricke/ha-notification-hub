@@ -12,7 +12,9 @@ German name in the UI: *Benachrichtigungszentrale*.
 
 ![Dashboard card in light and dark mode](docs/images/card.png)
 
-<sub>Screenshots use demo data and drawn camera images.</sub>
+![Pushes on iOS: a normal notification and an urgent one with camera snapshot](docs/images/push.png)
+
+<sub>Screenshots use demo data and drawn camera images; the push screenshot comes from an iPhone set to German.</sub>
 
 ## Features
 
