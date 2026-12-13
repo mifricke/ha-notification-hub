@@ -268,7 +268,8 @@ npm test
 
 Changes are listed in the [changelog](CHANGELOG.md). For a release, raise
 `version` in `manifest.json`, add the changelog entry and publish a GitHub
-release with the tag `v<version>`; a workflow checks that all three match.
+release with the tag `<version>` (e.g. `1.2.0`); a workflow checks that all
+three match.
 
 ## License
 

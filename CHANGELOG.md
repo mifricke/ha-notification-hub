@@ -4,6 +4,19 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-13
+
+### Changed
+
+- *Keep images and videos* became *Keep entries, images and videos*: the
+  nightly cleanup deletes entries older than this together with their
+  snapshots and clips; open critical notifications stay until their
+  confirmation window has passed. The maximum number of entries stays as a
+  second limit. The value of the old setting is taken over on update.
+- Card: the option `media_days` was replaced by `max_entries`, the number of
+  entries shown (default: all). Images and videos are shown as long as the
+  integration keeps them; `media_days` in an existing card is ignored.
+
 ## [1.1.0] - 2026-12-13
 
 ### Added
@@ -19,13 +32,10 @@ All notable changes to this project are listed here. The format follows
 
 - Deleting a history entry, deleting all entries or entries dropping out
   because of the history limit delete their snapshots and clips right away.
-- *Keep images and videos* became *Keep entries, images and videos*: the
-  nightly cleanup deletes entries older than this together with their files
-  (open critical notifications stay until their window has passed) and also
-  runs once after Home Assistant starts. The setting is taken over on update.
-- Card: the option `media_days` was replaced by `max_entries`, the number of
-  entries shown (default: all). Images and videos are shown as long as the
-  integration keeps them.
+- The nightly cleanup removes deleted files from the history entries (the
+  entries stay, without image) and also runs once after Home Assistant starts.
+- The card shows images and videos as long as the integration keeps them;
+  the card option `media_days` is now an optional extra limit.
 - Critical notifications wait at most 4 seconds for a camera snapshot.
 - Clips are only recorded for notifications that are kept in the history.
 - The sensor *Open critical notifications* counts the running repeats, also
@@ -47,5 +57,6 @@ All notable changes to this project are listed here. The format follows
 
 First stable release.
 
-[1.1.0]: https://github.com/mifricke/ha-notification-hub/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/mifricke/ha-notification-hub/releases/tag/v1.0.0
+[1.2.0]: https://github.com/mifricke/ha-notification-hub/compare/1.1.0...1.2.0
+[1.1.0]: https://github.com/mifricke/ha-notification-hub/compare/1.0.0...1.1.0
+[1.0.0]: https://github.com/mifricke/ha-notification-hub/releases/tag/1.0.0
