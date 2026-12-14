@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Card: download button in the top right corner of the media. It saves the
+  clip if there is one, otherwise the snapshot, named after the title and time
+  of the entry.
+
 ## [1.4.0] - 2026-12-14
 
 ### Added

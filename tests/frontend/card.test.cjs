@@ -282,6 +282,53 @@ test('video player markup, tap and swipe', async () => {
   assert.ok(res.clickAfterSwipeIgnored);
 });
 
+test('download button: clip if there is one, otherwise the snapshot', async () => {
+  await openPage();
+  const t = new Date(2026, 11, 14, 18, 42, 5);
+  const list = [
+    entry({ time: iso(t), title: 'Haustür öffnet', image: '/api/notification_hub/media/a.jpg?authSig=x' }),
+    entry({ time: iso(new Date(t - 60000)), title: 'Einfahrt', image: '/b.jpg', video: '/api/notification_hub/media/b.mp4?authSig=y' }),
+    entry({ time: iso(new Date(t - 120000)), title: 'Nur Text' }),
+  ];
+  const res = await shadow((l) => {
+    const state = new WeakMap();
+    Object.defineProperty(HTMLMediaElement.prototype, 'paused', { configurable: true, get() { return !state.get(this); } });
+    HTMLMediaElement.prototype.play = function () { state.set(this, true); window.played = (window.played || 0) + 1; return Promise.resolve(); };
+    HTMLMediaElement.prototype.pause = function () { state.set(this, false); };
+    window.mount({});
+    window.push(l);
+    const sr = window.card.shadowRoot;
+    const links = [...sr.querySelectorAll('.entry')].map((e) => {
+      const a = e.querySelector('.download');
+      return a && { href: a.getAttribute('href'), name: a.getAttribute('download'), title: a.title };
+    });
+    // A click on the button keeps its default action and does not start the clip
+    let prevented = null;
+    window.addEventListener('click', (ev) => { prevented = ev.defaultPrevented; ev.preventDefault(); }, { once: true });
+    const box = sr.querySelector('.video');
+    const btn = box.querySelector('.download');
+    const r = btn.getBoundingClientRect();
+    const pe = (type, x) => btn.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, clientX: x, clientY: r.top + 5, pointerId: 3 }));
+    pe('pointerdown', r.left + 5); pe('pointermove', r.left - 60); pe('pointerup', r.left - 60);
+    btn.click();
+    const hidden = (cls) => { box.classList.add(cls); const d = getComputedStyle(btn).display; box.classList.remove(cls); return d; };
+    return { links, prevented, played: window.played || 0, seeking: box.classList.contains('seeking'),
+      top: Math.round(r.top - box.getBoundingClientRect().top), right: Math.round(box.getBoundingClientRect().right - r.right),
+      playing: hidden('playing'), paused: getComputedStyle(btn).display };
+  }, list);
+  assert.deepEqual(res.links, [
+    { href: '/api/notification_hub/media/a.jpg?authSig=x', name: 'haustuer-oeffnet_2026-12-14_18-42.jpg', title: 'Herunterladen' },
+    { href: '/api/notification_hub/media/b.mp4?authSig=y', name: 'einfahrt_2026-12-14_18-41.mp4', title: 'Herunterladen' },
+    null,
+  ]);
+  assert.equal(res.prevented, false);
+  assert.equal(res.played, 0);
+  assert.equal(res.seeking, false);
+  assert.deepEqual([res.top, res.right], [6, 6]);
+  assert.equal(res.playing, 'none');
+  assert.equal(res.paused, 'flex');
+});
+
 test('video shows the snapshot again after the end', async () => {
   await openPage();
   const e = entry({ image: '/a.jpg', video: '/a.mp4' });

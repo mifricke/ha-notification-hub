@@ -44,7 +44,7 @@ notification history and a dashboard card – set up entirely from the UI.
   of every notification except critical ones.
 - **Dashboard card** `custom:notification-hub-card`, loaded automatically by the
   integration (no dashboard resource needed): day headings, icons and badges per
-  priority (or an icon given when sending), two-tap delete, video player, confirm button for critical
+  priority (or an icon given when sending), two-tap delete, video player, download button, confirm button for critical
   notifications. German and English.
 - **Camera snapshots and clips:** attach a snapshot to the push and the
   history; optionally record a short clip (by default 5 s before and 10 s
@@ -244,6 +244,12 @@ The card can also be added and configured from the card picker. How long
 entries, images and videos are kept is set in the integration; the card only
 decides how many of them it shows. Texts are German or English; dates and
 times follow the user's language and 12/24 hour setting.
+
+A small download button in the top right corner of the media saves the clip
+if the entry has one, otherwise the snapshot. The file is named after the
+title and time of the entry, e.g. `front-door_2026-12-14_18-42.mp4`. While a
+clip plays, the button is hidden. In the companion apps, whether a download
+is offered depends on the app.
 
 ### Websocket API
 

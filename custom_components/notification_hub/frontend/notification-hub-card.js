@@ -10,7 +10,7 @@ const NH_TEXTS = {
     critical: 'Kritisch', urgent: 'Dringend', quiet: 'Leise', system: 'System',
     confirmed: 'Bestätigt', unconfirmed: 'Unbestätigt',
     confirm: 'Bestätigen', confirming: 'Wird bestätigt …',
-    delete_title: 'Eintrag löschen', delete_question: 'Löschen?',
+    delete_title: 'Eintrag löschen', delete_question: 'Löschen?', download: 'Herunterladen',
     empty: 'Noch keine Benachrichtigungen.', error: 'Die Benachrichtigungszentrale ist nicht eingerichtet.',
     title: 'Titel', max_entries: 'Angezeigte Einträge (leer: alle)',
     admin_only: 'Löschen nur für Administratoren', stub_title: 'Benachrichtigungen',
@@ -19,7 +19,7 @@ const NH_TEXTS = {
     critical: 'Critical', urgent: 'Urgent', quiet: 'Quiet', system: 'System',
     confirmed: 'Confirmed', unconfirmed: 'Unconfirmed',
     confirm: 'Confirm', confirming: 'Confirming …',
-    delete_title: 'Delete entry', delete_question: 'Delete?',
+    delete_title: 'Delete entry', delete_question: 'Delete?', download: 'Download',
     empty: 'No notifications yet.', error: 'Notification Hub is not set up.',
     title: 'Title', max_entries: 'Entries shown (empty: all)',
     admin_only: 'Deleting only for administrators', stub_title: 'Notifications',
@@ -40,6 +40,18 @@ function nhHour12(hass) {
   const format = hass && hass.locale && hass.locale.time_format;
   return format === '12' ? true : format === '24' ? false : undefined;
 }
+// File name for downloads: title and local time of the entry instead of the
+// internal file name, e.g. "front-door_2026-12-14_18-42.mp4".
+function nhFileName(e, url) {
+  const ext = (String(url).split('?')[0].match(/\.([a-z0-9]+)$/i) || [null, 'bin'])[1].toLowerCase();
+  const base = String(e.title || '').toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'notification';
+  const time = String(e.time || '').slice(0, 16).replace('T', '_').replace(':', '-');
+  return time ? `${base}_${time}.${ext}` : `${base}.${ext}`;
+}
+
 function nhCapitalize(s) {
   return s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s;
 }
@@ -75,7 +87,11 @@ h3:first-child { margin-top: 0; }
 .delete span { display: none; }
 .delete.armed { background: rgba(219, 68, 55, 0.15); color: #c62828; opacity: 1; }
 .delete.armed span { display: inline; }
-.media { display: block; margin: 6px 10px 0 42px; border-radius: 8px; overflow: hidden; }
+.media { display: block; position: relative; margin: 6px 10px 0 42px; border-radius: 8px; overflow: hidden; }
+/* Download button in the top right corner of a snapshot or clip; hidden while a clip plays. */
+.download { position: absolute; top: 6px; right: 6px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; background: rgba(0, 0, 0, 0.38); color: #fff; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 18px; -webkit-tap-highlight-color: transparent; }
+.video.playing .download, .video.seeking .download { display: none; }
+.media .open { display: block; }
 .media img, .media video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
 .media video { background: #000; }
 .video { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -142,7 +158,9 @@ class NotificationHubCard extends HTMLElement {
         if (d.v.duration) d.v.currentTime = f * d.v.duration;
       };
       sr.addEventListener('pointerdown', (ev) => {
-        const box = ev.composedPath().find((el) => el.classList && el.classList.contains('video'));
+        const path = ev.composedPath();
+        if (path.some((el) => el.classList && el.classList.contains('download'))) return;
+        const box = path.find((el) => el.classList && el.classList.contains('video'));
         if (!box) return;
         drag = { box, v: box.querySelector('video'), x: ev.clientX, y: ev.clientY, id: ev.pointerId, seeking: false, wasPlaying: false };
       });
@@ -299,10 +317,13 @@ class NotificationHubCard extends HTMLElement {
         }
       }
       let media = '';
+      // Clip if there is one, otherwise the snapshot
+      const file = e.video || e.image;
+      const download = file ? `<a class="download" data-action="download" href="${nhEscape(file)}" download="${nhEscape(nhFileName(e, file))}" title="${tx.download}" aria-label="${tx.download}"><ha-icon icon="mdi:download"></ha-icon></a>` : '';
       if (e.video) {
-        media = `<div class="media video" data-action="video"><video src="${nhEscape(e.video)}"${e.image ? ` poster="${nhEscape(e.image)}"` : ''} playsinline webkit-playsinline muted preload="none" disablepictureinpicture disableremoteplayback></video>${e.image ? `<img class="preview" src="${nhEscape(e.image)}" loading="lazy" alt="">` : ''}<div class="play"><span><ha-icon icon="mdi:play"></ha-icon></span></div><div class="track"><div class="progress"></div></div></div>`;
+        media = `<div class="media video" data-action="video"><video src="${nhEscape(e.video)}"${e.image ? ` poster="${nhEscape(e.image)}"` : ''} playsinline webkit-playsinline muted preload="none" disablepictureinpicture disableremoteplayback></video>${e.image ? `<img class="preview" src="${nhEscape(e.image)}" loading="lazy" alt="">` : ''}<div class="play"><span><ha-icon icon="mdi:play"></ha-icon></span></div><div class="track"><div class="progress"></div></div>${download}</div>`;
       } else if (e.image) {
-        media = `<a class="media" href="${nhEscape(e.image)}" target="_blank"><img src="${nhEscape(e.image)}" loading="lazy"></a>`;
+        media = `<div class="media image"><a class="open" href="${nhEscape(e.image)}" target="_blank"><img src="${nhEscape(e.image)}" loading="lazy"></a>${download}</div>`;
       }
       parts.push({ key: 'e:' + e.time, time: e.time, html: `<div class="row">
           <div class="icon ${iconClass}"><ha-icon icon="${nhEscape(icon)}"></ha-icon></div>
@@ -363,7 +384,8 @@ class NotificationHubCard extends HTMLElement {
 
   _click(ev) {
     const btn = ev.composedPath().find((el) => el.dataset && el.dataset.action);
-    if (!btn) return;
+    // The download link does its default action and must not toggle the clip
+    if (!btn || btn.dataset.action === 'download') return;
     ev.preventDefault();
     if (btn.dataset.action === 'video') {
       if (this._seekEnded && Date.now() - this._seekEnded < 500) return;
