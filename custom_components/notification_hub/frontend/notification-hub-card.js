@@ -129,13 +129,16 @@ h3 { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight
 h3::after { content: ''; flex: 1; height: 1px; background: var(--nh-line); }
 .list .entry { margin: 0 0 10px; }
 .entry.removing { opacity: 0.35; pointer-events: none; }
-/* Touch: swipe a row to the left to reveal the delete button behind it. */
-.swipe { position: relative; overflow: hidden; border-radius: 12px; margin: 2px 0; }
-.swipe-del { position: absolute; inset: 0; display: none; justify-content: flex-end; align-items: stretch; border-radius: 12px; background: var(--nh-red); }
-.swipe.dragging .swipe-del, .swipe.open .swipe-del, .swipe.closing .swipe-del { display: flex; }
-.swipe-btn { font: inherit; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; padding: 0 16px; border: 0; background: none; color: #fff; cursor: pointer; --mdc-icon-size: 18px; }
-.row { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 10px 2px; background: var(--nh-bg); touch-action: pan-y; transition: transform 0.2s ease; }
-.swipe.dragging .row { transition: none; }
+/* Touch: swiping a row to the left slides its content away and lets a delete button
+   grow in from the right; --nh-reveal is its width, --nh-p the progress 0..1. */
+.swipe { position: relative; overflow: hidden; margin: 2px 0; --nh-reveal: 0px; --nh-p: 0; }
+.swipe-del { position: absolute; right: 0; top: 6px; bottom: 6px; width: var(--nh-reveal); overflow: hidden; border-radius: 12px; opacity: calc(0.35 + var(--nh-p) * 0.65); transform: scale(calc(0.9 + var(--nh-p) * 0.1)); transform-origin: right center; pointer-events: none; transition: width 0.2s ease, opacity 0.2s ease, transform 0.2s ease; }
+.swipe.open .swipe-del { pointer-events: auto; }
+.swipe-btn { font: inherit; font-size: 13px; font-weight: 600; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0; border: 0; border-radius: 12px; background: var(--nh-red); color: #fff; white-space: nowrap; cursor: pointer; --mdc-icon-size: 18px; }
+.swipe-btn span { display: none; }
+.swipe.full .swipe-btn span { display: inline; }
+.row { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 10px 2px; touch-action: pan-y; transition: transform 0.2s ease; }
+.swipe.dragging .row, .swipe.dragging .swipe-del { transition: none; }
 .icon { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 20px; }
 .i-camera { background: color-mix(in srgb, var(--primary-color) 14%, transparent); color: var(--primary-color); }
 .i-normal { background: rgba(255, 193, 7, 0.18); color: #b28704; }
@@ -198,8 +201,10 @@ h3::after { content: ''; flex: 1; height: 1px; background: var(--nh-line); }
 
 // Horizontal movement in CSS pixels before a touch on the video counts as seeking
 const NH_SEEK_THRESHOLD = 16;
-// Width of the delete button revealed by swiping a row, and the movement that starts a swipe
-const NH_SWIPE_OPEN = 96;
+// How far a swiped row moves to reveal its delete button, the gap between row and
+// button, and the movement that starts a swipe
+const NH_SWIPE_OPEN = 112;
+const NH_SWIPE_GAP = 8;
 const NH_SWIPE_THRESHOLD = 10;
 
 function nhEscape(s) {
@@ -287,8 +292,8 @@ class NotificationHubCard extends HTMLElement {
             d.swipe.classList.add('dragging');
             try { d.row.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
           }
-          d.pos = Math.min(0, Math.max(-NH_SWIPE_OPEN * 1.5, d.base + dx));
-          d.row.style.transform = `translateX(${d.pos}px)`;
+          d.pos = Math.min(0, Math.max(-NH_SWIPE_OPEN * 1.25, d.base + dx));
+          this._swipeTo(d.swipe, d.pos);
           return;
         }
         if (!drag || ev.pointerId !== drag.id) return;
@@ -507,7 +512,7 @@ class NotificationHubCard extends HTMLElement {
       : '';
     const del = this._mayDelete;
     return { key: 'e:' + e.time, time: e.time, cls: 'entry', html: `<div class="swipe">
-        ${del ? `<div class="swipe-del"><button class="swipe-btn" data-action="delete-now"><ha-icon icon="mdi:delete-outline"></ha-icon>${tx.delete}</button></div>` : ''}
+        ${del ? `<div class="swipe-del"><button class="swipe-btn" data-action="delete-now" aria-label="${tx.delete}"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${tx.delete}</span></button></div>` : ''}
         <div class="row">${this._icon(e)}
           <div class="content">${this._text(e, this._badges(e, tx, now))}</div>
           <div class="side"><div class="when">${del ? `<button class="delete" data-action="delete" title="${tx.delete_title}"><span>${tx.delete_question}</span><ha-icon icon="mdi:delete-outline"></ha-icon></button>` : ''}<span class="time" data-t="${nhEscape(e.time)}"></span></div>${thumb}</div></div></div>
@@ -611,18 +616,19 @@ class NotificationHubCard extends HTMLElement {
     });
   }
 
+  // Moves the row content and sizes the delete button that grows in from the right
+  _swipeTo(swipe, pos) {
+    swipe.querySelector('.row').style.transform = pos ? `translateX(${pos}px)` : '';
+    swipe.style.setProperty('--nh-reveal', `${Math.max(0, -pos - NH_SWIPE_GAP)}px`);
+    swipe.style.setProperty('--nh-p', String(Math.min(1, -pos / NH_SWIPE_OPEN)));
+    // The label only once the button is (nearly) fully revealed
+    swipe.classList.toggle('full', -pos >= NH_SWIPE_OPEN * 0.85);
+  }
+
   _setSwipe(swipe, open) {
     if (open) this.shadowRoot.querySelectorAll('.swipe.open').forEach((s) => { if (s !== swipe) this._setSwipe(s, false); });
-    const wasOpen = swipe.classList.contains('open');
     swipe.classList.toggle('open', open);
-    const row = swipe.querySelector('.row');
-    row.style.transform = open ? `translateX(${-NH_SWIPE_OPEN}px)` : '';
-    if (!open) {
-      // Keep the red background while the row slides back
-      swipe.classList.add('closing');
-      clearTimeout(swipe._nhClosing);
-      swipe._nhClosing = setTimeout(() => swipe.classList.remove('closing'), wasOpen || row.style.transform ? 250 : 0);
-    }
+    this._swipeTo(swipe, open ? -NH_SWIPE_OPEN : 0);
   }
 
   _arm(btn) {

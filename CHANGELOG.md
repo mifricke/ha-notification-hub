@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Card: swiping an entry no longer shows it as a box over a red background;
+  its content slides to the left and a rounded delete button grows in from
+  the right, first with the icon, fully revealed with its label.
+
 ## [1.7.1] - 2026-12-14
 
 ### Fixed

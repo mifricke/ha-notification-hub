@@ -612,7 +612,7 @@ test('camera name and clip length on the media', async () => {
 test('touch: swipe a row to the left reveals the delete button', async () => {
   await openPage();
   const e = entry({});
-  const res = await shadow((l) => {
+  const res = await shadow(async (l) => {
     window.mount({});
     window.push(l);
     const sr = window.card.shadowRoot;
@@ -629,10 +629,15 @@ test('touch: swipe a row to the left reveals the delete button', async () => {
     // Short swipe snaps back
     ev('pointerdown', r.right - 10, r.top + 10); ev('pointermove', r.right - 40, r.top + 10); ev('pointerup', r.right - 40, r.top + 10);
     const short = swipe.classList.contains('open');
-    ev('pointerdown', r.right - 10, r.top + 10); ev('pointermove', r.right - 130, r.top + 12);
+    ev('pointerdown', r.right - 10, r.top + 10); ev('pointermove', r.right - 60, r.top + 12);
+    const btn = sr.querySelector('.swipe-del');
+    const half = { transform: row.style.transform, width: btn.getBoundingClientRect().width, label: getComputedStyle(btn.querySelector('span')).display };
+    ev('pointermove', r.right - 130, r.top + 12);
     const dragging = swipe.classList.contains('dragging') && row.style.transform;
     ev('pointerup', r.right - 130, r.top + 12);
-    const open = { open: swipe.classList.contains('open'), transform: row.style.transform };
+    await new Promise((ok) => setTimeout(ok, 300));
+    const open = { open: swipe.classList.contains('open'), transform: row.style.transform,
+      width: Math.round(btn.getBoundingClientRect().width), label: getComputedStyle(btn.querySelector('span')).display };
     window.card._swipeEnded = 0;
     // A tap on the row closes it again
     row.click();
@@ -641,11 +646,15 @@ test('touch: swipe a row to the left reveals the delete button', async () => {
     window.card._swipeEnded = 0;
     // One tap on the revealed button deletes
     sr.querySelector('.swipe-btn').click();
-    return { vertical, mouse, short, dragging, open, closed, calls: window.calls };
+    return { vertical, mouse, short, half, dragging, open, closed, calls: window.calls };
   }, [e]);
   assert.deepEqual([res.vertical, res.mouse, res.short], [false, false, false]);
+  // Halfway: only the icon, the button as wide as the row moved minus the gap
+  assert.equal(res.half.transform, 'translateX(-50px)');
+  assert.equal(res.half.label, 'none');
+  assert.ok(Math.abs(res.half.width - 42 * (0.9 + 0.1 * 50 / 112)) < 1, `width ${res.half.width}`);
   assert.equal(res.dragging, 'translateX(-120px)');
-  assert.deepEqual(res.open, { open: true, transform: 'translateX(-96px)' });
+  assert.deepEqual(res.open, { open: true, transform: 'translateX(-112px)', width: 104, label: 'block' });
   assert.ok(res.closed);
   assert.deepEqual(res.calls, [{ domain: 'notification_hub', service: 'delete', data: { time: e.time } }]);
 });
