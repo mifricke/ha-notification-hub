@@ -22,6 +22,7 @@ from .const import (
     CONF_DEFAULT_RECIPIENTS,
     CONF_DELETE_ADMIN_ONLY,
     CONF_EXTERNAL_URL,
+    CONF_INCLUDE_IN_BACKUP,
     CONF_MAX_ENTRIES,
     CONF_RETENTION_DAYS,
     CONF_SYSTEM_RECIPIENTS,
@@ -43,6 +44,7 @@ DEFAULT_OPTIONS: dict[str, Any] = {
     CONF_CLIP_DURATION: DEFAULT_CLIP_DURATION,
     CONF_CLIP_LOOKBACK: DEFAULT_CLIP_LOOKBACK,
     CONF_DELETE_ADMIN_ONLY: True,
+    CONF_INCLUDE_IN_BACKUP: True,
 }
 
 _DEVICES = selector.DeviceSelector(
@@ -98,6 +100,9 @@ def _schema(values: dict[str, Any]) -> vol.Schema:
             ),
             vol.Required(
                 CONF_DELETE_ADMIN_ONLY, default=v[CONF_DELETE_ADMIN_ONLY]
+            ): selector.BooleanSelector(),
+            vol.Required(
+                CONF_INCLUDE_IN_BACKUP, default=v[CONF_INCLUDE_IN_BACKUP]
             ): selector.BooleanSelector(),
         }
     )

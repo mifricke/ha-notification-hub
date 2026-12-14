@@ -16,7 +16,8 @@
           "retention_days": "Maximales Alter der Einträge",
           "clip_duration": "Aufnahmedauer nach dem Auslösen",
           "clip_lookback": "Vorlauf vor dem Auslösen",
-          "delete_admin_only": "Löschen nur für Administratoren"
+          "delete_admin_only": "Löschen nur für Administratoren",
+          "include_in_backup": "Verlauf in Backups sichern"
         },
         "data_description": {
           "default_recipients": "Geräte mit der HA-App, die eine Nachricht bekommen, wenn kein Empfänger angegeben ist.",
@@ -27,7 +28,8 @@
           "retention_days": "Ältere Einträge werden stündlich mit ihren Bildern und Clips gelöscht. Unbestätigte kritische Meldungen bleiben, bis sie bestätigt sind.",
           "clip_duration": "Sekunden, die nach dem Auslösen aufgenommen werden. Der Vorlauf wird automatisch davor gestellt, der Clip ist also etwa so lang wie diese Zeit plus Vorlauf (Standard 10 s + 5 s = 15 s).",
           "clip_lookback": "Sekunden vor dem Auslösen, die automatisch vor den Clip gestellt werden. Dafür muss bei der Kamera „Stream vorladen“ an sein; sonst beginnt der Clip erst beim Auslösen.",
-          "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft)."
+          "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft).",
+          "include_in_backup": "An: Der Verlauf mit Bildern und Clips liegt im Konfigurationsordner und ist in jedem Home-Assistant-Backup enthalten. Aus: Er liegt in .cache/notification_hub, das Backups auslassen; nach dem Wiederherstellen eines Backups beginnt der Verlauf leer. Beim Umschalten werden die vorhandenen Daten verschoben."
         }
       }
     },
@@ -48,7 +50,8 @@
           "retention_days": "Maximales Alter der Einträge",
           "clip_duration": "Aufnahmedauer nach dem Auslösen",
           "clip_lookback": "Vorlauf vor dem Auslösen",
-          "delete_admin_only": "Löschen nur für Administratoren"
+          "delete_admin_only": "Löschen nur für Administratoren",
+          "include_in_backup": "Verlauf in Backups sichern"
         },
         "data_description": {
           "default_recipients": "Geräte mit der HA-App, die eine Nachricht bekommen, wenn kein Empfänger angegeben ist.",
@@ -59,7 +62,8 @@
           "retention_days": "Ältere Einträge werden stündlich mit ihren Bildern und Clips gelöscht. Unbestätigte kritische Meldungen bleiben, bis sie bestätigt sind.",
           "clip_duration": "Sekunden, die nach dem Auslösen aufgenommen werden. Der Vorlauf wird automatisch davor gestellt, der Clip ist also etwa so lang wie diese Zeit plus Vorlauf (Standard 10 s + 5 s = 15 s).",
           "clip_lookback": "Sekunden vor dem Auslösen, die automatisch vor den Clip gestellt werden. Dafür muss bei der Kamera „Stream vorladen“ an sein; sonst beginnt der Clip erst beim Auslösen.",
-          "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft)."
+          "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft).",
+          "include_in_backup": "An: Der Verlauf mit Bildern und Clips liegt im Konfigurationsordner und ist in jedem Home-Assistant-Backup enthalten. Aus: Er liegt in .cache/notification_hub, das Backups auslassen; nach dem Wiederherstellen eines Backups beginnt der Verlauf leer. Beim Umschalten werden die vorhandenen Daten verschoben."
         }
       }
     },

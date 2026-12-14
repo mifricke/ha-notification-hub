@@ -6,6 +6,20 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Option *Include history in backups* (on by default). Off, the history, the
+  state of open critical notifications and all snapshots and clips are stored
+  in `/config/.cache/notification_hub`, which Home Assistant leaves out of
+  backups. Switching moves the existing data.
+
+### Changed
+
+- Entries whose snapshot or clip is missing (e.g. after restoring a backup or
+  deleting files by hand) are removed from the history at the next cleanup;
+  before, only the missing image or video was cleared. Unconfirmed critical
+  notifications stay.
+
 ## [1.7.2] - 2026-12-14
 
 ### Fixed

@@ -20,6 +20,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 from .const import DOMAIN
+from .location import current_location
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,8 +37,8 @@ PRELOAD_ISSUE_PREFIX = "preload_stream_"
 
 
 def media_dir(hass: HomeAssistant) -> Path:
-    """Return the folder that holds snapshots and clips."""
-    return Path(hass.config.path(DOMAIN, "media"))
+    """Return the folder that holds snapshots and clips (see location.py)."""
+    return current_location(hass).media
 
 
 def media_path(name: str) -> str:
@@ -76,23 +77,6 @@ async def async_delete_media(hass: HomeAssistant, names: Iterable[str]) -> int:
         return removed
 
     return await hass.async_add_executor_job(_delete) if names else 0
-
-
-async def async_prepare_media_dir(hass: HomeAssistant) -> Path:
-    """Create the media folder and allow camera recordings to write to it.
-
-    ``camera.record`` only writes to folders in ``allowlist_external_dirs``;
-    only this integration's own folder is added, at runtime.
-    """
-    folder = media_dir(hass)
-
-    def _prepare() -> Path:
-        folder.mkdir(parents=True, exist_ok=True)
-        return folder.resolve()
-
-    resolved = await hass.async_add_executor_job(_prepare)
-    hass.config.allowlist_external_dirs.add(str(resolved))
-    return resolved
 
 
 async def async_save_snapshot(

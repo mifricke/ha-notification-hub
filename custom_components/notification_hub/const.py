@@ -6,10 +6,14 @@ from typing import Final
 
 DOMAIN: Final = "notification_hub"
 
-# Storage
-STORAGE_KEY: Final = f"{DOMAIN}.history"
+# Storage. The keys contain "/" so Home Assistant's storage cache, which only
+# knows files in .storage, is never used: the files can live elsewhere (see
+# location.py). The file names are the ones used before.
+STORAGE_KEY: Final = f"{DOMAIN}/history"
+STORAGE_KEY_CRITICAL: Final = f"{DOMAIN}/critical"
 STORAGE_VERSION: Final = 1
-STORAGE_KEY_CRITICAL: Final = f"{DOMAIN}.critical"
+HISTORY_FILE: Final = f"{DOMAIN}.history"
+CRITICAL_FILE: Final = f"{DOMAIN}.critical"
 
 # Options (config entry options)
 CONF_DEFAULT_RECIPIENTS: Final = "default_recipients"
@@ -23,6 +27,7 @@ CONF_MEDIA_DAYS_OLD: Final = "media_days"
 CONF_CLIP_DURATION: Final = "clip_duration"
 CONF_CLIP_LOOKBACK: Final = "clip_lookback"
 CONF_DELETE_ADMIN_ONLY: Final = "delete_admin_only"
+CONF_INCLUDE_IN_BACKUP: Final = "include_in_backup"
 
 DEFAULT_MAX_ENTRIES: Final = 50
 DEFAULT_RETENTION_DAYS: Final = 30

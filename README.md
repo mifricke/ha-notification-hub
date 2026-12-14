@@ -56,7 +56,8 @@ up from the UI, without YAML.
   the image; the clip replaces the image in the card as soon as the recording
   is complete.
 - **Protected media:** snapshots and clips are stored in
-  `/config/notification_hub/media/` (not under `www`) and are only served to
+  `/config/notification_hub/media/` (not under `www`; see *Backups* for the
+  other place) and are only served to
   logged-in users. Deleting a history entry deletes its files right away. Pushes carry a relative image path; the companion app
   prefixes the server URL it is currently connected with and authenticates
   itself, so images load at home, on the road and through a VPN alike. If an
@@ -104,6 +105,7 @@ All settings are changed later via *Settings → Devices & services → Notifica
 | Recording time after trigger | 10 s | Seconds recorded after the trigger |
 | Lookback before trigger | 5 s | Seconds before the trigger, placed in front of the clip automatically (needs *Preload stream*); the clip is about 10 s + 5 s = 15 s long |
 | Deleting only for administrators | on | Checked on the server for the delete action |
+| Include history in backups | on | Off: history, snapshots and clips are kept out of backups, see [Backups](#backups) |
 
 ### History limits
 
@@ -123,6 +125,27 @@ hand (card or `notification_hub.delete`) always works.
 
 The dashboard card's `max_entries` option is independent of this: it only
 limits how many of the stored entries the card shows before *Show older*.
+
+### Backups
+
+The option *Include history in backups* (on by default) decides where the
+history, the state of open critical notifications and the snapshots and clips
+are stored:
+
+| Option | History and critical state | Snapshots and clips | In backups |
+|---|---|---|---|
+| On | `/config/.storage/notification_hub.*` | `/config/notification_hub/media/` | yes |
+| Off | `/config/.cache/notification_hub/` | `/config/.cache/notification_hub/media/` | no |
+
+Home Assistant leaves `.cache` out of every backup, with and without
+Supervisor, so backups stay small even with many clips; after restoring one
+the history starts empty. Switching the option moves the existing data to the
+other place.
+
+Entries whose snapshot or clip is missing, e.g. after restoring a backup made
+before or after files were deleted by hand, are removed at the next cleanup
+(after start and every hour). Unconfirmed critical notifications stay and only
+lose the missing image or video.
 
 ## Actions
 

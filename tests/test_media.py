@@ -410,7 +410,7 @@ async def test_cleanup_also_runs_after_start(
 async def test_cleanup_drops_orphaned_media_from_history(
     hass: HomeAssistant, phones, setup_entry, snapshot, recorder
 ) -> None:
-    """A file deleted by age is cleared in an entry that still points to it."""
+    """An entry whose files were deleted by age leaves the history."""
     recorder.done.set()
     await _send(hass, video=True)
     hub = setup_entry.runtime_data
@@ -419,9 +419,7 @@ async def test_cleanup_drops_orphaned_media_from_history(
         os.utime(path, (past, past))
 
     await hub.async_cleanup()
-    entry = hub.history.entries[0]
-    assert entry["image"] == "" and entry["video"] == ""
-    assert entry["title"] == "Front door"
+    assert hub.history.entries == []
 
 
 async def test_retention_removes_old_entries_with_files(

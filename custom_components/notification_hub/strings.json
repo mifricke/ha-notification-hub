@@ -16,7 +16,8 @@
           "retention_days": "Maximum age of entries",
           "clip_duration": "Recording time after trigger",
           "clip_lookback": "Lookback before trigger",
-          "delete_admin_only": "Deleting only for administrators"
+          "delete_admin_only": "Deleting only for administrators",
+          "include_in_backup": "Include history in backups"
         },
         "data_description": {
           "default_recipients": "Devices with the companion app that receive a message when no recipient is given.",
@@ -27,7 +28,8 @@
           "retention_days": "Older entries are deleted every hour with their snapshots and clips. Unconfirmed critical notifications stay until they are confirmed.",
           "clip_duration": "Seconds recorded after the trigger. The lookback is added automatically in front, so the clip is about this time plus the lookback long (default 10 s + 5 s = 15 s).",
           "clip_lookback": "Seconds before the trigger that are placed in front of the clip automatically. Requires “Preload stream” on the camera; without it the clip starts at the trigger.",
-          "delete_admin_only": "Only administrators may delete history entries (checked on the server)."
+          "delete_admin_only": "Only administrators may delete history entries (checked on the server).",
+          "include_in_backup": "On: the history with its snapshots and clips is stored in the configuration folder and saved with every Home Assistant backup. Off: it is stored in .cache/notification_hub, which backups leave out, so after restoring a backup the history starts empty. Switching moves the existing data."
         }
       }
     },
@@ -48,7 +50,8 @@
           "retention_days": "[%key:component::notification_hub::config::step::user::data::retention_days%]",
           "clip_duration": "[%key:component::notification_hub::config::step::user::data::clip_duration%]",
           "clip_lookback": "[%key:component::notification_hub::config::step::user::data::clip_lookback%]",
-          "delete_admin_only": "[%key:component::notification_hub::config::step::user::data::delete_admin_only%]"
+          "delete_admin_only": "[%key:component::notification_hub::config::step::user::data::delete_admin_only%]",
+          "include_in_backup": "[%key:component::notification_hub::config::step::user::data::include_in_backup%]"
         },
         "data_description": {
           "default_recipients": "[%key:component::notification_hub::config::step::user::data_description::default_recipients%]",
@@ -59,7 +62,8 @@
           "retention_days": "[%key:component::notification_hub::config::step::user::data_description::retention_days%]",
           "clip_duration": "[%key:component::notification_hub::config::step::user::data_description::clip_duration%]",
           "clip_lookback": "[%key:component::notification_hub::config::step::user::data_description::clip_lookback%]",
-          "delete_admin_only": "[%key:component::notification_hub::config::step::user::data_description::delete_admin_only%]"
+          "delete_admin_only": "[%key:component::notification_hub::config::step::user::data_description::delete_admin_only%]",
+          "include_in_backup": "[%key:component::notification_hub::config::step::user::data_description::include_in_backup%]"
         }
       }
     },

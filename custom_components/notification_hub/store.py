@@ -9,7 +9,6 @@ from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -31,6 +30,7 @@ from .const import (
     STORAGE_KEY,
     STORAGE_VERSION,
 )
+from .location import DataStore, current_location
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -94,7 +94,9 @@ class NotificationHistory:
         """Initialize the history."""
         self.hass = hass
         self.max_entries = max_entries
-        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+        self._store = DataStore(
+            hass, STORAGE_VERSION, STORAGE_KEY, current_location(hass).history
+        )
         self._entries: list[dict[str, Any]] = []
         self._listeners: list[HistoryListener] = []
         # Called with entries that left the history (deleted or trimmed)
@@ -199,6 +201,18 @@ class NotificationHistory:
         self._removed(removed)
         self._changed()
         return True
+
+    @callback
+    def async_remove_matching(self, predicate: Callable[[dict[str, Any]], bool]) -> int:
+        """Remove all entries matching the predicate."""
+        removed = [e for e in self._entries if predicate(e)]
+        if not removed:
+            return 0
+        drop = {id(e) for e in removed}
+        self._entries = [e for e in self._entries if id(e) not in drop]
+        self._removed(removed)
+        self._changed()
+        return len(removed)
 
     @callback
     def async_remove_older(self, cutoff: datetime) -> int:

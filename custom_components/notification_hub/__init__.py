@@ -19,6 +19,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     CARD_FILENAME,
+    CONF_INCLUDE_IN_BACKUP,
     CONF_MAX_ENTRIES,
     CONF_MEDIA_DAYS_OLD,
     CONF_RETENTION_DAYS,
@@ -28,7 +29,8 @@ from .const import (
     SIGNAL_HISTORY_CHANGED,
 )
 from .hub import NotificationHub
-from .media import MediaView, async_prepare_media_dir, async_remove_stale_issues
+from .location import async_use_location
+from .media import MediaView, async_remove_stale_issues
 from .services import async_setup_services
 from .store import NotificationHistory
 from .websocket import async_setup_websocket
@@ -67,6 +69,10 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: NotificationHubConfigEntry
 ) -> bool:
     """Set up Notification Hub from a config entry."""
+    # Stores and media in or outside of backups; data of the other place is moved
+    await async_use_location(
+        hass, bool(entry.options.get(CONF_INCLUDE_IN_BACKUP, True))
+    )
     history = NotificationHistory(
         hass, int(entry.options.get(CONF_MAX_ENTRIES, DEFAULT_MAX_ENTRIES))
     )
@@ -75,7 +81,6 @@ async def async_setup_entry(
     await history.async_load()
     entry.runtime_data = hub
     await hub.critical.async_setup()
-    await async_prepare_media_dir(hass)
     async_remove_stale_issues(hass)
 
     async def _async_cleanup(_now: datetime | None = None) -> None:

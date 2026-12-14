@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_point_in_utc_time
-from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -29,6 +28,7 @@ from .const import (
     STORAGE_KEY_CRITICAL,
     STORAGE_VERSION,
 )
+from .location import DataStore, current_location
 from .sender import async_send_all
 from .store import is_unconfirmed
 
@@ -97,8 +97,8 @@ class CriticalManager:
         self.hass = hass
         self.entry = entry
         self.history = history
-        self._store: Store[dict[str, Any]] = Store(
-            hass, STORAGE_VERSION, STORAGE_KEY_CRITICAL
+        self._store = DataStore(
+            hass, STORAGE_VERSION, STORAGE_KEY_CRITICAL, current_location(hass).critical
         )
         self._jobs: dict[str, CriticalJob] = {}
 

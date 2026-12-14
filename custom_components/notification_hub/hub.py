@@ -29,6 +29,7 @@ from .const import (
     PRIORITY_CRITICAL,
 )
 from .critical import CriticalManager, open_until
+from .location import missing_files
 from .media import (
     PUSH_SIGNATURE_LIFETIME,
     SNAPSHOT_TIMEOUT,
@@ -40,6 +41,7 @@ from .media import (
     async_save_snapshot,
     external_base_url,
     file_stamp,
+    media_dir,
     media_name,
     media_path,
     sign_for_push,
@@ -284,8 +286,10 @@ class NotificationHub:
 
         Entries leave the history together with their files; unconfirmed
         critical entries stay with theirs. Files without an entry (e.g. of
-        notifications not kept in the history) are deleted by age; should an
-        entry still point to one, its image or video is cleared.
+        notifications not kept in the history) are deleted by age. Entries whose
+        snapshot or clip is missing, e.g. after restoring a backup without the
+        media or after files were deleted by hand, are removed too; unconfirmed
+        critical entries only lose the missing image or video.
         """
         days = int(self.options.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS))
         self.history.async_remove_older(dt_util.now() - timedelta(days=days))
@@ -297,10 +301,37 @@ class NotificationHub:
             for key in (E_IMAGE, E_VIDEO)
             if (name := media_name(e.get(key) or ""))
         }
-        removed = set(await async_cleanup_media(self.hass, days, keep))
-        if not removed:
+        await async_cleanup_media(self.hass, days, keep)
+        await self._async_drop_missing_media()
+
+    async def _async_drop_missing_media(self) -> None:
+        """Remove entries whose snapshot or clip no longer exists."""
+        names = {
+            name
+            for e in self.history.entries
+            for key in (E_IMAGE, E_VIDEO)
+            if (name := media_name(e.get(key) or ""))
+        }
+        if not names:
             return
+        missing = await self.hass.async_add_executor_job(
+            missing_files, media_dir(self.hass), names
+        )
+        if not missing:
+            return
+
+        def _lost(entry: dict[str, Any]) -> bool:
+            return any(
+                media_name(entry.get(k) or "") in missing for k in (E_IMAGE, E_VIDEO)
+            )
+
+        removed = self.history.async_remove_matching(
+            lambda e: _lost(e) and not is_unconfirmed(e)
+        )
         for key in (E_IMAGE, E_VIDEO):
             self.history.async_update(
-                lambda e, key=key: media_name(e.get(key) or "") in removed, {key: ""}
+                lambda e, key=key: media_name(e.get(key) or "") in missing, {key: ""}
             )
+        _LOGGER.info(
+            "Removed %s history entries whose snapshot or clip is missing", removed
+        )
