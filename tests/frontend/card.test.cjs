@@ -187,12 +187,52 @@ test('two-tap delete calls the integration action, admins only', async () => {
 
   await openPage();
   const counts = await shadow((l) => {
-    const a = window.mount({}, { admin: false }); window.push(l);
-    const n1 = a.shadowRoot.querySelectorAll('.delete').length;
-    const b = window.mount({ admin_only: false }, { admin: false }); window.push(l);
-    return [n1, b.shadowRoot.querySelectorAll('.delete').length];
+    const n = (cfg, admin) => { const c = window.mount(cfg, { admin }); window.push(l); const k = c.shadowRoot.querySelectorAll('.delete').length; c.remove(); return k; };
+    const row = (cfg) => [n(cfg, true), n(cfg, false)];
+    // Changing the option later (card editor) applies right away
+    const c = window.mount({ show_delete_button: 'none' }, { admin: true }); window.push(l);
+    const before = c.shadowRoot.querySelectorAll('.delete').length;
+    c.setConfig({ show_delete_button: 'admins' });
+    const after = c.shadowRoot.querySelectorAll('.delete').length;
+    return {
+      default: row({}), admins: row({ show_delete_button: 'admins' }), all: row({ show_delete_button: 'all' }),
+      none: row({ show_delete_button: 'none' }), unknown: row({ show_delete_button: 'x' }),
+      // Option name up to 1.5
+      oldTrue: row({ admin_only: true }), oldFalse: row({ admin_only: false }), changed: [before, after],
+    };
   }, [e]);
-  assert.deepEqual(counts, [0, 1]);
+  assert.deepEqual(counts, {
+    default: [1, 0], admins: [1, 0], all: [1, 1], none: [0, 0], unknown: [1, 0],
+    oldTrue: [1, 0], oldFalse: [1, 1], changed: [0, 1],
+  });
+});
+
+test('card editor: delete button choice, old option name migrated', async () => {
+  await openPage();
+  const res = await shadow(() => {
+    const ed = customElements.get('notification-hub-card').getConfigElement();
+    document.body.appendChild(ed);
+    ed.setConfig({ admin_only: false });
+    ed.hass = window.makeHass();
+    const form = ed.querySelector('ha-form');
+    let sent = null;
+    ed.addEventListener('config-changed', (ev) => { sent = ev.detail.config; });
+    form.dispatchEvent(new CustomEvent('value-changed', { detail: { value: Object.assign({}, form.data, { title: 'T' }) } }));
+    return {
+      names: form.schema.map((f) => f.name),
+      labels: form.schema.map((f) => form.computeLabel(f)),
+      options: form.schema.find((f) => f.name === 'show_delete_button').selector.select.options,
+      data: form.data.show_delete_button,
+      sent,
+    };
+  });
+  assert.deepEqual(res.names, ['title', 'max_entries', 'show_download_button', 'show_delete_button']);
+  assert.deepEqual(res.labels, ['Titel', 'Angezeigte Einträge (leer: alle)', 'Download-Knopf anzeigen', 'Löschen-Knopf anzeigen für']);
+  assert.deepEqual(res.options, [
+    { value: 'admins', label: 'Administratoren' }, { value: 'all', label: 'Alle Benutzer' }, { value: 'none', label: 'Niemanden' },
+  ]);
+  assert.equal(res.data, 'all');
+  assert.deepEqual(res.sent, { title: 'T', show_delete_button: 'all', show_download_button: true });
 });
 
 test('only changed entries are rebuilt', async () => {
@@ -333,7 +373,7 @@ test('download button can be turned off', async () => {
   await openPage();
   const res = await shadow((l) => {
     const count = (cfg) => { const c = window.mount(cfg); window.push(l); const n = c.shadowRoot.querySelectorAll('.download').length; c.remove(); return n; };
-    return { default: count({}), on: count({ show_download: true }), off: count({ show_download: false }) };
+    return { default: count({}), on: count({ show_download_button: true }), off: count({ show_download_button: false }) };
   }, [entry({ image: '/a.jpg' }), entry({ time: iso(new Date(Date.now() - 1000)), image: '/b.jpg', video: '/b.mp4' })]);
   assert.deepEqual(res, { default: 2, on: 2, off: 0 });
 });

@@ -8,8 +8,15 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
-- Card option *Show download button* (`show_download`, default on) to hide
-  the download button.
+- Card option *Show download button* (`show_download_button`, default on) to
+  hide the download button.
+
+### Changed
+
+- Card option `admin_only` is renamed to `show_delete_button` with the values
+  `admins` (default), `all` and `none`; `none` hides the delete button for
+  everyone. `admin_only: true/false` keeps working and is replaced when the
+  card is edited.
 
 ## [1.5.0] - 2026-12-14
 

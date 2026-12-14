@@ -13,7 +13,8 @@ const NH_TEXTS = {
     delete_title: 'Eintrag löschen', delete_question: 'Löschen?', download: 'Herunterladen',
     empty: 'Noch keine Benachrichtigungen.', error: 'Die Benachrichtigungszentrale ist nicht eingerichtet.',
     title: 'Titel', max_entries: 'Angezeigte Einträge (leer: alle)',
-    admin_only: 'Löschen nur für Administratoren', show_download: 'Download-Knopf anzeigen', stub_title: 'Benachrichtigungen',
+    show_delete_button: 'Löschen-Knopf anzeigen für', delete_admins: 'Administratoren', delete_all: 'Alle Benutzer', delete_none: 'Niemanden',
+    show_download_button: 'Download-Knopf anzeigen', stub_title: 'Benachrichtigungen',
   },
   en: {
     critical: 'Critical', urgent: 'Urgent', quiet: 'Quiet', system: 'System',
@@ -22,12 +23,23 @@ const NH_TEXTS = {
     delete_title: 'Delete entry', delete_question: 'Delete?', download: 'Download',
     empty: 'No notifications yet.', error: 'Notification Hub is not set up.',
     title: 'Title', max_entries: 'Entries shown (empty: all)',
-    admin_only: 'Deleting only for administrators', show_download: 'Show download button', stub_title: 'Notifications',
+    show_delete_button: 'Show delete button to', delete_admins: 'Administrators', delete_all: 'All users', delete_none: 'Nobody',
+    show_download_button: 'Show download button', stub_title: 'Notifications',
   },
 };
 
+// Values of show_delete_button
+const NH_DELETE_OPTIONS = ['admins', 'all', 'none'];
+
 function nhConfig(config) {
-  return Object.assign({ admin_only: true, show_download: true }, config || {});
+  const cfg = Object.assign({}, config || {});
+  // Up to 1.5 the delete button was set with "admin_only: true/false"
+  if (!('show_delete_button' in cfg) && 'admin_only' in cfg) {
+    cfg.show_delete_button = nhBool(cfg.admin_only) ? 'admins' : 'all';
+  }
+  delete cfg.admin_only;
+  if (!NH_DELETE_OPTIONS.includes(cfg.show_delete_button)) cfg.show_delete_button = 'admins';
+  return Object.assign({ show_download_button: true }, cfg);
 }
 function nhLanguage(hass) {
   return String((hass && ((hass.locale && hass.locale.language) || hass.language)) || navigator.language || 'en');
@@ -194,12 +206,21 @@ class NotificationHubCard extends HTMLElement {
       sr.addEventListener('pointercancel', end);
     }
     this.shadowRoot.querySelector('.header').textContent = this._cfg.title || '';
+    if (this._hass) this._mayDelete = this._deleteAllowed(this._hass);
     this._render();
+  }
+
+  // Whether this user gets the delete button. The integration checks the
+  // permission again on the server (option "Deleting only for administrators").
+  _deleteAllowed(hass) {
+    const mode = this._cfg ? this._cfg.show_delete_button : 'admins';
+    if (mode === 'none') return false;
+    return mode === 'all' || !!(hass.user && hass.user.is_admin);
   }
 
   set hass(hass) {
     this._hass = hass;
-    const mayDelete = !this._cfg || !this._cfg.admin_only || !!(hass.user && hass.user.is_admin);
+    const mayDelete = this._deleteAllowed(hass);
     const locale = `${nhLanguage(hass)}|${nhHour12(hass)}`;
     if (mayDelete !== this._mayDelete || locale !== this._locale) {
       this._mayDelete = mayDelete;
@@ -318,7 +339,7 @@ class NotificationHubCard extends HTMLElement {
       }
       let media = '';
       // Clip if there is one, otherwise the snapshot
-      const file = nhBool(this._cfg.show_download) ? e.video || e.image : '';
+      const file = nhBool(this._cfg.show_download_button) ? e.video || e.image : '';
       const download = file ? `<a class="download" data-action="download" href="${nhEscape(file)}" download="${nhEscape(nhFileName(e, file))}" title="${tx.download}" aria-label="${tx.download}"><ha-icon icon="mdi:download"></ha-icon></a>` : '';
       if (e.video) {
         media = `<div class="media video" data-action="video"><video src="${nhEscape(e.video)}"${e.image ? ` poster="${nhEscape(e.image)}"` : ''} playsinline webkit-playsinline muted preload="none" disablepictureinpicture disableremoteplayback></video>${e.image ? `<img class="preview" src="${nhEscape(e.image)}" loading="lazy" alt="">` : ''}<div class="play"><span><ha-icon icon="mdi:play"></ha-icon></span></div><div class="track"><div class="progress"></div></div>${download}</div>`;
@@ -415,12 +436,12 @@ class NotificationHubCard extends HTMLElement {
   }
 }
 
-function nhEditorSchema() {
+function nhEditorSchema(tx) {
   return [
     { name: 'title', selector: { text: {} } },
     { name: 'max_entries', selector: { number: { min: 1, max: 500, mode: 'box' } } },
-    { name: 'show_download', selector: { boolean: {} } },
-    { name: 'admin_only', selector: { boolean: {} } },
+    { name: 'show_download_button', selector: { boolean: {} } },
+    { name: 'show_delete_button', selector: { select: { mode: 'dropdown', options: NH_DELETE_OPTIONS.map((value) => ({ value, label: tx[`delete_${value}`] })) } } },
   ];
 }
 
@@ -443,7 +464,7 @@ class NotificationHubCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.schema = nhEditorSchema();
+    this._form.schema = nhEditorSchema(nhTexts(this._hass));
     this._form.data = this._cfg;
   }
 }

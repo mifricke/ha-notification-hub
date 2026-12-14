@@ -239,21 +239,25 @@ actions:
 
 ```yaml
 type: custom:notification-hub-card
-title: Notifications      # optional
-max_entries: 10           # optional: show only the newest entries (default: all)
-admin_only: true          # show the delete button to administrators only
-show_download: true       # download button on snapshots and clips (default: on)
+title: Notifications           # optional
+max_entries: 10                # optional: show only the newest entries (default: all)
+show_download_button: true     # download button on snapshots and clips (default: true)
+show_delete_button: admins     # who sees the delete button: admins (default), all, none
 ```
 
 The card can also be added and configured from the card picker. How long
 entries, images and videos are kept is set in the integration; the card only
-decides how many of them it shows. Texts are German or English; dates and
+decides how many of them it shows. `show_delete_button` only hides the
+button; whether a user may delete is checked by the integration (option
+*Deleting only for administrators*). Up to 1.5 this option was called
+`admin_only` (`true` = `admins`, `false` = `all`); the old name still works
+and is replaced when the card is edited. Texts are German or English; dates and
 times follow the user's language and 12/24 hour setting.
 
 A small download button in the top right corner of the media saves the clip
 if the entry has one, otherwise the snapshot. The file is named after the
 title and time of the entry, e.g. `front-door_2026-12-14_18-42.mp4`. While a
-clip plays, the button is hidden; `show_download: false` (or the switch in
+clip plays, the button is hidden; `show_download_button: false` (or the switch in
 the card editor) removes it. In the companion apps, whether a download
 is offered depends on the app.
 
