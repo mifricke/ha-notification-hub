@@ -94,6 +94,8 @@ class NotificationHub:
         self.entry = entry
         self.history = history
         self.critical = CriticalManager(hass, entry, history)
+        # Set by the do-not-disturb switch: only critical pushes go out
+        self.do_not_disturb = False
         history.on_removed = self._entries_removed
 
     @property
@@ -205,6 +207,8 @@ class NotificationHub:
                 max_repeats=request.max_repeats,
                 started=started,
             )
+        elif services and self.do_not_disturb:
+            _LOGGER.debug("Do not disturb is on, push of '%s' held back", request.title)
         elif services:
             # Deliver in the background so the action returns immediately.
             self.entry.async_create_task(

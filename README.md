@@ -37,6 +37,8 @@ notification history and a dashboard card – set up entirely from the UI.
   retention time and a maximum number of entries.
 - **Sensors:** number of history entries, time of the last notification, number
   of open critical notifications.
+- **Do not disturb** switch: holds back every push except critical ones.
+  Notifications are still recorded in the history.
 - **Dashboard card** `custom:notification-hub-card`, loaded automatically by the
   integration (no dashboard resource needed): day headings, icons and badges per
   priority (or an icon given when sending), two-tap delete, video player, confirm button for critical
@@ -146,6 +148,18 @@ users).
 Deletes one history entry (`time`: the entry's time stamp) or all entries
 (`all: true`).
 
+## Do not disturb
+
+The switch *Do not disturb* (*Nicht stören* in German; in an English setup
+`switch.notification_hub_do_not_disturb`) turns pushes off without changing any
+automation:
+
+- While it is on, quiet, normal and urgent notifications and system messages
+  are not pushed. They are still recorded in the history and shown in the card.
+- Critical notifications are always pushed and repeated until confirmed.
+- The switch keeps its state across restarts. It can be switched by
+  automations, e.g. at night or while on holiday.
+
 ## Events
 
 | Event | Data | When |
@@ -253,6 +267,7 @@ the same (authenticated connection, image and video paths come signed):
 | Critical push does not ring on iOS | Critical Alerts must be allowed for the Home Assistant app (see iOS notes). |
 | “Custom element not found: notification-hub-card” | Reload the page once after installing or updating; check that the integration is set up. |
 | Clip starts only at the trigger | Turn on *Preload stream* for the camera (a repair hint points this out). |
+| No push arrives, but the history has the entry | Check whether *Do not disturb* is on. |
 | No recipient | The log names skipped recipients; set default and system recipients in the settings. |
 | Anything else | Download the diagnostics (*Settings → Devices & services → Notification Hub → ⋮ → Download diagnostics*) and attach them to an issue. |
 

@@ -4,6 +4,12 @@
       "entries": { "default": "mdi:bell-badge-outline" },
       "last_notification": { "default": "mdi:bell-ring-outline" },
       "open_critical": { "default": "mdi:alert-octagon-outline" }
+    },
+    "switch": {
+      "do_not_disturb": {
+        "default": "mdi:bell-off-outline",
+        "state": { "off": "mdi:bell-outline" }
+      }
     }
   },
   "services": {

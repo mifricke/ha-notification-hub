@@ -51,5 +51,6 @@ async def async_get_config_entry_diagnostics(
             "with_video": sum(1 for e in entries if e.get(E_VIDEO)),
         },
         "open_critical": len(hub.critical.open_ids),
+        "do_not_disturb": hub.do_not_disturb,
         "media_files": await hass.async_add_executor_job(_media_files),
     }
