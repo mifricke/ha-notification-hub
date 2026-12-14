@@ -1,7 +1,11 @@
 # Notification Hub for Home Assistant
 
-Push notifications to the Home Assistant companion apps, with priorities, a
-notification history and a dashboard card – set up entirely from the UI.
+Push notifications to the Home Assistant companion apps that show what
+happened: a camera snapshot right in the push, a short video clip that starts
+seconds *before* the trigger, and a dashboard card where you can play, scrub
+and download every clip. Critical alerts ring through silent mode until someone
+confirms them, and quiet hours or a privacy mode are one switch away – all set
+up from the UI, without YAML.
 
 ![Dashboard card in light and dark mode](docs/images/card.png)
 
