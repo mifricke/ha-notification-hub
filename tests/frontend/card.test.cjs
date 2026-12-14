@@ -110,28 +110,37 @@ test('subscribes and renders headings, time, icons, badges and escaping', async 
       heading: sr.querySelector('.header').textContent,
       days: [...sr.querySelectorAll('h3')].map((h) => h.textContent),
       titles: [...sr.querySelectorAll('.title')].map((t) => t.innerHTML),
-      content: sr.querySelector('.content').innerHTML,
+      content: sr.querySelector('.list .content').innerHTML,
       icons: [...sr.querySelectorAll('.icon')].map((i) => i.className + ' ' + i.firstElementChild.getAttribute('icon')),
       badges: [...sr.querySelectorAll('.entry')].map((e) => [...e.querySelectorAll('.badge')].map((b) => b.textContent)),
-      time: sr.querySelectorAll('.time')[3].textContent,
+      pinned: [...sr.querySelectorAll('.pinned .alert')].map((e) => e.querySelector('.title').textContent),
+      pill: sr.querySelector('.pill').textContent,
+      times: [...sr.querySelectorAll('.time')].map((t) => t.textContent),
+      fullTime: sr.querySelectorAll('.list .time')[2].title,
       dels: sr.querySelectorAll('.delete').length,
       grid: window.card.getGridOptions(),
     };
   }, list);
   assert.deepEqual(result.subscribed, { type: 'notification_hub/subscribe' });
   assert.equal(result.heading, 'Benachrichtigungen');
-  assert.deepEqual(result.days, ['Heute', 'Gestern', '07.03.2025']);
-  assert.equal(result.titles[0], '&lt;b&gt;Haustür&lt;/b&gt;');
+  // The open critical notification of yesterday is pinned on top, without heading
+  assert.deepEqual(result.days, ['Heute', '07.03.2025']);
+  assert.deepEqual(result.pinned, ['Titel']);
+  assert.equal(result.pill, '1 offen');
+  assert.equal(result.titles[1], '&lt;b&gt;Haustür&lt;/b&gt;');
   assert.match(result.content, /a &amp; "b"|a &amp; &quot;b&quot;/);
   assert.deepEqual(result.icons, [
+    'icon i-critical mdi:fire',
     'icon i-urgent mdi:garage-open',
     'icon i-system mdi:cog-outline',
-    'icon i-critical mdi:fire',
     'icon i-system mdi:cog-outline',
   ]);
-  assert.deepEqual(result.badges, [['Dringend'], ['Leise', 'System'], ['Kritisch', 'Unbestätigt'], ['System']]);
-  assert.equal(result.time, '7. März 09:05');
-  assert.equal(result.dels, 4);
+  assert.deepEqual(result.badges, [['Kritisch', 'Unbestätigt'], ['Dringend'], ['Leise', 'System'], ['System']]);
+  // Relative within the hour, else the clock time; the pinned one also shows the date
+  assert.match(result.times[0], /^\d+\. \S+ \d\d:\d\d$/);
+  assert.deepEqual(result.times.slice(1), ['Jetzt', 'Jetzt', '09:05']);
+  assert.equal(result.fullTime, '7. März 09:05');
+  assert.equal(result.dels, 3);
   assert.deepEqual(result.grid, { columns: 'full', rows: 'auto' });
 });
 
@@ -141,8 +150,8 @@ test('line breaks in the message are shown', async () => {
     window.mount({});
     window.push(l);
     const m = window.card.shadowRoot.querySelector('.message');
-    const tops = new Set([...m.getClientRects()].map((r) => Math.round(r.top)));
-    return { text: m.textContent, lines: tops.size, space: getComputedStyle(m).whiteSpace };
+    const lines = Math.round(m.getBoundingClientRect().height / parseFloat(getComputedStyle(m).lineHeight));
+    return { text: m.textContent, lines, space: getComputedStyle(m).whiteSpace };
   }, [entry({ message: '\nZeile 1\nZeile 2\n\nZeile 4  mit   Leerzeichen\n' })]);
   assert.equal(res.text, 'Zeile 1\nZeile 2\n\nZeile 4  mit   Leerzeichen');
   assert.equal(res.space, 'pre-line');
@@ -190,24 +199,25 @@ test('two-tap delete calls the integration action, admins only', async () => {
     const n = (cfg, admin) => { const c = window.mount(cfg, { admin }); window.push(l); const k = c.shadowRoot.querySelectorAll('.delete').length; c.remove(); return k; };
     const row = (cfg) => [n(cfg, true), n(cfg, false)];
     // Changing the option later (card editor) applies right away
-    const c = window.mount({ show_delete_button: 'none' }, { admin: true }); window.push(l);
+    const c = window.mount({ allow_delete: 'none' }, { admin: true }); window.push(l);
     const before = c.shadowRoot.querySelectorAll('.delete').length;
-    c.setConfig({ show_delete_button: 'admins' });
+    c.setConfig({ allow_delete: 'admins' });
     const after = c.shadowRoot.querySelectorAll('.delete').length;
     return {
-      default: row({}), admins: row({ show_delete_button: 'admins' }), all: row({ show_delete_button: 'all' }),
-      none: row({ show_delete_button: 'none' }), unknown: row({ show_delete_button: 'x' }),
-      // Option name up to 1.5
-      oldTrue: row({ admin_only: true }), oldFalse: row({ admin_only: false }), changed: [before, after],
+      default: row({}), admins: row({ allow_delete: 'admins' }), all: row({ allow_delete: 'all' }),
+      none: row({ allow_delete: 'none' }), unknown: row({ allow_delete: 'x' }),
+      // Option names up to 1.5 and of 1.6
+      oldTrue: row({ admin_only: true }), oldFalse: row({ admin_only: false }),
+      v16: row({ show_delete_button: 'none' }), both: row({ allow_delete: 'all', show_delete_button: 'none' }), changed: [before, after],
     };
   }, [e]);
   assert.deepEqual(counts, {
     default: [1, 0], admins: [1, 0], all: [1, 1], none: [0, 0], unknown: [1, 0],
-    oldTrue: [1, 0], oldFalse: [1, 1], changed: [0, 1],
+    oldTrue: [1, 0], oldFalse: [1, 1], v16: [0, 0], both: [1, 1], changed: [0, 1],
   });
 });
 
-test('card editor: delete button choice, old option name migrated', async () => {
+test('card editor: options, old option names migrated', async () => {
   await openPage();
   const res = await shadow(() => {
     const ed = customElements.get('notification-hub-card').getConfigElement();
@@ -221,18 +231,21 @@ test('card editor: delete button choice, old option name migrated', async () => 
     return {
       names: form.schema.map((f) => f.name),
       labels: form.schema.map((f) => form.computeLabel(f)),
-      options: form.schema.find((f) => f.name === 'show_delete_button').selector.select.options,
-      data: form.data.show_delete_button,
+      options: form.schema.find((f) => f.name === 'allow_delete').selector.select.options,
+      data: form.data.allow_delete,
       sent,
     };
   });
-  assert.deepEqual(res.names, ['title', 'max_entries', 'show_download_button', 'show_delete_button']);
-  assert.deepEqual(res.labels, ['Titel', 'Angezeigte Einträge (leer: alle)', 'Download-Knopf anzeigen', 'Löschen-Knopf anzeigen für']);
+  assert.deepEqual(res.names, ['title', 'max_entries', 'show_filters', 'compact_older', 'show_download_button', 'allow_delete']);
+  assert.deepEqual(res.labels, [
+    'Titel', 'Einträge vor „Ältere anzeigen“ (leer: alle)', 'Filter anzeigen', 'Bilder älterer Tage verkleinern',
+    'Download-Knopf anzeigen', 'Löschen erlauben für',
+  ]);
   assert.deepEqual(res.options, [
     { value: 'admins', label: 'Administratoren' }, { value: 'all', label: 'Alle Benutzer' }, { value: 'none', label: 'Niemanden' },
   ]);
   assert.equal(res.data, 'all');
-  assert.deepEqual(res.sent, { title: 'T', show_delete_button: 'all', show_download_button: true });
+  assert.deepEqual(res.sent, { title: 'T', allow_delete: 'all', show_filters: true, compact_older: true, show_download_button: true });
 });
 
 test('only changed entries are rebuilt', async () => {
@@ -311,8 +324,8 @@ test('video player markup, tap and swipe', async () => {
     return { markup, afterTap, afterSecondTap, seek, seeking, playHitsBox, clickAfterSwipeIgnored };
   }, [e]);
   assert.deepEqual(res.markup, {
-    muted: true, playsinline: true, preload: 'none', controls: false, pip: true, remote: true,
-    preview: true, play: true, margin: '6px 10px 0px 42px',
+    muted: true, playsinline: true, preload: 'metadata', controls: false, pip: true, remote: true,
+    preview: true, play: true, margin: '0px 2px 12px 52px',
   });
   assert.ok(res.afterTap);
   assert.ok(res.afterSecondTap);
@@ -364,7 +377,7 @@ test('download button: clip if there is one, otherwise the snapshot', async () =
   assert.equal(res.prevented, false);
   assert.equal(res.played, 0);
   assert.equal(res.seeking, false);
-  assert.deepEqual([res.top, res.right], [6, 6]);
+  assert.deepEqual([res.top, res.right], [8, 8]);
   assert.equal(res.playing, 'none');
   assert.equal(res.paused, 'flex');
 });
@@ -447,8 +460,15 @@ test('confirm button: open, confirming, failure, confirmed, expired', async () =
     { ...open, status: 'confirmed', status_time: iso(new Date()) },
     { ...open, time: iso(new Date(now - 5000)), open_until: iso(new Date(now - 1000)) },
   ]);
-  // Unconfirmed after the repeat window: badge plus a confirm button that still works
-  assert.deepEqual(badges, [[['Kritisch', 'Bestätigt'], false], [['Kritisch', 'Unbestätigt'], true]]);
+  // Unconfirmed after the repeat window: pinned with badge and a confirm button that
+  // still works; the confirmed one is a normal entry with a green tick
+  assert.deepEqual(badges, [[['Kritisch', 'Unbestätigt'], true], [['Kritisch', 'Bestätigt'], false]]);
+  const look = await shadow(() => {
+    const sr = window.card.shadowRoot;
+    return { meta: sr.querySelector('.alert .meta').textContent.trim().split('·')[1].trim(),
+      icon: sr.querySelector('.list .icon').className + ' ' + sr.querySelector('.list .icon ha-icon').getAttribute('icon') };
+  });
+  assert.deepEqual(look, { meta: 'Keine weiteren Erinnerungen', icon: 'icon i-ok mdi:check-circle-outline' });
 });
 
 test('English UI for non-German users', async () => {
@@ -493,7 +513,7 @@ test('dates follow the user language and clock format', async () => {
   }, [entry({ priority: 'urgent' }), entry({ time: iso(t) })]);
   assert.equal(res.frDay, "Aujourd’hui");
   assert.equal(res.frBadge, 'Urgent');
-  assert.equal(res.enTime, 'Mar 7 9:05 PM');
+  assert.equal(res.enTime, '9:05 PM');
   assert.equal(res.today[1], '07/03/2025');
 });
 
@@ -507,13 +527,144 @@ test('shows all entries or the configured number, media always when present', as
     const all = window.mount({ media_days: 1 });
     window.push(l);
     const allTitles = titles(all);
-    const oldImage = !!all.shadowRoot.querySelectorAll('.entry')[3].querySelector('.media img');
+    const old = () => all.shadowRoot.querySelectorAll('.entry')[3];
+    // Older days show a small preview that opens the full image
+    const compact = { thumb: !!old().querySelector('.thumb img'), media: !!old().querySelector('.media') };
+    old().querySelector('.thumb').click();
+    const expanded = { thumb: !!old().querySelector('.thumb'), media: !!old().querySelector('.media img') };
+    const full = window.mount({ compact_older: false });
+    window.push(l);
+    const noCompact = !!full.shadowRoot.querySelectorAll('.entry')[3].querySelector('.media img');
     const two = window.mount({ max_entries: 2 });
     window.push(l);
-    return { allTitles, oldImage, twoTitles: titles(two), days: [...two.shadowRoot.querySelectorAll('h3')].length };
+    const more = two.shadowRoot.querySelector('.more');
+    const before = { titles: titles(two), more: more.hidden ? null : more.textContent, days: two.shadowRoot.querySelectorAll('h3').length };
+    more.click();
+    return { allTitles, compact, expanded, noCompact, before, after: titles(two), moreHidden: more.hidden };
   }, list);
   assert.deepEqual(res.allTitles, ['n0', 'n1', 'n2', 'old']);
-  assert.ok(res.oldImage);
-  assert.deepEqual(res.twoTitles, ['n0', 'n1']);
-  assert.equal(res.days, 1);
+  assert.deepEqual(res.compact, { thumb: true, media: false });
+  assert.deepEqual(res.expanded, { thumb: false, media: true });
+  assert.ok(res.noCompact);
+  assert.deepEqual(res.before, { titles: ['n0', 'n1'], more: 'Ältere anzeigen (2)', days: 1 });
+  assert.deepEqual(res.after, ['n0', 'n1', 'n2', 'old']);
+  assert.ok(res.moreHidden);
+});
+
+test('filter chips only for kinds that occur, with the count of all', async () => {
+  await openPage();
+  const now = Date.now();
+  const list = [
+    entry({ time: iso(new Date(now)), title: 'cam', image: '/a.jpg' }),
+    entry({ time: iso(new Date(now - 1000)), title: 'sys', system: true }),
+    entry({ time: iso(new Date(now - 2000)), title: 'plain' }),
+    entry({ time: iso(new Date(now - 3000)), title: 'open', priority: 'critical', id: 'x', open_until: iso(new Date(now + 60000)) }),
+  ];
+  const res = await shadow((l) => {
+    const c = window.mount({});
+    window.push(l);
+    const sr = c.shadowRoot;
+    const chips = () => [...sr.querySelectorAll('.chip')].map((b) => (b.classList.contains('on') ? '*' : '') + b.textContent.trim());
+    const titles = () => [...sr.querySelectorAll('.list .title')].map((t) => t.textContent);
+    const start = { chips: chips(), titles: titles() };
+    sr.querySelector('[data-filter="system"]').click();
+    const system = { chips: chips(), titles: titles(), pinned: sr.querySelectorAll('.pinned .alert').length };
+    // The filtered kind disappears: back to all
+    window.push(l.filter((e) => !e.system));
+    const gone = { chips: chips(), titles: titles() };
+    const off = window.mount({ show_filters: false });
+    window.push(l);
+    return { start, system, gone, off: off.shadowRoot.querySelector('.filters').hidden };
+  }, list);
+  // The open critical one is pinned and not counted in the list
+  assert.deepEqual(res.start, { chips: ['*Alle 3', 'Kamera', 'System'], titles: ['cam', 'sys', 'plain'] });
+  assert.deepEqual(res.system, { chips: ['Alle 3', 'Kamera', '*System'], titles: ['sys'], pinned: 1 });
+  assert.deepEqual(res.gone, { chips: ['*Alle 2', 'Kamera'], titles: ['cam', 'plain'] });
+  assert.ok(res.off);
+});
+
+test('camera name and clip length on the media', async () => {
+  await openPage();
+  const res = await shadow((l) => {
+    Object.defineProperty(HTMLMediaElement.prototype, 'duration', { configurable: true, get() { return 75.4; } });
+    const c = window.mount({});
+    const hass = window.makeHass();
+    hass.states = { 'camera.door': { attributes: { friendly_name: 'Haustür <Kamera>' } } };
+    c.hass = hass;
+    window.push(l);
+    const sr = c.shadowRoot;
+    const v = sr.querySelector('video');
+    const before = sr.querySelector('.dur').textContent;
+    v.dispatchEvent(new Event('loadedmetadata'));
+    return { caps: [...sr.querySelectorAll('.cap span:first-child')].map((x) => x.textContent), before, after: sr.querySelector('.dur').textContent,
+      noCap: !sr.querySelectorAll('.entry')[2].querySelector('.cap') };
+  }, [
+    entry({ camera: 'camera.door', image: '/a.jpg', video: '/a.mp4' }),
+    entry({ time: iso(new Date(Date.now() - 1000)), camera: 'camera.door', image: '/b.jpg' }),
+    entry({ time: iso(new Date(Date.now() - 2000)), camera: 'camera.gone', image: '/c.jpg' }),
+  ]);
+  assert.deepEqual(res.caps, ['Haustür <Kamera>', 'Haustür <Kamera>']);
+  assert.equal(res.before, '');
+  assert.equal(res.after, '1:15');
+  assert.ok(res.noCap);
+});
+
+test('touch: swipe a row to the left reveals the delete button', async () => {
+  await openPage();
+  const e = entry({});
+  const res = await shadow((l) => {
+    window.mount({});
+    window.push(l);
+    const sr = window.card.shadowRoot;
+    const swipe = sr.querySelector('.swipe');
+    const row = swipe.querySelector('.row');
+    const r = row.getBoundingClientRect();
+    const ev = (type, x, y, pointerType = 'touch') => row.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, clientX: x, clientY: y, pointerId: 7, pointerType }));
+    // Mostly vertical: scrolling, nothing happens
+    ev('pointerdown', r.right - 10, r.top + 10); ev('pointermove', r.right - 25, r.top + 60); ev('pointerup', r.right - 25, r.top + 60);
+    const vertical = swipe.classList.contains('open');
+    // Mouse drags do not swipe
+    ev('pointerdown', r.right - 10, r.top + 10, 'mouse'); ev('pointermove', r.right - 150, r.top + 10, 'mouse'); ev('pointerup', r.right - 150, r.top + 10, 'mouse');
+    const mouse = swipe.classList.contains('open');
+    // Short swipe snaps back
+    ev('pointerdown', r.right - 10, r.top + 10); ev('pointermove', r.right - 40, r.top + 10); ev('pointerup', r.right - 40, r.top + 10);
+    const short = swipe.classList.contains('open');
+    ev('pointerdown', r.right - 10, r.top + 10); ev('pointermove', r.right - 130, r.top + 12);
+    const dragging = swipe.classList.contains('dragging') && row.style.transform;
+    ev('pointerup', r.right - 130, r.top + 12);
+    const open = { open: swipe.classList.contains('open'), transform: row.style.transform };
+    window.card._swipeEnded = 0;
+    // A tap on the row closes it again
+    row.click();
+    const closed = !swipe.classList.contains('open');
+    ev('pointerdown', r.right - 10, r.top + 10); ev('pointermove', r.right - 130, r.top + 12); ev('pointerup', r.right - 130, r.top + 12);
+    window.card._swipeEnded = 0;
+    // One tap on the revealed button deletes
+    sr.querySelector('.swipe-btn').click();
+    return { vertical, mouse, short, dragging, open, closed, calls: window.calls };
+  }, [e]);
+  assert.deepEqual([res.vertical, res.mouse, res.short], [false, false, false]);
+  assert.equal(res.dragging, 'translateX(-120px)');
+  assert.deepEqual(res.open, { open: true, transform: 'translateX(-96px)' });
+  assert.ok(res.closed);
+  assert.deepEqual(res.calls, [{ domain: 'notification_hub', service: 'delete', data: { time: e.time } }]);
+});
+
+test('mouse: delete button shows on hover, touch screens hide it', async () => {
+  await openPage();
+  const list = [entry({})];
+  await shadow((l) => { window.mount({}); window.push(l); }, list);
+  const idle = await shadow(() => getComputedStyle(window.card.shadowRoot.querySelector('.delete')).opacity);
+  const box = await shadow(() => { const r = window.card.shadowRoot.querySelector('.row').getBoundingClientRect(); return { x: r.left + 50, y: r.top + 10 }; });
+  await page.mouse.move(box.x, box.y);
+  await page.waitForTimeout(250);
+  const hover = await shadow(() => getComputedStyle(window.card.shadowRoot.querySelector('.delete')).opacity);
+  const touch = await browser.newContext({ hasTouch: true, isMobile: true });
+  const tp = await touch.newPage();
+  await tp.setContent(`<style>${await shadow(() => window.card.shadowRoot.querySelector('style').textContent)}</style><div class="entry"><button class="delete">x</button></div>`);
+  const hidden = await tp.evaluate(() => getComputedStyle(document.querySelector('.delete')).display);
+  await touch.close();
+  assert.equal(idle, '0');
+  assert.equal(hover, '0.8');
+  assert.equal(hidden, 'none');
 });

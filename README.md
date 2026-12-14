@@ -121,8 +121,8 @@ still count towards the number, so other entries go in their place. Once
 confirmed, the next cleanup removes them like any other entry. Deleting by
 hand (card or `notification_hub.delete`) always works.
 
-The dashboard card's *Entries shown* option is independent of this: it only
-limits how many of the stored entries the card displays.
+The dashboard card's `max_entries` option is independent of this: it only
+limits how many of the stored entries the card shows before *Show older*.
 
 ## Actions
 
@@ -240,26 +240,42 @@ actions:
 ```yaml
 type: custom:notification-hub-card
 title: Notifications           # optional
-max_entries: 10                # optional: show only the newest entries (default: all)
+max_entries: 10                # optional: entries shown before "Show older" (default: all)
+show_filters: true             # filter chips All / Camera / Critical / System (default: true)
+compact_older: true            # small previews for older days (default: true)
 show_download_button: true     # download button on snapshots and clips (default: true)
-show_delete_button: admins     # who sees the delete button: admins (default), all, none
+allow_delete: admins           # who may delete entries: admins (default), all, none
 ```
 
 The card can also be added and configured from the card picker. How long
 entries, images and videos are kept is set in the integration; the card only
-decides how many of them it shows. `show_delete_button` only hides the
-button; whether a user may delete is checked by the integration (option
-*Deleting only for administrators*). Up to 1.5 this option was called
-`admin_only` (`true` = `admins`, `false` = `all`); the old name still works
-and is replaced when the card is edited. Texts are German or English; dates and
-times follow the user's language and 12/24 hour setting.
+decides how many of them it shows at first; *Show older* below the list shows
+the rest. Texts are German or English; dates and times follow the user's
+language and 12/24 hour setting.
 
-A small download button in the top right corner of the media saves the clip
-if the entry has one, otherwise the snapshot. The file is named after the
-title and time of the entry, e.g. `front-door_2026-12-14_18-42.mp4`. While a
-clip plays, the button is hidden; `show_download_button: false` (or the switch in
-the card editor) removes it. In the companion apps, whether a download
-is offered depends on the app.
+- **Open critical notifications** stay pinned on top with a large *Confirm*
+  button until someone confirms them; the header counts them (“1 open”).
+  Confirmed ones move into the list with a green tick.
+- **Filter chips** show only the camera, critical or system entries. A chip
+  appears only when such entries exist.
+- **Media** shows the camera name and, for clips, their length. From
+  yesterday on, entries with media show a small preview; a tap opens the full
+  image or clip (`compact_older: false` always shows them in full).
+- **Times** within the last hour are relative (“5 min ago”), otherwise the
+  clock time below the day heading; hovering shows the full date.
+- **Deleting**: on touch screens swipe an entry to the left and tap *Delete*;
+  with a mouse a delete button appears while the pointer is over the entry
+  (two clicks delete). `allow_delete` decides for whom; whether a user may
+  delete is checked again by the integration (option *Deleting only for
+  administrators*). Older names of the option still work and are replaced when
+  the card is edited: `admin_only` (up to 1.5, `true` = `admins`, `false` =
+  `all`) and `show_delete_button` (1.6).
+- **Download**: a small button in the top right corner of the media saves the
+  clip if the entry has one, otherwise the snapshot. The file is named after
+  the title and time of the entry, e.g. `front-door_2026-12-14_18-42.mp4`.
+  While a clip plays, the button is hidden; `show_download_button: false` (or
+  the switch in the card editor) removes it. In the companion apps, whether a
+  download is offered depends on the app.
 
 ### Websocket API
 

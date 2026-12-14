@@ -4,48 +4,71 @@
 const NH_DOMAIN = 'notification_hub';
 
 // Texts of the card. Dates and times are formatted with Intl in the user's language;
-// languages without texts here fall back to English.
+// languages without texts here fall back to English. {n} and {t} are replaced.
 const NH_TEXTS = {
   de: {
     critical: 'Kritisch', urgent: 'Dringend', quiet: 'Leise', system: 'System',
     confirmed: 'Bestätigt', unconfirmed: 'Unbestätigt',
     confirm: 'Bestätigen', confirming: 'Wird bestätigt …',
-    delete_title: 'Eintrag löschen', delete_question: 'Löschen?', download: 'Herunterladen',
+    delete: 'Löschen', delete_title: 'Eintrag löschen', delete_question: 'Löschen?', download: 'Herunterladen',
     empty: 'Noch keine Benachrichtigungen.', error: 'Die Benachrichtigungszentrale ist nicht eingerichtet.',
-    title: 'Titel', max_entries: 'Angezeigte Einträge (leer: alle)',
-    show_delete_button: 'Löschen-Knopf anzeigen für', delete_admins: 'Administratoren', delete_all: 'Alle Benutzer', delete_none: 'Niemanden',
-    show_download_button: 'Download-Knopf anzeigen', stub_title: 'Benachrichtigungen',
+    open_count: '{n} offen', more: 'Ältere anzeigen ({n})', show_media: 'Bild anzeigen',
+    reminding_until: 'Erinnert bis {t}', reminders_over: 'Keine weiteren Erinnerungen',
+    filter_all: 'Alle', filter_camera: 'Kamera', filter_critical: 'Kritisch', filter_system: 'System',
+    title: 'Titel', max_entries: 'Einträge vor „Ältere anzeigen“ (leer: alle)',
+    show_filters: 'Filter anzeigen', compact_older: 'Bilder älterer Tage verkleinern',
+    show_download_button: 'Download-Knopf anzeigen',
+    allow_delete: 'Löschen erlauben für', delete_admins: 'Administratoren', delete_all: 'Alle Benutzer', delete_none: 'Niemanden',
+    stub_title: 'Benachrichtigungen',
   },
   en: {
     critical: 'Critical', urgent: 'Urgent', quiet: 'Quiet', system: 'System',
     confirmed: 'Confirmed', unconfirmed: 'Unconfirmed',
     confirm: 'Confirm', confirming: 'Confirming …',
-    delete_title: 'Delete entry', delete_question: 'Delete?', download: 'Download',
+    delete: 'Delete', delete_title: 'Delete entry', delete_question: 'Delete?', download: 'Download',
     empty: 'No notifications yet.', error: 'Notification Hub is not set up.',
-    title: 'Title', max_entries: 'Entries shown (empty: all)',
-    show_delete_button: 'Show delete button to', delete_admins: 'Administrators', delete_all: 'All users', delete_none: 'Nobody',
-    show_download_button: 'Show download button', stub_title: 'Notifications',
+    open_count: '{n} open', more: 'Show older ({n})', show_media: 'Show media',
+    reminding_until: 'Reminding until {t}', reminders_over: 'No more reminders',
+    filter_all: 'All', filter_camera: 'Camera', filter_critical: 'Critical', filter_system: 'System',
+    title: 'Title', max_entries: 'Entries before “Show older” (empty: all)',
+    show_filters: 'Show filters', compact_older: 'Shrink media of older days',
+    show_download_button: 'Show download button',
+    allow_delete: 'Allow deleting for', delete_admins: 'Administrators', delete_all: 'All users', delete_none: 'Nobody',
+    stub_title: 'Notifications',
   },
 };
 
-// Values of show_delete_button
+// Values of allow_delete
 const NH_DELETE_OPTIONS = ['admins', 'all', 'none'];
+
+// Filter chips: key, icon and test of an entry
+const NH_FILTERS = [
+  ['camera', 'mdi:cctv', (e) => !!(e.image || e.video)],
+  ['critical', 'mdi:alert-outline', (e) => e.priority === 'critical'],
+  ['system', 'mdi:cog-outline', (e) => nhBool(e.system)],
+];
 
 function nhConfig(config) {
   const cfg = Object.assign({}, config || {});
-  // Up to 1.5 the delete button was set with "admin_only: true/false"
-  if (!('show_delete_button' in cfg) && 'admin_only' in cfg) {
-    cfg.show_delete_button = nhBool(cfg.admin_only) ? 'admins' : 'all';
+  // Older names of the delete option: "admin_only: true/false" (up to 1.5) and
+  // "show_delete_button" (1.6)
+  if (!('allow_delete' in cfg)) {
+    if ('show_delete_button' in cfg) cfg.allow_delete = cfg.show_delete_button;
+    else if ('admin_only' in cfg) cfg.allow_delete = nhBool(cfg.admin_only) ? 'admins' : 'all';
   }
   delete cfg.admin_only;
-  if (!NH_DELETE_OPTIONS.includes(cfg.show_delete_button)) cfg.show_delete_button = 'admins';
-  return Object.assign({ show_download_button: true }, cfg);
+  delete cfg.show_delete_button;
+  if (!NH_DELETE_OPTIONS.includes(cfg.allow_delete)) cfg.allow_delete = 'admins';
+  return Object.assign({ show_filters: true, compact_older: true, show_download_button: true }, cfg);
 }
 function nhLanguage(hass) {
   return String((hass && ((hass.locale && hass.locale.language) || hass.language)) || navigator.language || 'en');
 }
 function nhTexts(hass) {
   return NH_TEXTS[nhLanguage(hass).toLowerCase().split('-')[0]] || NH_TEXTS.en;
+}
+function nhFormat(text, values) {
+  return text.replace(/\{(\w)\}/g, (m, k) => (k in values ? values[k] : m));
 }
 // 12/24 hour clock as chosen in the user profile; undefined follows the language.
 function nhHour12(hass) {
@@ -58,57 +81,110 @@ function nhFileName(e, url) {
   const ext = (String(url).split('?')[0].match(/\.([a-z0-9]+)$/i) || [null, 'bin'])[1].toLowerCase();
   const base = String(e.title || '').toLowerCase()
     .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFKD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'notification';
   const time = String(e.time || '').slice(0, 16).replace('T', '_').replace(':', '-');
   return time ? `${base}_${time}.${ext}` : `${base}.${ext}`;
+}
+// Clip length as m:ss
+function nhDuration(s) {
+  const t = Math.round(s);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 }
 
 function nhCapitalize(s) {
   return s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s;
 }
 
+// Colours come from the theme where it has them; tints are mixed from them.
 const NH_STYLE = `
-:host { display: block; }
-ha-card { border-radius: 12px; padding: 16px; }
-.header { font-size: var(--ha-card-header-font-size, 24px); line-height: 32px; font-weight: 400; color: var(--ha-card-header-color, var(--primary-text-color)); margin: 0 0 16px; overflow-wrap: anywhere; }
-.header:empty { display: none; }
-h3 { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--secondary-text-color); margin: 18px 0 10px; }
-h3:first-child { margin-top: 0; }
-.entry { margin: 0 0 22px; }
+:host {
+  display: block;
+  --nh-red: var(--error-color, #db4437); --nh-orange: var(--warning-color, #ff9800); --nh-green: var(--success-color, #43a047);
+  --nh-line: var(--divider-color, rgba(0, 0, 0, 0.12));
+  --nh-chip: color-mix(in srgb, var(--primary-text-color, #212121) 7%, transparent);
+  --nh-bg: var(--ha-card-background, var(--card-background-color, #fff));
+}
+ha-card { padding: 16px 16px 6px; overflow: hidden; }
+.head { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.head[hidden], .filters[hidden], .more[hidden], .pill[hidden] { display: none; }
+.header { flex: 1 1 auto; min-width: 0; font-size: var(--ha-card-header-font-size, 24px); line-height: 32px; font-weight: 400; color: var(--ha-card-header-color, var(--primary-text-color)); overflow-wrap: anywhere; }
+.pill { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; background: color-mix(in srgb, var(--nh-red) 14%, transparent); color: var(--nh-red); }
+.pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--nh-red); }
+.filters { display: flex; gap: 6px; margin: 0 0 14px; overflow-x: auto; scrollbar-width: none; }
+.filters::-webkit-scrollbar { display: none; }
+.chip { font: inherit; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border: 0; border-radius: 999px; background: var(--nh-chip); color: var(--secondary-text-color); white-space: nowrap; cursor: pointer; --mdc-icon-size: 15px; }
+.chip.on { background: var(--primary-color); color: var(--text-primary-color, #fff); }
+.chip b { font-weight: 600; opacity: 0.75; }
+/* Open critical notifications stay pinned on top until they are confirmed. */
+.alert { border-radius: 16px; padding: 14px; margin: 0 0 14px; background: linear-gradient(135deg, color-mix(in srgb, var(--nh-red) 13%, transparent), color-mix(in srgb, var(--nh-red) 5%, transparent)); border: 1px solid color-mix(in srgb, var(--nh-red) 30%, transparent); }
+.alert .row { padding: 0; background: none; touch-action: auto; }
+.alert .icon { background: var(--nh-red); color: #fff; box-shadow: 0 0 0 5px color-mix(in srgb, var(--nh-red) 16%, transparent); }
+.alert .message { color: var(--primary-text-color); }
+.alert .media { margin: 12px 0 0; }
+.meta { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; color: var(--secondary-text-color); --mdc-icon-size: 14px; }
+.confirm { font: inherit; font-size: 14px; font-weight: 600; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; padding: 11px; border: 0; border-radius: 12px; background: var(--nh-red); color: #fff; cursor: pointer; --mdc-icon-size: 18px; }
+.confirm[disabled] { opacity: 0.5; cursor: default; }
+h3 { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--secondary-text-color); margin: 6px 2px 2px; }
+h3::after { content: ''; flex: 1; height: 1px; background: var(--nh-line); }
+.list .entry + .entry { border-top: 1px solid var(--nh-line); }
 .entry.removing { opacity: 0.35; pointer-events: none; }
-.row { display: flex; gap: 10px; align-items: flex-start; }
-.icon { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 18px; }
-.i-camera { background: rgba(3, 169, 244, 0.15); color: var(--primary-color); }
+/* Touch: swipe a row to the left to reveal the delete button behind it. */
+.swipe { position: relative; overflow: hidden; border-radius: 12px; margin: 2px 0; }
+.swipe-del { position: absolute; inset: 0; display: none; justify-content: flex-end; align-items: stretch; border-radius: 12px; background: var(--nh-red); }
+.swipe.dragging .swipe-del, .swipe.open .swipe-del, .swipe.closing .swipe-del { display: flex; }
+.swipe-btn { font: inherit; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; padding: 0 16px; border: 0; background: none; color: #fff; cursor: pointer; --mdc-icon-size: 18px; }
+.row { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 10px 2px; background: var(--nh-bg); touch-action: pan-y; transition: transform 0.2s ease; }
+.swipe.dragging .row { transition: none; }
+.icon { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 20px; }
+.i-camera { background: color-mix(in srgb, var(--primary-color) 14%, transparent); color: var(--primary-color); }
 .i-normal { background: rgba(255, 193, 7, 0.18); color: #b28704; }
-.i-critical { background: rgba(219, 68, 55, 0.15); color: #c62828; }
-.i-urgent { background: rgba(255, 152, 0, 0.18); color: #e65100; }
-.i-system { background: rgba(120, 120, 120, 0.15); color: var(--secondary-text-color); }
-.i-quiet { background: rgba(120, 120, 120, 0.12); color: var(--secondary-text-color); }
-.content { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.i-critical { background: color-mix(in srgb, var(--nh-red) 14%, transparent); color: var(--nh-red); }
+.i-urgent { background: color-mix(in srgb, var(--nh-orange) 16%, transparent); color: var(--nh-orange); }
+.i-ok { background: color-mix(in srgb, var(--nh-green) 15%, transparent); color: var(--nh-green); }
+.i-system, .i-quiet { background: var(--nh-chip); color: var(--secondary-text-color); }
+.content { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.headline { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; }
+.title { font-size: 15px; font-weight: 600; }
 /* Line breaks of the message are kept, runs of spaces still collapse. */
-.message { white-space: pre-line; }
-.title { font-size: 15px; font-weight: 700; }
-.badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; margin-left: 6px; vertical-align: 2px; }
-.b-critical { background: rgba(219, 68, 55, 0.15); color: #c62828; }
-.b-urgent { background: rgba(255, 152, 0, 0.18); color: #e65100; }
-.b-quiet, .b-system { background: rgba(120, 120, 120, 0.13); color: var(--secondary-text-color); }
-.side { flex: 0 0 auto; margin-right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.time { white-space: nowrap; color: var(--secondary-text-color); font-size: 13px; line-height: 1.4; }
-.delete { font: inherit; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 2px 4px; margin-right: -4px; border-radius: 6px; color: var(--secondary-text-color); cursor: pointer; --mdc-icon-size: 18px; opacity: 0.7; }
+.message { white-space: pre-line; color: var(--secondary-text-color); margin-top: 1px; }
+.badge { font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 6px; border-radius: 6px; }
+.b-critical { background: color-mix(in srgb, var(--nh-red) 14%, transparent); color: var(--nh-red); }
+.b-urgent { background: color-mix(in srgb, var(--nh-orange) 16%, transparent); color: var(--nh-orange); }
+.b-confirmed { background: color-mix(in srgb, var(--nh-green) 15%, transparent); color: var(--nh-green); }
+.b-quiet, .b-system, .b-unconfirmed { background: var(--nh-chip); color: var(--secondary-text-color); }
+.side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.time { white-space: nowrap; color: var(--secondary-text-color); font-size: 12px; line-height: 20px; }
+/* Mouse: the delete button shows while the pointer is over the entry; two clicks delete. */
+.when { position: relative; display: flex; align-items: center; }
+.delete { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 4px; font: inherit; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 4px; padding: 3px 5px; border: 0; border-radius: 8px; background: var(--nh-bg); white-space: nowrap; color: var(--secondary-text-color); cursor: pointer; --mdc-icon-size: 18px; opacity: 0; transition: opacity 0.15s; }
+.entry:hover .delete, .delete:focus-visible { opacity: 0.8; }
 .delete span { display: none; }
-.delete.armed { background: rgba(219, 68, 55, 0.15); color: #c62828; opacity: 1; }
+.delete.armed { background: color-mix(in srgb, var(--nh-red) 14%, var(--nh-bg)); color: var(--nh-red); opacity: 1; }
 .delete.armed span { display: inline; }
-.media { display: block; position: relative; margin: 6px 10px 0 42px; border-radius: 8px; overflow: hidden; }
-/* Download button in the top right corner of a snapshot or clip; hidden while a clip plays. */
-.download { position: absolute; top: 6px; right: 6px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; background: rgba(0, 0, 0, 0.38); color: #fff; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 18px; -webkit-tap-highlight-color: transparent; }
-.video.playing .download, .video.seeking .download { display: none; }
+@media (hover: none), (pointer: coarse) { .delete:not(.armed) { display: none; } }
+/* Older days: a small preview that opens the full image or clip. */
+.thumb { position: relative; display: block; width: 64px; height: 40px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #000; color: #fff; cursor: pointer; --mdc-icon-size: 18px; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb .mini { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.25); }
+.media { display: block; position: relative; margin: 0 2px 12px 52px; border-radius: 14px; overflow: hidden; }
 .media .open { display: block; }
 .media img, .media video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
 .media video { background: #000; }
+.shade { position: absolute; left: 0; right: 0; bottom: 0; height: 45%; background: linear-gradient(transparent, rgba(0, 0, 0, 0.55)); pointer-events: none; }
+.cap { position: absolute; left: 10px; right: 10px; bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #fff; font-size: 12px; font-weight: 500; pointer-events: none; --mdc-icon-size: 14px; }
+.cap span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.dur { padding: 3px 7px; border-radius: 8px; background: rgba(0, 0, 0, 0.45); }
+.dur:empty { display: none; }
+/* Glass buttons on the media */
+.download, .play span { color: #fff; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.3); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+/* Download button in the top right corner of a snapshot or clip; hidden while a clip plays. */
+.download { position: absolute; top: 8px; right: 8px; z-index: 2; width: 32px; height: 32px; box-sizing: border-box; border-radius: 10px; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 18px; -webkit-tap-highlight-color: transparent; }
+.video.playing .download, .video.seeking .download { display: none; }
+.video.playing .cap, .video.seeking .cap, .video.playing .shade, .video.seeking .shade { display: none; }
 .video { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.play span { width: 52px; height: 52px; border-radius: 50%; background: rgba(0, 0, 0, 0.5); color: #fff; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 32px; }
+.play span { width: 56px; height: 56px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 32px; }
 .video.playing .play, .video.seeking .play { display: none; }
 .video .preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .video.started .preview { display: none; }
@@ -116,15 +192,15 @@ h3:first-child { margin-top: 0; }
 .progress { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255, 255, 255, 0.6); }
 .video.playing .track, .video.seeking .track { opacity: 1; }
 .video.seeking .track { height: 6px; }
-.empty { color: var(--secondary-text-color); }
-.b-confirmed { background: rgba(67, 160, 71, 0.15); color: #2e7d32; }
-.b-unconfirmed { background: rgba(120, 120, 120, 0.13); color: var(--secondary-text-color); }
-.confirm { font: inherit; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 12px; border: 0; border-radius: 8px; background: #c62828; color: #fff; cursor: pointer; --mdc-icon-size: 18px; }
-.confirm[disabled] { opacity: 0.5; cursor: default; }
+.more { font: inherit; font-size: 13px; font-weight: 600; display: block; width: 100%; padding: 10px 0; border: 0; background: none; color: var(--primary-color); cursor: pointer; }
+.empty { color: var(--secondary-text-color); padding: 4px 2px 12px; }
 `;
 
 // Horizontal movement in CSS pixels before a touch on the video counts as seeking
 const NH_SEEK_THRESHOLD = 16;
+// Width of the delete button revealed by swiping a row, and the movement that starts a swipe
+const NH_SWIPE_OPEN = 96;
+const NH_SWIPE_THRESHOLD = 10;
 
 function nhEscape(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -135,19 +211,33 @@ function nhBool(v) {
 function nhDay(d) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
+function nhOpen(e) {
+  return !!e.id && e.status !== 'confirmed';
+}
 
 class NotificationHubCard extends HTMLElement {
   setConfig(config) {
     this._cfg = nhConfig(config);
     if (!this.shadowRoot) {
+      this._filter = 'all';
+      this._expanded = new Set();
+      this._showAll = false;
       this.attachShadow({ mode: 'open' });
-      this.shadowRoot.innerHTML = `<style>${NH_STYLE}</style><ha-card><div class="header"></div><div class="list"></div></ha-card>`;
+      this.shadowRoot.innerHTML = `<style>${NH_STYLE}</style><ha-card>
+        <div class="head"><div class="header"></div><span class="pill" hidden></span></div>
+        <div class="filters" hidden></div><div class="pinned"></div><div class="list"></div>
+        <button class="more" data-action="more" hidden></button></ha-card>`;
       this.shadowRoot.addEventListener('click', (ev) => this._click(ev));
       // Own, minimal video controls instead of the iOS overlays: tap = play/pause.
       const status = (ev) => {
         const v = ev.target;
         if (!v || v.tagName !== 'VIDEO') return;
         const box = v.parentNode;
+        if (ev.type === 'loadedmetadata' || ev.type === 'durationchange') {
+          const dur = box.querySelector('.dur');
+          if (dur && isFinite(v.duration) && v.duration > 0) dur.innerHTML = `<ha-icon icon="mdi:play"></ha-icon>${nhDuration(v.duration)}`;
+          return;
+        }
         box.classList.toggle('playing', !v.paused && !v.ended);
         // Hide the snapshot only once the video shows a frame (no black flash).
         if (ev.type === 'playing' || ev.type === 'seeked') box.classList.add('started');
@@ -156,27 +246,51 @@ class NotificationHubCard extends HTMLElement {
         const bar = box.querySelector('.progress');
         if (bar) bar.style.width = v.duration && !v.ended ? `${(v.currentTime / v.duration) * 100}%` : '0';
       };
-      ['play', 'playing', 'pause', 'ended', 'seeked', 'timeupdate'].forEach((t) => this.shadowRoot.addEventListener(t, status, true));
+      ['play', 'playing', 'pause', 'ended', 'seeked', 'timeupdate', 'loadedmetadata', 'durationchange']
+        .forEach((t) => this.shadowRoot.addEventListener(t, status, true));
       // Tap anywhere on the video = play/pause (click event, see _click), horizontal
       // swipe = seek. Taps go through the click event because it tolerates a slightly
       // moving finger, while pointer events end in pointercancel as soon as the browser
       // starts to scroll. Only a clearly horizontal movement starts seeking.
+      // A horizontal swipe on the row of an entry (touch only) reveals its delete button.
       const sr = this.shadowRoot;
       let drag = null;
+      let rowDrag = null;
       const seek = (d, x) => {
         const r = d.box.getBoundingClientRect();
         const f = Math.min(1, Math.max(0, (x - r.left) / r.width));
         d.box.querySelector('.progress').style.width = `${f * 100}%`;
         if (d.v.duration) d.v.currentTime = f * d.v.duration;
       };
+      const has = (el, cls) => el.classList && el.classList.contains(cls);
       sr.addEventListener('pointerdown', (ev) => {
         const path = ev.composedPath();
-        if (path.some((el) => el.classList && el.classList.contains('download'))) return;
-        const box = path.find((el) => el.classList && el.classList.contains('video'));
-        if (!box) return;
-        drag = { box, v: box.querySelector('video'), x: ev.clientX, y: ev.clientY, id: ev.pointerId, seeking: false, wasPlaying: false };
+        if (path.some((el) => has(el, 'download'))) return;
+        const box = path.find((el) => has(el, 'video'));
+        if (box) {
+          drag = { box, v: box.querySelector('video'), x: ev.clientX, y: ev.clientY, id: ev.pointerId, seeking: false, wasPlaying: false };
+          return;
+        }
+        const swipe = path.find((el) => has(el, 'swipe'));
+        if (!swipe || ev.pointerType === 'mouse' || !swipe.querySelector('.swipe-del') || path.some((el) => has(el, 'swipe-del'))) return;
+        rowDrag = { swipe, row: swipe.querySelector('.row'), x: ev.clientX, y: ev.clientY, id: ev.pointerId,
+          base: swipe.classList.contains('open') ? -NH_SWIPE_OPEN : 0, pos: 0, active: false };
       });
       sr.addEventListener('pointermove', (ev) => {
+        if (rowDrag && ev.pointerId === rowDrag.id) {
+          const d = rowDrag;
+          const dx = ev.clientX - d.x;
+          if (!d.active) {
+            if (Math.abs(dx) < NH_SWIPE_THRESHOLD) return;
+            if (Math.abs(ev.clientY - d.y) * 2 > Math.abs(dx)) { rowDrag = null; return; }
+            d.active = true;
+            d.swipe.classList.add('dragging');
+            try { d.row.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+          }
+          d.pos = Math.min(0, Math.max(-NH_SWIPE_OPEN * 1.5, d.base + dx));
+          d.row.style.transform = `translateX(${d.pos}px)`;
+          return;
+        }
         if (!drag || ev.pointerId !== drag.id) return;
         const dx = ev.clientX - drag.x;
         if (!drag.seeking) {
@@ -192,6 +306,16 @@ class NotificationHubCard extends HTMLElement {
         seek(drag, ev.clientX);
       });
       const end = (ev) => {
+        if (rowDrag && ev.pointerId === rowDrag.id) {
+          const d = rowDrag;
+          rowDrag = null;
+          if (d.active) {
+            d.swipe.classList.remove('dragging');
+            this._swipeEnded = Date.now();
+            this._setSwipe(d.swipe, ev.type === 'pointerup' && d.pos < -NH_SWIPE_OPEN / 2);
+          }
+          return;
+        }
         if (!drag || ev.pointerId !== drag.id) return;
         const d = drag;
         drag = null;
@@ -210,10 +334,10 @@ class NotificationHubCard extends HTMLElement {
     this._render();
   }
 
-  // Whether this user gets the delete button. The integration checks the
+  // Whether this user may delete entries. The integration checks the
   // permission again on the server (option "Deleting only for administrators").
   _deleteAllowed(hass) {
-    const mode = this._cfg ? this._cfg.show_delete_button : 'admins';
+    const mode = this._cfg ? this._cfg.allow_delete : 'admins';
     if (mode === 'none') return false;
     return mode === 'all' || !!(hass.user && hass.user.is_admin);
   }
@@ -257,7 +381,7 @@ class NotificationHubCard extends HTMLElement {
     if (subscription) subscription.then((unsub) => unsub()).catch(() => {});
   }
 
-  // Re-check once a minute so expired confirm buttons disappear.
+  // Re-check once a minute: relative times, expired reminders and the day headings.
   connectedCallback() {
     this._clock = setInterval(() => this._render(), 60000);
     this._subscribe();
@@ -283,92 +407,158 @@ class NotificationHubCard extends HTMLElement {
     return t.toLocaleDateString(lang, { year: 'numeric', month: '2-digit', day: '2-digit' });
   }
 
-  _timeLabel(t) {
+  _clockLabel(t) {
     const lang = nhLanguage(this._hass);
-    const date = t.toLocaleDateString(lang, { day: 'numeric', month: 'short' });
     const hour12 = nhHour12(this._hass);
     // Two-digit hours on the 24 h clock (09:05), single digits on the 12 h clock (9:05 PM)
     const cycle = new Intl.DateTimeFormat(lang, { hour: 'numeric', hour12 }).resolvedOptions().hourCycle;
     const twelve = cycle === 'h11' || cycle === 'h12';
-    const time = t.toLocaleTimeString(lang, { hour: twelve ? 'numeric' : '2-digit', minute: '2-digit', hour12 });
-    return `${date} ${time}`;
+    return t.toLocaleTimeString(lang, { hour: twelve ? 'numeric' : '2-digit', minute: '2-digit', hour12 });
   }
 
-  // List of the wanted elements (day headings and entries), each with key and HTML.
-  _parts() {
+  _fullLabel(t) {
+    const lang = nhLanguage(this._hass);
+    return `${t.toLocaleDateString(lang, { day: 'numeric', month: 'short' })} ${this._clockLabel(t)}`;
+  }
+
+  // Time of an entry: relative within the last hour ("5 min ago"), else the clock time
+  // (the day heading gives the date); pinned entries without heading also show the date.
+  _timeLabel(t, full, now) {
+    const lang = nhLanguage(this._hass);
+    const age = (now - t) / 60000;
+    if (age >= 0 && age < 60) {
+      const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto', style: 'short' });
+      return age < 1 ? nhCapitalize(rtf.format(0, 'second')) : rtf.format(-Math.floor(age), 'minute');
+    }
+    return full && nhDay(t) !== nhDay(now) ? this._fullLabel(t) : this._clockLabel(t);
+  }
+
+  _icon(e) {
+    const prio = e.priority || 'normal';
+    let icon = 'mdi:bell-outline', iconClass = 'i-normal';
+    if (prio === 'critical') {
+      if (e.id && e.status === 'confirmed') { icon = 'mdi:check-circle-outline'; iconClass = 'i-ok'; }
+      else { icon = 'mdi:alert-octagon'; iconClass = 'i-critical'; }
+    }
+    else if (e.image || e.video) { icon = 'mdi:cctv'; iconClass = 'i-camera'; }
+    else if (prio === 'urgent') { icon = 'mdi:alert-circle-outline'; iconClass = 'i-urgent'; }
+    else if (nhBool(e.system)) { icon = 'mdi:cog-outline'; iconClass = 'i-system'; }
+    else if (prio === 'quiet') { icon = 'mdi:bell-sleep-outline'; iconClass = 'i-quiet'; }
+    // An icon given when sending replaces the symbol; the colour stays by priority.
+    if (e.icon) icon = e.icon;
+    return `<div class="icon ${iconClass}"><ha-icon icon="${nhEscape(icon)}"></ha-icon></div>`;
+  }
+
+  _badges(e, tx, now) {
+    const prio = e.priority || 'normal';
+    let badges = '';
+    if (prio === 'critical') badges += `<span class="badge b-critical">${tx.critical}</span>`;
+    else if (prio === 'urgent') badges += `<span class="badge b-urgent">${tx.urgent}</span>`;
+    else if (prio === 'quiet') badges += `<span class="badge b-quiet">${tx.quiet}</span>`;
+    if (nhBool(e.system)) badges += `<span class="badge b-system">${tx.system}</span>`;
+    if (e.id) {
+      if (e.status === 'confirmed') badges += `<span class="badge b-confirmed">${tx.confirmed}</span>`;
+      // Unconfirmed stays confirmable after the repeat window; only the badge tells it ran out.
+      else if (e.open_until && new Date(e.open_until) <= now) badges += `<span class="badge b-unconfirmed">${tx.unconfirmed}</span>`;
+    }
+    return badges;
+  }
+
+  // Full-size snapshot or clip with camera name, clip length and download button.
+  _media(e, tx) {
+    // Clip if there is one, otherwise the snapshot
+    const file = nhBool(this._cfg.show_download_button) ? e.video || e.image : '';
+    const download = file ? `<a class="download" data-action="download" href="${nhEscape(file)}" download="${nhEscape(nhFileName(e, file))}" title="${tx.download}" aria-label="${tx.download}"><ha-icon icon="mdi:download"></ha-icon></a>` : '';
+    const state = e.camera && this._hass && this._hass.states && this._hass.states[e.camera];
+    const camera = (state && state.attributes && state.attributes.friendly_name) || '';
+    const cap = camera || e.video
+      ? `<div class="shade"></div><div class="cap"><span>${camera ? `<ha-icon icon="mdi:cctv"></ha-icon>${nhEscape(camera)}` : ''}</span>${e.video ? '<span class="dur"></span>' : ''}</div>`
+      : '';
+    if (e.video) {
+      return `<div class="media video" data-action="video"><video src="${nhEscape(e.video)}"${e.image ? ` poster="${nhEscape(e.image)}"` : ''} playsinline webkit-playsinline muted preload="metadata" disablepictureinpicture disableremoteplayback></video>${e.image ? `<img class="preview" src="${nhEscape(e.image)}" loading="lazy" alt="">` : ''}${cap}<div class="play"><span><ha-icon icon="mdi:play"></ha-icon></span></div><div class="track"><div class="progress"></div></div>${download}</div>`;
+    }
+    if (e.image) {
+      return `<div class="media image"><a class="open" href="${nhEscape(e.image)}" target="_blank"><img src="${nhEscape(e.image)}" loading="lazy"></a>${cap}${download}</div>`;
+    }
+    return '';
+  }
+
+  _text(e, badges) {
+    return `<div class="headline"><span class="title">${nhEscape(e.title)}</span>${badges}</div><div class="message">${nhEscape(String(e.message == null ? '' : e.message).trim())}</div>`;
+  }
+
+  _pinnedPart(e, tx, now) {
+    const until = e.open_until ? new Date(e.open_until) : null;
+    const meta = until && !isNaN(until) && until > now
+      ? nhFormat(tx.reminding_until, { t: this._clockLabel(until) })
+      : tx.reminders_over;
+    return { key: 'p:' + e.time, time: e.time, cls: 'entry alert', html: `<div class="row">${this._icon(e)}
+        <div class="content">${this._text(e, this._badges(e, tx, now))}
+          <div class="meta"><ha-icon icon="mdi:repeat"></ha-icon><span class="time" data-t="${nhEscape(e.time)}" data-full="1"></span>·<span>${nhEscape(meta)}</span></div></div></div>
+      ${this._media(e, tx)}
+      <button class="confirm" data-action="confirm" data-id="${nhEscape(e.id)}"><ha-icon icon="mdi:check"></ha-icon>${tx.confirm}</button>` };
+  }
+
+  _entryPart(e, tx, now, older) {
+    const hasMedia = !!(e.image || e.video);
+    const compact = older && hasMedia && nhBool(this._cfg.compact_older) && !this._expanded.has(e.time);
+    const thumb = compact
+      ? `<button class="thumb" data-action="expand" title="${tx.show_media}" aria-label="${tx.show_media}">${e.image ? `<img src="${nhEscape(e.image)}" loading="lazy" alt="">` : ''}${e.video ? '<span class="mini"><ha-icon icon="mdi:play"></ha-icon></span>' : ''}</button>`
+      : '';
+    const del = this._mayDelete;
+    return { key: 'e:' + e.time, time: e.time, cls: 'entry', html: `<div class="swipe">
+        ${del ? `<div class="swipe-del"><button class="swipe-btn" data-action="delete-now"><ha-icon icon="mdi:delete-outline"></ha-icon>${tx.delete}</button></div>` : ''}
+        <div class="row">${this._icon(e)}
+          <div class="content">${this._text(e, this._badges(e, tx, now))}</div>
+          <div class="side"><div class="when">${del ? `<button class="delete" data-action="delete" title="${tx.delete_title}"><span>${tx.delete_question}</span><ha-icon icon="mdi:delete-outline"></ha-icon></button>` : ''}<span class="time" data-t="${nhEscape(e.time)}"></span></div>${thumb}</div></div></div>
+      ${compact ? '' : this._media(e, tx)}` };
+  }
+
+  // What to show: pinned open critical notifications, filter chips, the list
+  // (day headings and entries, each with key and HTML) and the number of hidden ones.
+  _model() {
     const tx = nhTexts(this._hass);
     // The integration decides how long entries are kept; the card can show fewer.
-    const all = Array.isArray(this._entries) ? this._entries : [];
-    const limit = Math.floor(Number(this._cfg.max_entries)) || 0;
-    const list = limit > 0 ? all.slice(0, limit) : all;
+    const all = (Array.isArray(this._entries) ? this._entries : []).filter((e) => !isNaN(new Date(e.time)));
     const now = new Date();
     const today = nhDay(now);
+    const pinnedEntries = all.filter(nhOpen);
+    const rest = all.filter((e) => !nhOpen(e));
+    // Chips only for kinds that occur; an empty filter falls back to "All"
+    const chips = NH_FILTERS.filter(([key, , test]) => rest.some(test));
+    if (!chips.some(([key]) => key === this._filter)) this._filter = 'all';
+    const active = NH_FILTERS.find(([key]) => key === this._filter);
+    const shown = active ? rest.filter(active[2]) : rest;
+    const limit = Math.floor(Number(this._cfg.max_entries)) || 0;
+    const list = limit > 0 && !this._showAll ? shown.slice(0, limit) : shown;
     const parts = [];
     let lastDay = null;
     list.forEach((e) => {
       const t = new Date(e.time);
-      if (isNaN(t)) return;
       const label = this._dayLabel(t, today);
       if (label !== lastDay) {
         parts.push({ key: 'day:' + label, html: label });
         lastDay = label;
       }
-      const prio = e.priority || 'normal';
-      const sys = nhBool(e.system);
-      let icon = 'mdi:bell-outline', iconClass = 'i-normal';
-      if (prio === 'critical') { icon = 'mdi:alert-octagon'; iconClass = 'i-critical'; }
-      else if (e.image) { icon = 'mdi:cctv'; iconClass = 'i-camera'; }
-      else if (prio === 'urgent') { icon = 'mdi:alert-circle-outline'; iconClass = 'i-urgent'; }
-      else if (sys) { icon = 'mdi:cog-outline'; iconClass = 'i-system'; }
-      else if (prio === 'quiet') { icon = 'mdi:bell-sleep-outline'; iconClass = 'i-quiet'; }
-      // An icon given when sending replaces the symbol; the colour stays by priority.
-      if (e.icon) icon = e.icon;
-      let badges = '';
-      if (prio === 'critical') badges += `<span class="badge b-critical">${tx.critical}</span>`;
-      else if (prio === 'urgent') badges += `<span class="badge b-urgent">${tx.urgent}</span>`;
-      else if (prio === 'quiet') badges += `<span class="badge b-quiet">${tx.quiet}</span>`;
-      if (sys) badges += `<span class="badge b-system">${tx.system}</span>`;
-      let button = '';
-      if (e.id) {
-        if (e.status === 'confirmed') badges += `<span class="badge b-confirmed">${tx.confirmed}</span>`;
-        else {
-          // Unconfirmed stays confirmable after the repeat window; only the badge tells it ran out.
-          if (e.open_until && new Date(e.open_until) <= now) badges += `<span class="badge b-unconfirmed">${tx.unconfirmed}</span>`;
-          button = `<br><button class="confirm" data-action="confirm" data-id="${nhEscape(e.id)}"><ha-icon icon="mdi:check"></ha-icon>${tx.confirm}</button>`;
-        }
-      }
-      let media = '';
-      // Clip if there is one, otherwise the snapshot
-      const file = nhBool(this._cfg.show_download_button) ? e.video || e.image : '';
-      const download = file ? `<a class="download" data-action="download" href="${nhEscape(file)}" download="${nhEscape(nhFileName(e, file))}" title="${tx.download}" aria-label="${tx.download}"><ha-icon icon="mdi:download"></ha-icon></a>` : '';
-      if (e.video) {
-        media = `<div class="media video" data-action="video"><video src="${nhEscape(e.video)}"${e.image ? ` poster="${nhEscape(e.image)}"` : ''} playsinline webkit-playsinline muted preload="none" disablepictureinpicture disableremoteplayback></video>${e.image ? `<img class="preview" src="${nhEscape(e.image)}" loading="lazy" alt="">` : ''}<div class="play"><span><ha-icon icon="mdi:play"></ha-icon></span></div><div class="track"><div class="progress"></div></div>${download}</div>`;
-      } else if (e.image) {
-        media = `<div class="media image"><a class="open" href="${nhEscape(e.image)}" target="_blank"><img src="${nhEscape(e.image)}" loading="lazy"></a>${download}</div>`;
-      }
-      parts.push({ key: 'e:' + e.time, time: e.time, html: `<div class="row">
-          <div class="icon ${iconClass}"><ha-icon icon="${nhEscape(icon)}"></ha-icon></div>
-          <div class="content"><span class="title">${nhEscape(e.title)}</span>${badges}<br><span class="message">${nhEscape(String(e.message == null ? '' : e.message).trim())}</span>${button}</div>
-          <div class="side">
-            <div class="time">${nhEscape(this._timeLabel(t))}</div>
-            ${this._mayDelete ? `<button class="delete" data-action="delete" title="${tx.delete_title}"><span>${tx.delete_question}</span><ha-icon icon="mdi:delete-outline"></ha-icon></button>` : ''}
-          </div>
-        </div>
-        ${media}` });
+      parts.push(this._entryPart(e, tx, now, nhDay(t) !== today));
     });
-    if (!parts.length) parts.push({ key: 'empty', html: this._failed ? tx.error : tx.empty });
-    return parts;
+    if (!parts.length && !pinnedEntries.length) parts.push({ key: 'empty', cls: 'empty', html: this._failed ? tx.error : tx.empty });
+    const filters = nhBool(this._cfg.show_filters) && chips.length
+      ? [['all', '', null], ...chips].map(([key, icon]) => `<button class="chip${key === this._filter ? ' on' : ''}" data-action="filter" data-filter="${key}">${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ''}${tx['filter_' + key]}${key === 'all' ? ` <b>${rest.length}</b>` : ''}</button>`).join('')
+      : '';
+    return {
+      tx, now, filters, parts, hidden: shown.length - list.length,
+      pinned: pinnedEntries.map((e) => this._pinnedPart(e, tx, now)),
+    };
   }
 
-  // Reconciles the shown elements with the list: unchanged ones stay in place,
-  // only new or changed entries are rebuilt, deleted ones are removed.
-  _render() {
-    if (!this.shadowRoot || !this._cfg) return;
-    const box = this.shadowRoot.querySelector('.list');
+  // Reconciles the shown elements of a container with the wanted parts: unchanged
+  // ones stay in place, only new or changed entries are rebuilt, deleted ones are removed.
+  _reconcile(box, parts) {
     const old = new Map();
     Array.from(box.children).forEach((n) => old.set(n._nhKey, n));
     let pos = 0;
-    this._parts().forEach((part) => {
+    parts.forEach((part) => {
       let n = old.get(part.key);
       if (n && n._nhHtml === part.html) {
         old.delete(part.key);
@@ -378,7 +568,7 @@ class NotificationHubCard extends HTMLElement {
           n.textContent = part.html;
         } else {
           n = document.createElement('div');
-          n.className = part.key === 'empty' ? 'empty' : 'entry';
+          n.className = part.cls;
           if (part.time) n.dataset.time = part.time;
           n.innerHTML = part.html;
         }
@@ -393,8 +583,50 @@ class NotificationHubCard extends HTMLElement {
     while (box.children.length > pos) box.lastElementChild.remove();
   }
 
+  _render() {
+    if (!this.shadowRoot || !this._cfg) return;
+    const sr = this.shadowRoot;
+    const m = this._model();
+    const pill = sr.querySelector('.pill');
+    pill.textContent = m.pinned.length ? nhFormat(m.tx.open_count, { n: m.pinned.length }) : '';
+    pill.hidden = !m.pinned.length;
+    sr.querySelector('.head').hidden = !this._cfg.title && !m.pinned.length;
+    const filters = sr.querySelector('.filters');
+    if (filters._nhHtml !== m.filters) {
+      filters.innerHTML = m.filters;
+      filters._nhHtml = m.filters;
+    }
+    filters.hidden = !m.filters;
+    this._reconcile(sr.querySelector('.pinned'), m.pinned);
+    this._reconcile(sr.querySelector('.list'), m.parts);
+    const more = sr.querySelector('.more');
+    more.textContent = m.hidden > 0 ? nhFormat(m.tx.more, { n: m.hidden }) : '';
+    more.hidden = !(m.hidden > 0);
+    // Times change every minute without rebuilding the entries (a playing clip keeps running)
+    sr.querySelectorAll('.time[data-t]').forEach((el) => {
+      const t = new Date(el.dataset.t);
+      const label = this._timeLabel(t, !!el.dataset.full, m.now);
+      if (el.textContent !== label) el.textContent = label;
+      el.title = this._fullLabel(t);
+    });
+  }
+
+  _setSwipe(swipe, open) {
+    if (open) this.shadowRoot.querySelectorAll('.swipe.open').forEach((s) => { if (s !== swipe) this._setSwipe(s, false); });
+    const wasOpen = swipe.classList.contains('open');
+    swipe.classList.toggle('open', open);
+    const row = swipe.querySelector('.row');
+    row.style.transform = open ? `translateX(${-NH_SWIPE_OPEN}px)` : '';
+    if (!open) {
+      // Keep the red background while the row slides back
+      swipe.classList.add('closing');
+      clearTimeout(swipe._nhClosing);
+      swipe._nhClosing = setTimeout(() => swipe.classList.remove('closing'), wasOpen || row.style.transform ? 250 : 0);
+    }
+  }
+
   _arm(btn) {
-    // First tap arms the button, a second tap within 4 s deletes.
+    // First click arms the button, a second click within 4 s deletes.
     if (btn.classList.contains('armed')) return true;
     this.shadowRoot.querySelectorAll('.armed').forEach((b) => b.classList.remove('armed'));
     btn.classList.add('armed');
@@ -404,18 +636,47 @@ class NotificationHubCard extends HTMLElement {
   }
 
   _click(ev) {
-    const btn = ev.composedPath().find((el) => el.dataset && el.dataset.action);
+    const path = ev.composedPath();
+    const btn = path.find((el) => el.dataset && el.dataset.action);
+    const action = btn && btn.dataset.action;
+    // A click right after swiping a row belongs to the swipe
+    if (this._swipeEnded && Date.now() - this._swipeEnded < 400 && action !== 'delete-now') {
+      ev.preventDefault();
+      return;
+    }
+    // A tap anywhere else closes a row that shows its delete button
+    const open = [...this.shadowRoot.querySelectorAll('.swipe.open')];
+    if (action !== 'delete-now' && open.length) {
+      open.forEach((s) => this._setSwipe(s, false));
+      if (open.some((s) => path.includes(s))) { ev.preventDefault(); return; }
+    }
     // The download link does its default action and must not toggle the clip
-    if (!btn || btn.dataset.action === 'download') return;
+    if (!btn || action === 'download') return;
     ev.preventDefault();
-    if (btn.dataset.action === 'video') {
+    if (action === 'video') {
       if (this._seekEnded && Date.now() - this._seekEnded < 500) return;
       const v = btn.querySelector('video');
       if (v.paused || v.ended) v.play().catch(() => {}); else v.pause();
       return;
     }
+    if (action === 'filter') {
+      this._filter = btn.dataset.filter;
+      this._render();
+      return;
+    }
+    if (action === 'more') {
+      this._showAll = true;
+      this._render();
+      return;
+    }
+    if (action === 'expand') {
+      const entry = btn.closest('.entry');
+      if (entry) this._expanded.add(entry.dataset.time);
+      this._render();
+      return;
+    }
     const tx = nhTexts(this._hass);
-    if (btn.dataset.action === 'confirm') {
+    if (action === 'confirm') {
       if (!this._hass || btn.disabled) return;
       btn.disabled = true;
       btn.lastChild.textContent = tx.confirming;
@@ -426,7 +687,8 @@ class NotificationHubCard extends HTMLElement {
       return;
     }
     if (!this._hass || !this._mayDelete) return;
-    if (!this._arm(btn)) return;
+    // The swipe already was the first step; the mouse button needs two clicks
+    if (action === 'delete' && !this._arm(btn)) return;
     clearTimeout(this._timer);
     const entry = btn.closest('.entry');
     entry.classList.add('removing');
@@ -440,8 +702,10 @@ function nhEditorSchema(tx) {
   return [
     { name: 'title', selector: { text: {} } },
     { name: 'max_entries', selector: { number: { min: 1, max: 500, mode: 'box' } } },
+    { name: 'show_filters', selector: { boolean: {} } },
+    { name: 'compact_older', selector: { boolean: {} } },
     { name: 'show_download_button', selector: { boolean: {} } },
-    { name: 'show_delete_button', selector: { select: { mode: 'dropdown', options: NH_DELETE_OPTIONS.map((value) => ({ value, label: tx[`delete_${value}`] })) } } },
+    { name: 'allow_delete', selector: { select: { mode: 'dropdown', options: NH_DELETE_OPTIONS.map((value) => ({ value, label: tx[`delete_${value}`] })) } } },
   ];
 }
 

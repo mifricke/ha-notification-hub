@@ -6,6 +6,24 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Card: new look. Open critical notifications are pinned on top with a large
+  *Confirm* button and the reminder state; the header counts them. Filter
+  chips (All, Camera, Critical, System), camera name and clip length on the
+  media, small previews for entries of older days (`compact_older`), *Show
+  older* below the list instead of a hard limit, relative times within the
+  last hour and a green tick for confirmed critical notifications.
+- Card: delete by swiping an entry to the left on touch screens; with a mouse
+  the delete button appears while the pointer is over the entry.
+
+### Changed
+
+- Card option `show_delete_button` is renamed to `allow_delete` (same values
+  `admins`, `all`, `none`); the old names keep working and are replaced when
+  the card is edited.
+- Card: `max_entries` sets how many entries are shown before *Show older*.
+
 ## [1.6.0] - 2026-12-14
 
 ### Added
