@@ -13,6 +13,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from custom_components.notification_hub.const import (
@@ -23,6 +24,7 @@ from custom_components.notification_hub.const import (
 )
 from custom_components.notification_hub.location import (
     CACHE_DIR,
+    DataStore,
     data_location,
     move_data,
 )
@@ -90,6 +92,24 @@ def test_locations(hass: HomeAssistant) -> None:
         base / "notification_hub.critical",
         base / "media",
     )
+
+
+def test_store_path_is_set_before_store_init(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Newer Home Assistant versions read ``path`` inside ``Store.__init__``."""
+    original = Store.__init__
+    seen: list[str] = []
+
+    def init(self: Store, *args: Any, **kwargs: Any) -> None:
+        seen.append(self.path)
+        original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Store, "__init__", init)
+    file = data_location(hass, False).history
+    store = DataStore(hass, STORAGE_VERSION, STORAGE_KEY, file)
+    assert seen == [str(file)]
+    assert store.path == str(file)
 
 
 def test_move_data(hass: HomeAssistant) -> None:

@@ -67,8 +67,9 @@ class DataStore(Store[dict[str, Any]]):
 
     def __init__(self, hass: HomeAssistant, version: int, key: str, path: Path) -> None:
         """Initialize the store for the given file."""
-        super().__init__(hass, version, key)
+        # Newer Home Assistant versions read ``path`` inside ``Store.__init__``.
         self._file = path
+        super().__init__(hass, version, key)
 
     @property
     def path(self) -> str:
