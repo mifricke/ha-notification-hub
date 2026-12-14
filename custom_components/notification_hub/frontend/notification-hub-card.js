@@ -127,7 +127,7 @@ ha-card { padding: 16px 16px 6px; overflow: hidden; }
 .confirm[disabled] { opacity: 0.5; cursor: default; }
 h3 { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--secondary-text-color); margin: 6px 2px 2px; }
 h3::after { content: ''; flex: 1; height: 1px; background: var(--nh-line); }
-.list .entry + .entry { border-top: 1px solid var(--nh-line); }
+.list .entry { margin: 0 0 10px; }
 .entry.removing { opacity: 0.35; pointer-events: none; }
 /* Touch: swipe a row to the left to reveal the delete button behind it. */
 .swipe { position: relative; overflow: hidden; border-radius: 12px; margin: 2px 0; }

@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-14
+
+### Fixed
+
+- Card: entries are separated by space again instead of a line.
+
 ## [1.7.0] - 2026-12-14
 
 ### Added
@@ -180,7 +186,8 @@ All notable changes to this project are listed here. The format follows
 
 First stable release.
 
-[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.7.0...main
+[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.7.1...main
+[1.7.1]: https://github.com/mifricke/ha-notification-hub/compare/1.7.0...1.7.1
 [1.7.0]: https://github.com/mifricke/ha-notification-hub/compare/1.6.0...1.7.0
 [1.6.0]: https://github.com/mifricke/ha-notification-hub/compare/1.5.0...1.6.0
 [1.5.0]: https://github.com/mifricke/ha-notification-hub/compare/1.4.0...1.5.0
