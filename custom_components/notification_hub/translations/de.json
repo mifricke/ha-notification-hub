@@ -134,7 +134,7 @@
         },
         "icon": {
           "name": "Symbol",
-          "description": "Optional: Symbol der Nachricht in der Dashboard-Karte und in Android-Pushes, z. B. mdi:garage-open. Ohne Angabe wählt die Karte das Symbol nach Priorität und Bild. iOS zeigt immer das App-Symbol."
+          "description": "Optional: Material-Design-Symbol (mdi:…, z. B. mdi:garage-open), das die Dashboard-Karte statt des automatischen zeigt und das mit dem Push mitgeschickt wird. Symbole anderer Sätze werden abgelehnt, die Companion-Apps können sie nicht anzeigen. Ohne Angabe wählt die Karte das Symbol nach Priorität und Bild."
         },
         "recipients": {
           "name": "Empfänger",

@@ -13,6 +13,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- `notification_hub.send`: `icon` only accepts Material Design Icons
+  (`mdi:…`); the companion apps show these in pushes, icons of other sets not.
+  The note that iOS always shows the app icon is removed.
 - Action editor: fields where "not set" equals a value are always shown with
   that value instead of behind a checkbox: *Record video clip* (on; only acts
   with a camera), *Priority* (Normal), *System message* (off), *Save in

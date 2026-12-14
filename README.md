@@ -132,7 +132,7 @@ limits how many of the stored entries the card displays.
 |---|---|---|
 | `title` | Title (required) | |
 | `message` | Message (required) | |
-| `icon` | Icon such as `mdi:garage-open`, shown in the card instead of the automatic one and in Android pushes. The colour stays by priority | automatic |
+| `icon` | Material Design Icon such as `mdi:garage-open`, shown in the card instead of the automatic one and sent with the push; other icon sets are refused because the companion apps cannot show them. The colour in the card stays by priority | automatic |
 | `recipients` | Companion app devices or notify services (`mobile_app_x` / `notify.mobile_app_x`). Empty = default recipients | |
 | `camera` | Camera whose snapshot is attached | |
 | `video` | Camera only: also record a clip that replaces the image in the history (the push always carries the image). Always shown in the action editor, switched on for new actions | off when left out |
@@ -299,7 +299,7 @@ the same (authenticated connection, image and video paths come signed):
 - Critical pushes use the app's `alarm_stream` channel, which plays the alarm
   sound even in Do Not Disturb. The *Confirm* button works like on iOS.
 - An `icon` given when sending is used as the small notification icon
-  (`notification_icon`). iOS always shows the app icon.
+  (`notification_icon`).
 - The Android support is built from the companion app documentation and has
   not been tested on a device yet. Feedback is welcome.
 

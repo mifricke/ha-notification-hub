@@ -52,7 +52,19 @@ SEND_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_TITLE): cv.string,
         vol.Required(ATTR_MESSAGE): cv.string,
-        vol.Optional(ATTR_ICON): vol.Any(None, "", cv.icon),
+        # Only Material Design Icons: the companion apps know all of them,
+        # icons of other sets are not shown in pushes
+        vol.Optional(ATTR_ICON): vol.Any(
+            None,
+            "",
+            vol.All(
+                cv.icon,
+                vol.Match(
+                    r"^mdi:[a-z0-9]+(-[a-z0-9]+)*$",
+                    msg="Only Material Design Icons are supported, e.g. mdi:garage-open",
+                ),
+            ),
+        ),
         vol.Optional(ATTR_RECIPIENTS, default=list): vol.All(
             cv.ensure_list, [cv.string]
         ),

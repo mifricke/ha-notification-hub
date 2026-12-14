@@ -108,8 +108,8 @@ def build_push_data(
 
     The payload carries the fields of both apps; each app ignores the keys
     of the other platform (``push`` and ``url`` are iOS, ``channel``,
-    ``importance``, ``priority``, ``ttl``, ``clickAction`` and
-    ``notification_icon`` are Android; iOS always shows the app icon).
+    ``importance``, ``priority``, ``ttl`` and ``clickAction`` are Android;
+    ``notification_icon`` takes an mdi icon and is shown by both apps).
     """
     data: dict[str, Any] = {}
     if tap_url:

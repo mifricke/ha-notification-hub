@@ -223,13 +223,14 @@ async def test_icon_in_push_and_history(
     assert _history(setup_entry)[0]["icon"] == ""
 
 
-async def test_invalid_icon_is_rejected(
-    hass: HomeAssistant, phones, setup_entry
-) -> None:
-    """An icon without prefix is refused by the action schema."""
-    with pytest.raises(vol.Invalid):
-        await _send(hass, icon="garage")
+async def test_only_mdi_icons(hass: HomeAssistant, phones, setup_entry) -> None:
+    """Only Material Design Icons are accepted."""
+    for icon in ("garage", "phu:bell", "MDI:garage", "mdi:Garage", "mdi:"):
+        with pytest.raises(vol.Invalid):
+            await _send(hass, icon=icon)
     assert phones.calls == []
+    await _send(hass, icon="mdi:numeric-1-box")
+    assert phones.calls[0].data["data"]["notification_icon"] == "mdi:numeric-1-box"
 
 
 async def test_without_history(hass: HomeAssistant, phones, setup_entry) -> None:
