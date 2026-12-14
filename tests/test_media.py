@@ -95,14 +95,7 @@ def preload_on():
 
 
 async def _send(hass: HomeAssistant, **data):
-    # Clips are recorded only where a test asks for one
-    data = {
-        "title": "Front door",
-        "message": "Doorbell",
-        "camera": CAMERA,
-        "video": False,
-        **data,
-    }
+    data = {"title": "Front door", "message": "Doorbell", "camera": CAMERA, **data}
     response = await hass.services.async_call(
         DOMAIN, "send", data, blocking=True, return_response=True
     )
@@ -221,16 +214,19 @@ async def test_video_failure_keeps_image(
 @pytest.mark.parametrize(
     ("data", "recorded"),
     [
-        ({"camera": CAMERA}, True),
+        ({"camera": CAMERA}, False),
         ({"camera": CAMERA, "video": True}, True),
         ({"camera": CAMERA, "video": False}, False),
         ({}, False),
     ],
 )
-async def test_video_defaults_to_on_with_camera(
+async def test_video_only_when_set(
     hass: HomeAssistant, phones, setup_entry, snapshot, recorder, data, recorded
 ) -> None:
-    """Without ``video`` a clip is recorded whenever a camera is given."""
+    """A clip is recorded only with a camera and ``video: true``.
+
+    The action editor always shows the field, switched on.
+    """
     recorder.done.set()
     await hass.services.async_call(
         DOMAIN, "send", {"title": "t", "message": "m", **data}, blocking=True

@@ -146,7 +146,7 @@
         },
         "video": {
           "name": "Videoclip aufnehmen",
-          "description": "Nur mit Kamera: zusätzlich einen kurzen Clip für den Verlauf aufnehmen (Standard: 5 s Vorlauf vor dem Auslösen plus 10 s danach, einstellbar in den Optionen der Integration). Im Verlauf steht sofort das Bild und wird durch den Clip ersetzt, sobald die Aufnahme fertig ist. Die Push-Nachricht enthält immer das Bild, nicht den Clip. Aus: Es wird kein Clip aufgenommen. Ohne Angabe: an, wenn eine Kamera gewählt ist."
+          "description": "Nur mit Kamera: zusätzlich einen kurzen Clip für den Verlauf aufnehmen (Standard: 5 s Vorlauf vor dem Auslösen plus 10 s danach, einstellbar in den Optionen der Integration). Im Verlauf steht sofort das Bild und wird durch den Clip ersetzt, sobald die Aufnahme fertig ist. Die Push-Nachricht enthält immer das Bild, nicht den Clip. Aus: nur das Bild. Ohne Kamera ohne Wirkung."
         },
         "priority": {
           "name": "Priorität",

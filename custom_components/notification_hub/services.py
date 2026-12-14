@@ -57,8 +57,9 @@ SEND_SCHEMA = vol.Schema(
             cv.ensure_list, [cv.string]
         ),
         vol.Optional(ATTR_CAMERA): vol.Any(None, "", cv.entity_domain("camera")),
-        # Without a value a clip is recorded whenever a camera is given
-        vol.Optional(ATTR_VIDEO): cv.boolean,
+        # The editor always sets it (on by default); a call without it, e.g.
+        # from YAML, records no clip
+        vol.Optional(ATTR_VIDEO, default=False): cv.boolean,
         vol.Optional(ATTR_PRIORITY, default=PRIORITY_NORMAL): vol.In(PRIORITIES),
         vol.Optional(ATTR_SYSTEM, default=False): cv.boolean,
         vol.Optional(ATTR_INTERVAL, default=DEFAULT_INTERVAL): vol.All(
@@ -107,7 +108,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             system=data[ATTR_SYSTEM],
             store=data[ATTR_STORE],
             camera=data.get(ATTR_CAMERA) or None,
-            video=data.get(ATTR_VIDEO, bool(data.get(ATTR_CAMERA))),
+            video=data[ATTR_VIDEO],
             interval_minutes=data[ATTR_INTERVAL],
             max_repeats=data[ATTR_MAX_REPEATS],
         )

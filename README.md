@@ -135,7 +135,7 @@ limits how many of the stored entries the card displays.
 | `icon` | Icon such as `mdi:garage-open`, shown in the card instead of the automatic one and in Android pushes. The colour stays by priority | automatic |
 | `recipients` | Companion app devices or notify services (`mobile_app_x` / `notify.mobile_app_x`). Empty = default recipients | |
 | `camera` | Camera whose snapshot is attached | |
-| `video` | Camera only: also record a clip that replaces the image in the history (the push always carries the image). `false`: no clip | on with a camera, otherwise off |
+| `video` | Camera only: also record a clip that replaces the image in the history (the push always carries the image). Always shown in the action editor, switched on for new actions | off when left out |
 | `priority` | `quiet`, `normal`, `urgent`, `critical` | `normal` |
 | `system_message` | Send to the system recipients only | off |
 | `repeat_interval` | Critical: repeat every … minutes (1–30) | 2 |

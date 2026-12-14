@@ -27,6 +27,9 @@ send:
           filter:
             - domain: camera
     video:
+      # Always shown in the editor and switched on; it only acts with a camera
+      required: true
+      default: true
       selector:
         boolean:
     priority:
