@@ -6,7 +6,9 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
-### Changed
+## [1.7.2] - 2026-12-14
+
+### Fixed
 
 - Card: swiping an entry no longer shows it as a box over a red background;
   its content slides to the left and a rounded delete button grows in from
@@ -192,7 +194,8 @@ All notable changes to this project are listed here. The format follows
 
 First stable release.
 
-[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.7.1...main
+[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.7.2...main
+[1.7.2]: https://github.com/mifricke/ha-notification-hub/compare/1.7.1...1.7.2
 [1.7.1]: https://github.com/mifricke/ha-notification-hub/compare/1.7.0...1.7.1
 [1.7.0]: https://github.com/mifricke/ha-notification-hub/compare/1.6.0...1.7.0
 [1.6.0]: https://github.com/mifricke/ha-notification-hub/compare/1.5.0...1.6.0
