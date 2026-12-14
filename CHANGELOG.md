@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Card option *Show download button* (`show_download`, default on) to hide
+  the download button.
+
 ## [1.5.0] - 2026-12-14
 
 ### Added

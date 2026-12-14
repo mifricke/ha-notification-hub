@@ -242,6 +242,7 @@ type: custom:notification-hub-card
 title: Notifications      # optional
 max_entries: 10           # optional: show only the newest entries (default: all)
 admin_only: true          # show the delete button to administrators only
+show_download: true       # download button on snapshots and clips (default: on)
 ```
 
 The card can also be added and configured from the card picker. How long
@@ -252,7 +253,8 @@ times follow the user's language and 12/24 hour setting.
 A small download button in the top right corner of the media saves the clip
 if the entry has one, otherwise the snapshot. The file is named after the
 title and time of the entry, e.g. `front-door_2026-12-14_18-42.mp4`. While a
-clip plays, the button is hidden. In the companion apps, whether a download
+clip plays, the button is hidden; `show_download: false` (or the switch in
+the card editor) removes it. In the companion apps, whether a download
 is offered depends on the app.
 
 ### Websocket API

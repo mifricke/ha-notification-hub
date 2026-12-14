@@ -329,6 +329,15 @@ test('download button: clip if there is one, otherwise the snapshot', async () =
   assert.equal(res.paused, 'flex');
 });
 
+test('download button can be turned off', async () => {
+  await openPage();
+  const res = await shadow((l) => {
+    const count = (cfg) => { const c = window.mount(cfg); window.push(l); const n = c.shadowRoot.querySelectorAll('.download').length; c.remove(); return n; };
+    return { default: count({}), on: count({ show_download: true }), off: count({ show_download: false }) };
+  }, [entry({ image: '/a.jpg' }), entry({ time: iso(new Date(Date.now() - 1000)), image: '/b.jpg', video: '/b.mp4' })]);
+  assert.deepEqual(res, { default: 2, on: 2, off: 0 });
+});
+
 test('video shows the snapshot again after the end', async () => {
   await openPage();
   const e = entry({ image: '/a.jpg', video: '/a.mp4' });

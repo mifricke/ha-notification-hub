@@ -13,7 +13,7 @@ const NH_TEXTS = {
     delete_title: 'Eintrag löschen', delete_question: 'Löschen?', download: 'Herunterladen',
     empty: 'Noch keine Benachrichtigungen.', error: 'Die Benachrichtigungszentrale ist nicht eingerichtet.',
     title: 'Titel', max_entries: 'Angezeigte Einträge (leer: alle)',
-    admin_only: 'Löschen nur für Administratoren', stub_title: 'Benachrichtigungen',
+    admin_only: 'Löschen nur für Administratoren', show_download: 'Download-Knopf anzeigen', stub_title: 'Benachrichtigungen',
   },
   en: {
     critical: 'Critical', urgent: 'Urgent', quiet: 'Quiet', system: 'System',
@@ -22,12 +22,12 @@ const NH_TEXTS = {
     delete_title: 'Delete entry', delete_question: 'Delete?', download: 'Download',
     empty: 'No notifications yet.', error: 'Notification Hub is not set up.',
     title: 'Title', max_entries: 'Entries shown (empty: all)',
-    admin_only: 'Deleting only for administrators', stub_title: 'Notifications',
+    admin_only: 'Deleting only for administrators', show_download: 'Show download button', stub_title: 'Notifications',
   },
 };
 
 function nhConfig(config) {
-  return Object.assign({ admin_only: true }, config || {});
+  return Object.assign({ admin_only: true, show_download: true }, config || {});
 }
 function nhLanguage(hass) {
   return String((hass && ((hass.locale && hass.locale.language) || hass.language)) || navigator.language || 'en');
@@ -318,7 +318,7 @@ class NotificationHubCard extends HTMLElement {
       }
       let media = '';
       // Clip if there is one, otherwise the snapshot
-      const file = e.video || e.image;
+      const file = nhBool(this._cfg.show_download) ? e.video || e.image : '';
       const download = file ? `<a class="download" data-action="download" href="${nhEscape(file)}" download="${nhEscape(nhFileName(e, file))}" title="${tx.download}" aria-label="${tx.download}"><ha-icon icon="mdi:download"></ha-icon></a>` : '';
       if (e.video) {
         media = `<div class="media video" data-action="video"><video src="${nhEscape(e.video)}"${e.image ? ` poster="${nhEscape(e.image)}"` : ''} playsinline webkit-playsinline muted preload="none" disablepictureinpicture disableremoteplayback></video>${e.image ? `<img class="preview" src="${nhEscape(e.image)}" loading="lazy" alt="">` : ''}<div class="play"><span><ha-icon icon="mdi:play"></ha-icon></span></div><div class="track"><div class="progress"></div></div>${download}</div>`;
@@ -419,6 +419,7 @@ function nhEditorSchema() {
   return [
     { name: 'title', selector: { text: {} } },
     { name: 'max_entries', selector: { number: { min: 1, max: 500, mode: 'box' } } },
+    { name: 'show_download', selector: { boolean: {} } },
     { name: 'admin_only', selector: { boolean: {} } },
   ];
 }
