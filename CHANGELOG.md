@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-14
+
 ### Added
 
 - Option *Include history in backups* (on by default). Off, the history, the
@@ -208,7 +210,8 @@ All notable changes to this project are listed here. The format follows
 
 First stable release.
 
-[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.7.2...main
+[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.8.0...main
+[1.8.0]: https://github.com/mifricke/ha-notification-hub/compare/1.7.2...1.8.0
 [1.7.2]: https://github.com/mifricke/ha-notification-hub/compare/1.7.1...1.7.2
 [1.7.1]: https://github.com/mifricke/ha-notification-hub/compare/1.7.0...1.7.1
 [1.7.0]: https://github.com/mifricke/ha-notification-hub/compare/1.6.0...1.7.0
