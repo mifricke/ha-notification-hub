@@ -150,7 +150,7 @@
         },
         "priority": {
           "name": "Priorität",
-          "description": "Wie stark die Nachricht auf dem iPhone auffällt. Dringend und Kritisch müssen in den iOS-Mitteilungseinstellungen der HA-App erlaubt sein. Ohne Angabe: Normal."
+          "description": "Wie stark die Nachricht auf dem iPhone auffällt. Dringend und Kritisch müssen in den iOS-Mitteilungseinstellungen der HA-App erlaubt sein."
         },
         "system_message": {
           "name": "Systemnachricht",
@@ -166,7 +166,7 @@
         },
         "save_to_history": {
           "name": "Im Verlauf speichern",
-          "description": "Nachricht in den Benachrichtigungsverlauf eintragen. Aus = nur Push, kein Eintrag. Ohne Angabe: an."
+          "description": "Nachricht in den Benachrichtigungsverlauf eintragen. Aus = nur Push, kein Eintrag."
         }
       }
     },

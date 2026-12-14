@@ -13,9 +13,11 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
-- `notification_hub.send`: the field `video` (*Record video clip*) is always
-  shown in the action editor and switched on for new actions; it only acts
-  with a camera. A call without `video` (e.g. in YAML) still records no clip.
+- Action editor: fields where "not set" equals a value are always shown with
+  that value instead of behind a checkbox: *Record video clip* (on; only acts
+  with a camera), *Priority* (Normal), *System message* (off), *Save in
+  history* (on) and, for deleting, *All* (off). A call without them (e.g. in
+  YAML) behaves as before; without `video` no clip is recorded.
 - Card option `admin_only` is renamed to `show_delete_button` with the values
   `admins` (default), `all` and `none`; `none` hides the delete button for
   everyone. `admin_only: true/false` keeps working and is replaced when the

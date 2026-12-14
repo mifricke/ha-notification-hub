@@ -32,7 +32,11 @@ send:
       default: true
       selector:
         boolean:
+    # Fields whose "not set" equals a value are always shown with that value;
+    # the others keep their checkbox because "not set" has its own meaning.
     priority:
+      required: true
+      default: normal
       selector:
         select:
           mode: list
@@ -43,6 +47,8 @@ send:
             - urgent
             - critical
     system_message:
+      required: true
+      default: false
       selector:
         boolean:
     repeat_interval:
@@ -60,6 +66,8 @@ send:
           max: 50
           mode: box
     save_to_history:
+      required: true
+      default: true
       selector:
         boolean:
 
@@ -77,5 +85,7 @@ delete:
       selector:
         text:
     all:
+      required: true
+      default: false
       selector:
         boolean:
