@@ -42,7 +42,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 DATA_CARD_URL = f"{DOMAIN}_card_url"
 
 # Daily removal of old snapshots and clips
-CLEANUP_HOUR = 3
+# The age and count limits are applied every hour at this minute
 CLEANUP_MINUTE = 17
 
 type NotificationHubConfigEntry = ConfigEntry[NotificationHub]
@@ -82,11 +82,9 @@ async def async_setup_entry(
         await hub.async_cleanup()
 
     entry.async_on_unload(
-        async_track_time_change(
-            hass, _async_cleanup, hour=CLEANUP_HOUR, minute=CLEANUP_MINUTE, second=0
-        )
+        async_track_time_change(hass, _async_cleanup, minute=CLEANUP_MINUTE, second=0)
     )
-    # Also clean up once after start, in case Home Assistant was off at night
+    # Also clean up once after start, e.g. after the limits were changed
     entry.async_create_background_task(
         hass, _async_cleanup(), "notification_hub media cleanup"
     )

@@ -339,21 +339,21 @@ async def test_cleanup_removes_old_files(hass: HomeAssistant, setup_entry) -> No
     assert new.exists() and foreign.exists()
 
 
-async def test_daily_cleanup_runs_at_night(
+async def test_cleanup_runs_hourly(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, setup_entry
 ) -> None:
-    """The cleanup runs daily at 03:17 with the configured age."""
+    """The cleanup runs every hour at minute 17 with the configured age."""
     with patch(
         "custom_components.notification_hub.hub.async_cleanup_media", return_value=[]
     ) as cleanup:
         now = dt_util.now()
-        target = now.replace(hour=3, minute=17, second=0, microsecond=0)
+        target = now.replace(minute=17, second=0, microsecond=0)
         if target <= now:
-            target += timedelta(days=1)
+            target += timedelta(hours=1)
         freezer.move_to(target)
         async_fire_time_changed(hass, target)
         await hass.async_block_till_done()
-    cleanup.assert_called_once_with(hass, 30)
+    cleanup.assert_called_once_with(hass, 30, set())
 
 
 async def test_preload_stream_lookup_with_camera_component(hass: HomeAssistant) -> None:
@@ -378,7 +378,7 @@ async def test_cleanup_also_runs_after_start(
     ) as cleanup:
         await hass.config_entries.async_reload(setup_entry.entry_id)
         await hass.async_block_till_done()
-    cleanup.assert_called_once_with(hass, 30)
+    cleanup.assert_called_once_with(hass, 30, set())
 
 
 async def test_cleanup_drops_orphaned_media_from_history(
@@ -425,24 +425,58 @@ async def test_retention_removes_old_entries_with_files(
     assert [p.name for p in media_dir(hass).iterdir()] == [files["new"]]
 
 
-async def test_retention_keeps_open_critical(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, phones, setup_entry
+async def test_limits_keep_unconfirmed_critical_with_files(
+    hass: HomeAssistant, setup_entry
 ) -> None:
-    """An entry is not removed while it can still be confirmed."""
-    history = setup_entry.runtime_data.history
+    """Unconfirmed critical entries and their files outlive both limits.
+
+    Once confirmed, the next cleanup removes them like any other entry.
+    """
+    hub = setup_entry.runtime_data
+    history = hub.history
+    history.max_entries = 2
     now = dt_util.now()
-    history.async_add(
-        new_entry(
-            time=history.unique_time(now - timedelta(days=40)),
-            title="open",
-            message="m",
-            priority="critical",
-            notification_id="notification_x",
-            open_until=(now + timedelta(minutes=10)).isoformat(),
+    names = {}
+    for title, age, nid in (
+        ("expired", 40, "notification_a"),
+        ("old", 39, ""),
+        ("new", 1, ""),
+    ):
+        name = f"2026{age:04d}_000000_{age:010d}.jpg"
+        path = media_dir(hass) / name
+        path.write_bytes(JPEG)
+        stamp = (now - timedelta(days=age)).timestamp()
+        os.utime(path, (stamp, stamp))
+        names[title] = name
+        history.async_add(
+            new_entry(
+                time=history.unique_time(now - timedelta(days=age)),
+                title=title,
+                message="m",
+                priority="critical" if nid else "normal",
+                notification_id=nid,
+                open_until=(now - timedelta(days=age - 1)).isoformat() if nid else "",
+                image=f"/api/notification_hub/media/{name}",
+            )
         )
+    # The count limit already dropped "old" instead of the critical entry
+    assert [e["title"] for e in history.entries] == ["new", "expired"]
+
+    await hub.async_cleanup()
+    await hass.async_block_till_done()
+    assert [e["title"] for e in history.entries] == ["new", "expired"]
+    assert sorted(p.name for p in media_dir(hass).iterdir()) == sorted(
+        [names["new"], names["expired"]]
     )
-    assert history.async_remove_older(now - timedelta(days=30)) == 0
-    assert [e["title"] for e in history.entries] == ["open"]
+
+    # Still confirmable after its repeat window, then removed by the age limit
+    await hass.services.async_call(
+        DOMAIN, "confirm", {"id": "notification_a"}, blocking=True
+    )
+    await hub.async_cleanup()
+    await hass.async_block_till_done()
+    assert [e["title"] for e in history.entries] == ["new"]
+    assert [p.name for p in media_dir(hass).iterdir()] == [names["new"]]
 
 
 async def test_deleting_entries_deletes_their_media(

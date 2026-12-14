@@ -72,6 +72,31 @@ async def test_add_limit_update_remove(hass: HomeAssistant) -> None:
     assert seen[-1] == []
 
 
+async def test_count_limit_skips_unconfirmed_critical(hass: HomeAssistant) -> None:
+    """The count limit drops the oldest other entries; confirmed ones go too."""
+    history = NotificationHistory(hass, 3)
+    await history.async_load()
+    _entry(history, "critical", notification_id="notification_1", priority="critical")
+    for i in range(4):
+        _entry(history, f"n{i}")
+    assert [e["title"] for e in history.entries] == ["n3", "n2", "critical"]
+
+    # Only unconfirmed critical entries left: the newest entry still stays
+    tight = NotificationHistory(hass, 1)
+    await tight.async_load()
+    _entry(tight, "c", notification_id="notification_2", priority="critical")
+    _entry(tight, "n")
+    assert [e["title"] for e in tight.entries] == ["n", "c"]
+
+    history.async_update(lambda e: e["id"] == "notification_1", {"status": "confirmed"})
+    assert history.async_trim() == 0
+    _entry(history, "n4")
+    assert [e["title"] for e in history.entries] == ["n4", "n3", "n2"]
+    history.max_entries = 2
+    assert history.async_trim() == 1
+    assert [e["title"] for e in history.entries] == ["n4", "n3"]
+
+
 async def test_entries_are_copies(hass: HomeAssistant) -> None:
     """Callers cannot change stored entries by accident."""
     history = NotificationHistory(hass, 5)

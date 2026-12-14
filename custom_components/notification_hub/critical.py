@@ -17,7 +17,6 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONFIRM_ACTION_PREFIX,
     E_ID,
-    E_OPEN_UNTIL,
     E_STATUS,
     E_STATUS_TIME,
     E_TITLE,
@@ -31,6 +30,7 @@ from .const import (
     STORAGE_VERSION,
 )
 from .sender import async_send_all
+from .store import is_unconfirmed
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -226,15 +226,15 @@ class CriticalManager:
         )
 
     def _history_open(self, notification_id: str) -> bool:
-        """Return whether the history has an entry with this id still open."""
-        now = dt_util.now()
-        for entry in self.history.entries:
-            if entry[E_ID] != notification_id or entry[E_STATUS]:
-                continue
-            until = dt_util.parse_datetime(entry.get(E_OPEN_UNTIL) or "")
-            if until is not None and until > now:
-                return True
-        return False
+        """Return whether the history has this id unconfirmed.
+
+        Also after the repeat window has passed: such entries stay until they
+        are confirmed, so confirming must remain possible.
+        """
+        return any(
+            e[E_ID] == notification_id and is_unconfirmed(e)
+            for e in self.history.entries
+        )
 
     def can_confirm(self, notification_id: str) -> bool:
         """Return whether the id belongs to an open critical notification."""

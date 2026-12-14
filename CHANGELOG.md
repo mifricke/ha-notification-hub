@@ -15,6 +15,18 @@ All notable changes to this project are listed here. The format follows
   notifications are pushed, recorded in the history and get a camera snapshot.
   All others are dropped completely. The state survives restarts.
 
+### Changed
+
+- History limits: the maximum number of entries and the maximum age now work
+  the same way. Whichever is reached first deletes the oldest entries together
+  with their snapshots and clips. Unconfirmed critical notifications are never
+  deleted by a limit; once confirmed, they are removed like any other entry.
+  The settings are renamed to *Maximum number of entries* and *Maximum age of
+  entries*.
+- The age limit is applied every hour instead of once a night.
+- Critical notifications can still be confirmed after their repetitions have
+  ended; the card keeps the *Confirm* button next to the *Unconfirmed* badge.
+
 ## [1.3.0] - 2026-12-13
 
 ### Added

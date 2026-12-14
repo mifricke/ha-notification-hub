@@ -34,7 +34,7 @@ notification history and a dashboard card – set up entirely from the UI.
 - **Default and system recipients** configured in the integration options.
 - **History** stored in Home Assistant's storage (no template sensor, no
   recorder exclusion, no 16 KB attribute limit), newest first, limited by a
-  retention time and a maximum number of entries.
+  maximum age and a maximum number of entries (see *History limits*).
 - **Sensors:** number of history entries, time of the last notification, number
   of open critical notifications.
 - **Do not disturb** switch: holds back every push except critical ones.
@@ -58,8 +58,7 @@ notification history and a dashboard card – set up entirely from the UI.
   external base URL is configured, pushes get an absolute signed link instead
   (valid for 24 hours, or for the whole repeat window of a critical
   notification).
-  Entries older than the retention time are deleted together with their
-  files every night at 03:17 and once after Home Assistant starts.
+  Entries removed by the history limits take their files with them.
 - **Server-side admin check** for deleting history entries (can be turned off).
 - **Diagnostics** for bug reports: settings and counts, without texts,
   addresses or device names.
@@ -95,11 +94,30 @@ All settings are changed later via *Settings → Devices & services → Notifica
 | System recipients | – | Devices for system messages and the last fallback if no other recipient is left |
 | Tap target | – | View opened when tapping the push, e.g. `/dashboard-home/messages` |
 | External base URL | empty | Only needed if images in pushes stay empty: pushes then carry an absolute signed URL with this address (`http://` or `https://`) instead of a relative path |
-| Maximum history entries | 50 | Older entries are removed |
-| Keep entries, images and videos | 30 days | Older entries are deleted nightly together with their snapshots and clips; open critical notifications stay until their confirmation window has passed |
+| Maximum number of entries | 50 | The oldest entries above this number are deleted with their snapshots and clips (see *History limits*) |
+| Maximum age of entries | 30 days | Older entries are deleted every hour with their snapshots and clips (see *History limits*) |
 | Recording time after trigger | 10 s | Seconds recorded after the trigger |
 | Lookback before trigger | 5 s | Seconds before the trigger, placed in front of the clip automatically (needs *Preload stream*); the clip is about 10 s + 5 s = 15 s long |
 | Deleting only for administrators | on | Checked on the server for the delete action |
+
+### History limits
+
+The history has two limits, set in the integration options. Whichever is
+reached first deletes first:
+
+- **Maximum number of entries:** when a new entry exceeds it, the oldest
+  entries are deleted.
+- **Maximum age of entries:** older entries are deleted every hour (at minute
+  17) and once after Home Assistant starts.
+
+Both delete the whole entry together with its snapshot and clip. Critical
+notifications that nobody has confirmed are never deleted by a limit; they
+still count towards the number, so other entries go in their place. Once
+confirmed, the next cleanup removes them like any other entry. Deleting by
+hand (card or `notification_hub.delete`) always works.
+
+The dashboard card's *Entries shown* option is independent of this: it only
+limits how many of the stored entries the card displays.
 
 ## Actions
 
@@ -120,9 +138,11 @@ All settings are changed later via *Settings → Devices & services → Notifica
 | `save_to_history` | Record in the history | on |
 
 A critical notification is sent right away and then every `repeat_interval`
-minutes until it is confirmed, at most `max_repeats` times. It can be confirmed
-until `repeat_interval × max_repeats` after the start. If no recipient is left
-after resolving, it is only recorded in the history and not repeated.
+minutes until it is confirmed, at most `max_repeats` times. After the last
+repetition it stays unconfirmed in the history and can still be confirmed
+there (card button, action or the push's button); no further push is sent. If
+no recipient is left after resolving, it is only recorded in the history and
+not repeated.
 
 With a camera, a normal push waits up to 10 seconds for the snapshot, a
 critical one at most 4 seconds; without a snapshot the push goes out without

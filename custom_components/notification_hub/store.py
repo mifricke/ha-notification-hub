@@ -72,6 +72,15 @@ def new_entry(
     }
 
 
+def is_unconfirmed(entry: dict[str, Any]) -> bool:
+    """Return whether the entry is a critical notification nobody confirmed.
+
+    Such entries stay in the history until they are confirmed (or deleted
+    by hand); the age and count limits skip them.
+    """
+    return bool(entry.get(E_ID)) and not entry.get(E_STATUS)
+
+
 def normalize_entry(entry: dict[str, Any]) -> dict[str, Any]:
     """Return the entry with every field present, as stored or by default."""
     defaults = new_entry(time=str(entry.get(E_TIME, "")), title="", message="")
@@ -98,9 +107,8 @@ class NotificationHistory:
         self._entries = [
             normalize_entry(e) for e in entries if isinstance(e, dict) and e.get(E_TIME)
         ]
-        if len(self._entries) > self.max_entries:
-            self._removed(self._entries[self.max_entries :])
-            del self._entries[self.max_entries :]
+        if removed := self._trim():
+            self._removed(removed)
             self._schedule_save()
 
     async def async_flush(self) -> None:
@@ -135,10 +143,37 @@ class NotificationHistory:
     def async_add(self, entry: dict[str, Any]) -> dict[str, Any]:
         """Insert a new entry at the top and trim the list."""
         self._entries.insert(0, dict(entry))
-        self._removed(self._entries[self.max_entries :])
-        del self._entries[self.max_entries :]
+        self._removed(self._trim())
         self._changed()
         return dict(entry)
+
+    @callback
+    def async_trim(self) -> int:
+        """Apply the count limit, e.g. after critical entries were confirmed."""
+        removed = self._trim()
+        if removed:
+            self._removed(removed)
+            self._changed()
+        return len(removed)
+
+    def _trim(self) -> list[dict[str, Any]]:
+        """Drop the oldest entries above the count limit and return them.
+
+        Unconfirmed critical entries are kept and count towards the limit, so
+        other entries go in their place. The newest entry is never dropped.
+        """
+        excess = len(self._entries) - self.max_entries
+        if excess <= 0:
+            return []
+        removed: list[dict[str, Any]] = []
+        for entry in reversed(self._entries[1:]):
+            if len(removed) == excess:
+                break
+            if not is_unconfirmed(entry):
+                removed.append(entry)
+        drop = {id(e) for e in removed}
+        self._entries = [e for e in self._entries if id(e) not in drop]
+        return removed
 
     @callback
     def async_update(
@@ -167,15 +202,11 @@ class NotificationHistory:
 
     @callback
     def async_remove_older(self, cutoff: datetime) -> int:
-        """Remove entries older than the cutoff, except open critical ones."""
-        now = dt_util.now()
+        """Remove entries older than the cutoff, except unconfirmed critical ones."""
 
         def _expired(entry: dict[str, Any]) -> bool:
             time = dt_util.parse_datetime(entry[E_TIME])
-            if time is None or time >= cutoff:
-                return False
-            until = dt_util.parse_datetime(entry.get(E_OPEN_UNTIL) or "")
-            return not (until and until > now and not entry.get(E_STATUS))
+            return time is not None and time < cutoff and not is_unconfirmed(entry)
 
         removed = [e for e in self._entries if _expired(e)]
         if not removed:

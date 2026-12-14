@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from datetime import datetime, timedelta
 from http import HTTPStatus
 import logging
@@ -256,10 +256,12 @@ class CardSigner:
         return result
 
 
-async def async_cleanup_media(hass: HomeAssistant, max_age_days: int) -> list[str]:
+async def async_cleanup_media(
+    hass: HomeAssistant, max_age_days: int, keep: Collection[str] = ()
+) -> list[str]:
     """Delete snapshots and clips older than the given number of days.
 
-    Returns the names of the deleted files.
+    Files named in ``keep`` stay. Returns the names of the deleted files.
     """
     folder = media_dir(hass)
     cutoff = time.time() - max_age_days * 86400
@@ -272,6 +274,8 @@ async def async_cleanup_media(hass: HomeAssistant, max_age_days: int) -> list[st
             if not path.is_file():
                 continue
             if not (MEDIA_FILE_RE.match(path.name) or path.name.endswith(".tmp")):
+                continue
+            if path.name in keep:
                 continue
             try:
                 if path.stat().st_mtime < cutoff:

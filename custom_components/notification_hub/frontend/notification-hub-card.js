@@ -292,8 +292,11 @@ class NotificationHubCard extends HTMLElement {
       let button = '';
       if (e.id) {
         if (e.status === 'confirmed') badges += `<span class="badge b-confirmed">${tx.confirmed}</span>`;
-        else if (e.open_until && new Date(e.open_until) > now) button = `<br><button class="confirm" data-action="confirm" data-id="${nhEscape(e.id)}"><ha-icon icon="mdi:check"></ha-icon>${tx.confirm}</button>`;
-        else if (e.open_until) badges += `<span class="badge b-unconfirmed">${tx.unconfirmed}</span>`;
+        else {
+          // Unconfirmed stays confirmable after the repeat window; only the badge tells it ran out.
+          if (e.open_until && new Date(e.open_until) <= now) badges += `<span class="badge b-unconfirmed">${tx.unconfirmed}</span>`;
+          button = `<br><button class="confirm" data-action="confirm" data-id="${nhEscape(e.id)}"><ha-icon icon="mdi:check"></ha-icon>${tx.confirm}</button>`;
+        }
       }
       let media = '';
       if (e.video) {

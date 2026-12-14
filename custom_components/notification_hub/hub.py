@@ -50,7 +50,7 @@ from .sender import (
     confirm_title,
     resolve_recipients,
 )
-from .store import NotificationHistory, new_entry
+from .store import NotificationHistory, is_unconfirmed, new_entry
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -280,15 +280,24 @@ class NotificationHub:
             )
 
     async def async_cleanup(self) -> None:
-        """Remove entries and files older than the retention time.
+        """Apply the age and count limits to the history and the media files.
 
-        Entries leave the history together with their files. Files without an
-        entry (e.g. of notifications not kept in the history) are deleted by
-        age; should an entry still point to one, its image or video is cleared.
+        Entries leave the history together with their files; unconfirmed
+        critical entries stay with theirs. Files without an entry (e.g. of
+        notifications not kept in the history) are deleted by age; should an
+        entry still point to one, its image or video is cleared.
         """
         days = int(self.options.get(CONF_RETENTION_DAYS, DEFAULT_RETENTION_DAYS))
         self.history.async_remove_older(dt_util.now() - timedelta(days=days))
-        removed = set(await async_cleanup_media(self.hass, days))
+        self.history.async_trim()
+        keep = {
+            name
+            for e in self.history.entries
+            if is_unconfirmed(e)
+            for key in (E_IMAGE, E_VIDEO)
+            if (name := media_name(e.get(key) or ""))
+        }
+        removed = set(await async_cleanup_media(self.hass, days, keep))
         if not removed:
             return
         for key in (E_IMAGE, E_VIDEO):

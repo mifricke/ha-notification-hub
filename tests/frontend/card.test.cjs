@@ -351,7 +351,8 @@ test('confirm button: open, confirming, failure, confirmed, expired', async () =
     { ...open, status: 'confirmed', status_time: iso(new Date()) },
     { ...open, time: iso(new Date(now - 5000)), open_until: iso(new Date(now - 1000)) },
   ]);
-  assert.deepEqual(badges, [[['Kritisch', 'Bestätigt'], false], [['Kritisch', 'Unbestätigt'], false]]);
+  // Unconfirmed after the repeat window: badge plus a confirm button that still works
+  assert.deepEqual(badges, [[['Kritisch', 'Bestätigt'], false], [['Kritisch', 'Unbestätigt'], true]]);
 });
 
 test('English UI for non-German users', async () => {
