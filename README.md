@@ -39,6 +39,8 @@ notification history and a dashboard card – set up entirely from the UI.
   of open critical notifications.
 - **Do not disturb** switch: holds back every push except critical ones.
   Notifications are still recorded in the history.
+- **Privacy mode** switch: suppresses push, history entry and camera snapshot
+  of every notification except critical ones.
 - **Dashboard card** `custom:notification-hub-card`, loaded automatically by the
   integration (no dashboard resource needed): day headings, icons and badges per
   priority (or an icon given when sending), two-tap delete, video player, confirm button for critical
@@ -148,17 +150,22 @@ users).
 Deletes one history entry (`time`: the entry's time stamp) or all entries
 (`all: true`).
 
-## Do not disturb
+## Do not disturb and privacy mode
 
-The switch *Do not disturb* (*Nicht stören* in German; in an English setup
-`switch.notification_hub_do_not_disturb`) turns pushes off without changing any
-automation:
+Two switches hold back notifications without changing any automation. Both
+keep their state across restarts and can be switched by automations, e.g. at
+night, while on holiday or while guests are there. **Critical notifications
+are never held back:** they are pushed, recorded and repeated until confirmed.
 
-- While it is on, quiet, normal and urgent notifications and system messages
-  are not pushed. They are still recorded in the history and shown in the card.
-- Critical notifications are always pushed and repeated until confirmed.
-- The switch keeps its state across restarts. It can be switched by
-  automations, e.g. at night or while on holiday.
+| | Push | History entry | Camera snapshot and clip |
+|---|---|---|---|
+| *Do not disturb* (*Nicht stören*) | no | yes | yes |
+| *Privacy mode* (*Privatsphäre-Modus*) | no | no | no |
+
+This applies to quiet, normal and urgent notifications and to system messages.
+In an English setup the switches are `switch.notification_hub_do_not_disturb`
+and `switch.notification_hub_privacy_mode`. A notification suppressed by the
+privacy mode returns an empty `id` and `time`.
 
 ## Events
 
@@ -268,6 +275,7 @@ the same (authenticated connection, image and video paths come signed):
 | “Custom element not found: notification-hub-card” | Reload the page once after installing or updating; check that the integration is set up. |
 | Clip starts only at the trigger | Turn on *Preload stream* for the camera (a repair hint points this out). |
 | No push arrives, but the history has the entry | Check whether *Do not disturb* is on. |
+| Neither push nor history entry | Check whether *Privacy mode* is on. |
 | No recipient | The log names skipped recipients; set default and system recipients in the settings. |
 | Anything else | Download the diagnostics (*Settings → Devices & services → Notification Hub → ⋮ → Download diagnostics*) and attach them to an issue. |
 

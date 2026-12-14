@@ -11,6 +11,9 @@ All notable changes to this project are listed here. The format follows
 - Switch *Do not disturb* (*Nicht stören*): while on, only critical
   notifications are pushed. All others are still recorded in the history. The
   state survives restarts.
+- Switch *Privacy mode* (*Privatsphäre-Modus*): while on, only critical
+  notifications are pushed, recorded in the history and get a camera snapshot.
+  All others are dropped completely. The state survives restarts.
 
 ## [1.3.0] - 2026-12-13
 

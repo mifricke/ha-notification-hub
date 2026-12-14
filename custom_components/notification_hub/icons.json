@@ -9,6 +9,10 @@
       "do_not_disturb": {
         "default": "mdi:bell-off-outline",
         "state": { "off": "mdi:bell-outline" }
+      },
+      "privacy_mode": {
+        "default": "mdi:incognito",
+        "state": { "off": "mdi:incognito-off" }
       }
     }
   },

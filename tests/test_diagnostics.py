@@ -38,3 +38,4 @@ async def test_diagnostics_hide_private_data(
     assert result["history"]["by_priority"] == {"urgent": 1}
     assert result["open_critical"] == 0
     assert result["do_not_disturb"] is False
+    assert result["privacy_mode"] is False

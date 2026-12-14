@@ -94,8 +94,10 @@ class NotificationHub:
         self.entry = entry
         self.history = history
         self.critical = CriticalManager(hass, entry, history)
-        # Set by the do-not-disturb switch: only critical pushes go out
+        # Set by the mode switches; critical notifications ignore both.
+        # Do not disturb: no push. Privacy mode: no push and no history entry.
         self.do_not_disturb = False
+        self.privacy_mode = False
         history.on_removed = self._entries_removed
 
     @property
@@ -123,6 +125,11 @@ class NotificationHub:
 
     async def async_send(self, request: SendRequest) -> dict[str, Any]:
         """Send a notification and record it in the history."""
+        if self.privacy_mode and request.priority != PRIORITY_CRITICAL:
+            # Nothing is pushed, recorded or captured from a camera
+            _LOGGER.debug("Privacy mode is on, '%s' suppressed", request.title)
+            return {"id": "", "time": ""}
+
         services = self.resolve_services(request.recipients, request.system)
         if not services:
             _LOGGER.warning(

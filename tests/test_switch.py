@@ -1,9 +1,11 @@
-"""Tests for the do-not-disturb switch."""
+"""Tests for the do-not-disturb and privacy mode switches."""
 
 from __future__ import annotations
 
 import asyncio
+from unittest.mock import patch
 
+import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     mock_restore_cache,
@@ -15,11 +17,12 @@ from homeassistant.core import HomeAssistant, State
 from custom_components.notification_hub.const import DOMAIN
 
 SWITCH = "switch.notification_hub_do_not_disturb"
+PRIVACY = "switch.notification_hub_privacy_mode"
 
 
-async def _switch(hass: HomeAssistant, service: str) -> None:
+async def _switch(hass: HomeAssistant, service: str, entity_id: str = SWITCH) -> None:
     await hass.services.async_call(
-        "switch", service, {ATTR_ENTITY_ID: SWITCH}, blocking=True
+        "switch", service, {ATTR_ENTITY_ID: entity_id}, blocking=True
     )
 
 
@@ -69,17 +72,60 @@ async def test_do_not_disturb_holds_back_all_but_critical(
     assert phones.sent_to() == ["mobile_app_phone_a"]
 
 
-async def test_do_not_disturb_survives_restart(
-    hass: HomeAssistant, phones, options
+async def test_privacy_mode_suppresses_all_but_critical(
+    hass: HomeAssistant, phones, setup_entry
+) -> None:
+    """While on, only critical notifications are pushed, recorded and captured."""
+    history = setup_entry.runtime_data.history
+    assert hass.states.get(PRIVACY).state == STATE_OFF
+    await _switch(hass, "turn_on", PRIVACY)
+    assert hass.states.get(PRIVACY).state == STATE_ON
+
+    with patch(
+        "custom_components.notification_hub.hub.async_save_snapshot",
+        return_value=False,
+    ) as snapshot:
+        for priority in ("quiet", "normal", "urgent"):
+            response = await _send(
+                hass, priority=priority, camera="camera.door", video=True
+            )
+            assert response == {"id": "", "time": ""}
+        await _send(hass, system_message=True)
+        assert phones.calls == []
+        assert history.entries == []
+        snapshot.assert_not_called()
+
+        response = await _send(hass, priority="critical", camera="camera.door")
+        snapshot.assert_called_once()
+    assert phones.sent_to() == ["mobile_app_phone_a"]
+    assert [e["id"] for e in history.entries] == [response["id"]]
+    await hass.services.async_call(
+        DOMAIN, "confirm", {"id": response["id"]}, blocking=True
+    )
+
+    await hass.async_block_till_done()
+    await _switch(hass, "turn_off", PRIVACY)
+    phones.calls.clear()
+    await _send(hass)
+    assert phones.sent_to() == ["mobile_app_phone_a"]
+    assert len(history.entries) == 2
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "attribute"),
+    [(SWITCH, "do_not_disturb"), (PRIVACY, "privacy_mode")],
+)
+async def test_switches_survive_restart(
+    hass: HomeAssistant, phones, options, entity_id: str, attribute: str
 ) -> None:
     """The last state is restored when Home Assistant starts."""
-    mock_restore_cache(hass, [State(SWITCH, STATE_ON)])
+    mock_restore_cache(hass, [State(entity_id, STATE_ON)])
     entry = MockConfigEntry(domain=DOMAIN, data={}, options=options)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert hass.states.get(SWITCH).state == STATE_ON
-    assert entry.runtime_data.do_not_disturb is True
+    assert hass.states.get(entity_id).state == STATE_ON
+    assert getattr(entry.runtime_data, attribute) is True
     await _send(hass)
     assert phones.calls == []
