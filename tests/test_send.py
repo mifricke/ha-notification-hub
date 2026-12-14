@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 
 import pytest
-import voluptuous as vol
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
@@ -226,11 +225,16 @@ async def test_icon_in_push_and_history(
 async def test_only_mdi_icons(hass: HomeAssistant, phones, setup_entry) -> None:
     """Only Material Design Icons are accepted."""
     for icon in ("garage", "phu:bell", "MDI:garage", "mdi:Garage", "mdi:"):
-        with pytest.raises(vol.Invalid):
+        with pytest.raises(ServiceValidationError) as err:
             await _send(hass, icon=icon)
+        assert err.value.translation_key == "invalid_icon"
+        assert err.value.translation_placeholders == {"icon": icon}
     assert phones.calls == []
+    assert _history(setup_entry) == []
+    await _send(hass, icon="")
     await _send(hass, icon="mdi:numeric-1-box")
-    assert phones.calls[0].data["data"]["notification_icon"] == "mdi:numeric-1-box"
+    assert "notification_icon" not in phones.calls[0].data["data"]
+    assert phones.calls[-1].data["data"]["notification_icon"] == "mdi:numeric-1-box"
 
 
 async def test_without_history(hass: HomeAssistant, phones, setup_entry) -> None:

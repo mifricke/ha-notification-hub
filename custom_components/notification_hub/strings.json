@@ -107,6 +107,9 @@
     },
     "unknown_id": {
       "message": "No open critical notification with id {id}."
+    },
+    "invalid_icon": {
+      "message": "“{icon}” is not a Material Design Icon. Only icons of the form mdi:name can be used (e.g. mdi:garage-open), the companion apps cannot show icons of other sets."
     }
   },
   "selector": {

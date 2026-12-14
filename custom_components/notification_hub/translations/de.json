@@ -107,6 +107,9 @@
     },
     "unknown_id": {
       "message": "Keine offene kritische Meldung mit der Kennung {id}."
+    },
+    "invalid_icon": {
+      "message": "„{icon}“ ist kein Material-Design-Symbol. Es können nur Symbole der Form mdi:name verwendet werden (z. B. mdi:garage-open), andere Symbolsätze können die Companion-Apps nicht anzeigen."
     }
   },
   "selector": {

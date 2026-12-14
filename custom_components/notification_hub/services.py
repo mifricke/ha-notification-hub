@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 import voluptuous as vol
@@ -52,19 +53,9 @@ SEND_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_TITLE): cv.string,
         vol.Required(ATTR_MESSAGE): cv.string,
-        # Only Material Design Icons: the companion apps know all of them,
-        # icons of other sets are not shown in pushes
-        vol.Optional(ATTR_ICON): vol.Any(
-            None,
-            "",
-            vol.All(
-                cv.icon,
-                vol.Match(
-                    r"^mdi:[a-z0-9]+(-[a-z0-9]+)*$",
-                    msg="Only Material Design Icons are supported, e.g. mdi:garage-open",
-                ),
-            ),
-        ),
+        # Checked in the action itself, so a wrong icon gets a translated
+        # message instead of a schema error
+        vol.Optional(ATTR_ICON): vol.Any(None, cv.string),
         vol.Optional(ATTR_RECIPIENTS, default=list): vol.All(
             cv.ensure_list, [cv.string]
         ),
@@ -94,6 +85,23 @@ DELETE_SCHEMA = vol.Schema(
 )
 
 
+# Only Material Design Icons: the companion apps know all of them, icons of
+# other sets are not shown in pushes
+_MDI_ICON = re.compile(r"mdi:[a-z0-9]+(-[a-z0-9]+)*")
+
+
+def _mdi_icon(icon: str | None) -> str:
+    """Return the icon, or raise a readable error if it is no mdi icon."""
+    icon = (icon or "").strip()
+    if icon and not _MDI_ICON.fullmatch(icon):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="invalid_icon",
+            translation_placeholders={"icon": icon},
+        )
+    return icon
+
+
 def _get_hub(hass: HomeAssistant) -> NotificationHub:
     """Return the hub of the loaded config entry."""
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
@@ -114,7 +122,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         request = SendRequest(
             title=data[ATTR_TITLE],
             message=data[ATTR_MESSAGE],
-            icon=data.get(ATTR_ICON) or "",
+            icon=_mdi_icon(data.get(ATTR_ICON)),
             recipients=[r for r in data[ATTR_RECIPIENTS] if r],
             priority=data[ATTR_PRIORITY],
             system=data[ATTR_SYSTEM],
