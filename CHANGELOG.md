@@ -13,6 +13,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- `notification_hub.send`: `video` (*Record video clip*) now defaults to on
+  when a camera is given, so a clip is recorded unless `video: false` is set.
+  Automations with a camera and without `video` now record clips.
 - Card option `admin_only` is renamed to `show_delete_button` with the values
   `admins` (default), `all` and `none`; `none` hides the delete button for
   everyone. `admin_only: true/false` keeps working and is replaced when the

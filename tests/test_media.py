@@ -95,7 +95,14 @@ def preload_on():
 
 
 async def _send(hass: HomeAssistant, **data):
-    data = {"title": "Front door", "message": "Doorbell", "camera": CAMERA, **data}
+    # Clips are recorded only where a test asks for one
+    data = {
+        "title": "Front door",
+        "message": "Doorbell",
+        "camera": CAMERA,
+        "video": False,
+        **data,
+    }
     response = await hass.services.async_call(
         DOMAIN, "send", data, blocking=True, return_response=True
     )
@@ -209,6 +216,29 @@ async def test_video_failure_keeps_image(
     await _send(hass, video=True)
     entry = setup_entry.runtime_data.history.entries[0]
     assert entry["image"] and entry["video"] == ""
+
+
+@pytest.mark.parametrize(
+    ("data", "recorded"),
+    [
+        ({"camera": CAMERA}, True),
+        ({"camera": CAMERA, "video": True}, True),
+        ({"camera": CAMERA, "video": False}, False),
+        ({}, False),
+    ],
+)
+async def test_video_defaults_to_on_with_camera(
+    hass: HomeAssistant, phones, setup_entry, snapshot, recorder, data, recorded
+) -> None:
+    """Without ``video`` a clip is recorded whenever a camera is given."""
+    recorder.done.set()
+    await hass.services.async_call(
+        DOMAIN, "send", {"title": "t", "message": "m", **data}, blocking=True
+    )
+    await hass.async_block_till_done()
+    assert bool(recorder.calls) is recorded
+    entry = setup_entry.runtime_data.history.entries[0]
+    assert bool(entry["video"]) is recorded
 
 
 async def test_video_without_camera_is_ignored(

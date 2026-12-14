@@ -145,8 +145,8 @@
           "description": "Optional: save a snapshot of this camera and attach it to the message."
         },
         "video": {
-          "name": "Video instead of image",
-          "description": "Camera only: additionally record a clip (by default 5 s lookback before the trigger plus 10 s after it; adjustable in the integration options). The history shows the image right away and replaces it with the video once the recording is complete. The push arrives immediately with the image."
+          "name": "Record video clip",
+          "description": "Camera only: also record a short clip for the history (by default 5 s lookback before the trigger plus 10 s after it; adjustable in the integration options). The history shows the image right away and replaces it with the clip once the recording is complete. The push always carries the image, not the clip. Off: no clip is recorded. Default: on when a camera is selected."
         },
         "priority": {
           "name": "Priority",

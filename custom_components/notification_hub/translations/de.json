@@ -145,8 +145,8 @@
           "description": "Optional: Snapshot dieser Kamera speichern und an die Nachricht hängen."
         },
         "video": {
-          "name": "Video statt Bild",
-          "description": "Nur mit Kamera: zusätzlich einen Clip aufnehmen (Standard: 5 s Vorlauf vor dem Auslösen plus 10 s danach, einstellbar in den Optionen der Integration). Im Verlauf steht sofort das Bild und wird durch das Video ersetzt, sobald die Aufnahme fertig ist. Die Push-Nachricht kommt sofort mit Bild."
+          "name": "Videoclip aufnehmen",
+          "description": "Nur mit Kamera: zusätzlich einen kurzen Clip für den Verlauf aufnehmen (Standard: 5 s Vorlauf vor dem Auslösen plus 10 s danach, einstellbar in den Optionen der Integration). Im Verlauf steht sofort das Bild und wird durch den Clip ersetzt, sobald die Aufnahme fertig ist. Die Push-Nachricht enthält immer das Bild, nicht den Clip. Aus: Es wird kein Clip aufgenommen. Ohne Angabe: an, wenn eine Kamera gewählt ist."
         },
         "priority": {
           "name": "Priorität",
