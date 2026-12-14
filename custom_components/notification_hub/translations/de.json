@@ -84,6 +84,9 @@
       "open_critical": {
         "name": "Offene kritische Meldungen",
         "unit_of_measurement": "Meldungen"
+      },
+      "oldest_entry_age": {
+        "name": "Alter des ältesten Eintrags"
       }
     },
     "switch": {

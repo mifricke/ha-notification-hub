@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import timedelta
 import hashlib
 from http import HTTPStatus
 from pathlib import Path
 
+from freezegun.api import FrozenDateTimeFactory
 import pytest
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
+from homeassistant.const import EntityCategory
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from custom_components.notification_hub.const import (
@@ -261,6 +266,40 @@ async def test_sensors(hass: HomeAssistant, setup_entry) -> None:
     assert dt_util.parse_datetime(last.state) is not None
     open_critical = "sensor.notification_hub_open_critical_notifications"
     assert hass.states.get(open_critical).state == "0"
+
+
+async def test_diagnostic_sensors(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, setup_entry
+) -> None:
+    """Count and age of the oldest entry are diagnostic and follow the time."""
+    registry = er.async_get(hass)
+    age_id = "sensor.notification_hub_age_of_oldest_entry"
+    count_id = "sensor.notification_hub_history_entries"
+    for entity_id in (age_id, count_id):
+        assert (
+            registry.async_get(entity_id).entity_category is EntityCategory.DIAGNOSTIC
+        )
+    assert hass.states.get(age_id).state == "unknown"
+
+    history = setup_entry.runtime_data.history
+    now = dt_util.now()
+    history.async_add(
+        new_entry(
+            time=history.unique_time(now - timedelta(days=3)), title="old", message="m"
+        )
+    )
+    _entry(history, "new")
+    await hass.async_block_till_done()
+    state = hass.states.get(age_id)
+    assert float(state.state) == pytest.approx(3, abs=0.01)
+    assert state.attributes["unit_of_measurement"] == "d"
+    assert hass.states.get(count_id).state == "2"
+
+    # The age grows without any change of the history
+    freezer.tick(timedelta(hours=12))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert float(hass.states.get(age_id).state) == pytest.approx(3.5, abs=0.01)
 
 
 async def test_open_critical_sensor_follows_repeats(

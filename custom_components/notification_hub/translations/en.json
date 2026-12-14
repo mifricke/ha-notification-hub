@@ -84,6 +84,9 @@
       "open_critical": {
         "name": "Open critical notifications",
         "unit_of_measurement": "notifications"
+      },
+      "oldest_entry_age": {
+        "name": "Age of oldest entry"
       }
     },
     "switch": {

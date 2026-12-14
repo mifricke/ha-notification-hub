@@ -35,8 +35,9 @@ notification history and a dashboard card – set up entirely from the UI.
 - **History** stored in Home Assistant's storage (no template sensor, no
   recorder exclusion, no 16 KB attribute limit), newest first, limited by a
   maximum age and a maximum number of entries (see *History limits*).
-- **Sensors:** number of history entries, time of the last notification, number
-  of open critical notifications.
+- **Sensors:** time of the last notification and number of open critical
+  notifications; as diagnostic sensors the number of history entries and the
+  age of the oldest entry in days (shows whether the history limits work).
 - **Do not disturb** switch: holds back every push except critical ones.
   Notifications are still recorded in the history.
 - **Privacy mode** switch: suppresses push, history entry and camera snapshot

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -13,10 +13,12 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
+from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from . import NotificationHubConfigEntry
@@ -40,6 +42,15 @@ def _last(hub: NotificationHub) -> datetime | None:
     return dt_util.parse_datetime(entries[0][E_TIME]) if entries else None
 
 
+def _oldest_age(hub: NotificationHub) -> float | None:
+    # Days since the oldest entry; shows whether the age limit works
+    entries = hub.history.entries
+    oldest = dt_util.parse_datetime(entries[-1][E_TIME]) if entries else None
+    if oldest is None:
+        return None
+    return round((dt_util.now() - oldest).total_seconds() / 86400, 2)
+
+
 def _open_critical(hub: NotificationHub) -> int:
     # Counted from the running repeats, so notifications that are not kept
     # in the history count as well.
@@ -52,6 +63,8 @@ class HubSensorDescription(SensorEntityDescription):
 
     value_fn: Callable[[NotificationHub], Any]
     signal: str = SIGNAL_HISTORY_CHANGED
+    # For values that change with time alone, not only with the history
+    interval: timedelta | None = None
 
 
 SENSORS: tuple[HubSensorDescription, ...] = (
@@ -59,7 +72,19 @@ SENSORS: tuple[HubSensorDescription, ...] = (
         key="entries",
         translation_key="entries",
         state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_count,
+    ),
+    HubSensorDescription(
+        key="oldest_entry_age",
+        translation_key="oldest_entry_age",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.DAYS,
+        suggested_display_precision=1,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=_oldest_age,
+        interval=timedelta(minutes=10),
     ),
     HubSensorDescription(
         key="last_notification",
@@ -114,6 +139,14 @@ class HubSensor(SensorEntity):
                 self.hass, self.entity_description.signal, self._handle_change
             )
         )
+        if (interval := self.entity_description.interval) is not None:
+            self.async_on_remove(
+                async_track_time_interval(self.hass, self._handle_tick, interval)
+            )
+
+    @callback
+    def _handle_tick(self, _now: datetime) -> None:
+        self._handle_change()
 
     @callback
     def _handle_change(self) -> None:

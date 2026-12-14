@@ -14,9 +14,12 @@ All notable changes to this project are listed here. The format follows
 - Switch *Privacy mode* (*Privatsphäre-Modus*): while on, only critical
   notifications are pushed, recorded in the history and get a camera snapshot.
   All others are dropped completely. The state survives restarts.
+- Diagnostic sensor *Age of oldest entry* (*Alter des ältesten Eintrags*):
+  days since the oldest history entry, updated every 10 minutes.
 
 ### Changed
 
+- The sensor *History entries* is now a diagnostic sensor.
 - History limits: the maximum number of entries and the maximum age now work
   the same way. Whichever is reached first deletes the oldest entries together
   with their snapshots and clips. Unconfirmed critical notifications are never
