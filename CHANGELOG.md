@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
 ### Added
 
 - Card option *Show download button* (`show_download_button`, default on) to
@@ -158,7 +160,8 @@ All notable changes to this project are listed here. The format follows
 
 First stable release.
 
-[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.5.0...main
+[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.6.0...main
+[1.6.0]: https://github.com/mifricke/ha-notification-hub/compare/1.5.0...1.6.0
 [1.5.0]: https://github.com/mifricke/ha-notification-hub/compare/1.4.0...1.5.0
 [1.4.0]: https://github.com/mifricke/ha-notification-hub/compare/1.3.0...1.4.0
 [1.3.0]: https://github.com/mifricke/ha-notification-hub/compare/1.2.2...1.3.0
