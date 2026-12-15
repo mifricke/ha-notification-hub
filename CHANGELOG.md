@@ -6,13 +6,14 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-15
+
 ### Added
 
 - Alarm delay of alarm panels (e.g. Alarmo), in the new settings section
-  *Alarm panel*. While a chosen panel is `pending`, the
-  recipients get a push *Alarm about to go off* with a countdown and a
-  *Cancel alarm* button that only
-  works on an unlocked phone, and the card pins the delay on top with the
+  *Alarm panel*. While a chosen panel is `pending`, the recipients get a push
+  *Alarm about to go off* with a countdown and a *Cancel alarm* button that
+  only works on an unlocked phone, and the card pins the delay on top with the
   remaining time, a bar and a cancel button (with a code field if needed).
   Cancelling disarms the panel with the stored or the entered code. When the
   delay ends, the push is removed and the entry tells how it ended. Optional
@@ -231,7 +232,8 @@ All notable changes to this project are listed here. The format follows
 
 First stable release.
 
-[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.8.0...main
+[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.9.0...main
+[1.9.0]: https://github.com/mifricke/ha-notification-hub/compare/1.8.0...1.9.0
 [1.8.0]: https://github.com/mifricke/ha-notification-hub/compare/1.7.2...1.8.0
 [1.7.2]: https://github.com/mifricke/ha-notification-hub/compare/1.7.1...1.7.2
 [1.7.1]: https://github.com/mifricke/ha-notification-hub/compare/1.7.0...1.7.1
