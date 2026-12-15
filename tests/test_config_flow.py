@@ -59,6 +59,7 @@ async def test_user_flow_creates_entry(hass: HomeAssistant, phones) -> None:
             CONF_TAP_URL: " /dashboard-x/messages ",
             CONF_EXTERNAL_URL: "https://example.org/",
             CONF_MAX_ENTRIES: 20.0,
+            CONF_ALARM_SECTION: {},
         },
     )
     await hass.async_block_till_done()
@@ -69,7 +70,7 @@ async def test_user_flow_creates_entry(hass: HomeAssistant, phones) -> None:
     assert entry.options[CONF_TAP_URL] == "/dashboard-x/messages"
     assert entry.options[CONF_EXTERNAL_URL] == "https://example.org"
     assert entry.options[CONF_MAX_ENTRIES] == 20
-    # Without the alarm section its defaults are stored
+    # An untouched alarm section stores its defaults
     assert entry.options[CONF_ALARM_PANELS] == []
     assert entry.options[CONF_ALARM_DELAY] is None
     assert CONF_ALARM_SECTION not in entry.options
@@ -151,7 +152,7 @@ async def test_invalid_url_in_user_step(hass: HomeAssistant) -> None:
         DOMAIN, context={"source": SOURCE_USER}
     )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_EXTERNAL_URL: "example.org"}
+        result["flow_id"], {CONF_EXTERNAL_URL: "example.org", CONF_ALARM_SECTION: {}}
     )
     assert result["errors"] == {CONF_EXTERNAL_URL: "invalid_url"}
 
@@ -191,3 +192,38 @@ async def test_alarm_delay_can_be_left_empty(hass: HomeAssistant, setup_entry) -
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert setup_entry.options[CONF_ALARM_DELAY] is None
+
+
+async def test_alarm_section_shows_the_stored_values(
+    hass: HomeAssistant, setup_entry
+) -> None:
+    """The form shows the stored alarm options inside the section.
+
+    The section itself must have no default: the frontend would use it as the
+    values of the section and show empty fields that cannot be saved.
+    """
+    import probatio
+
+    from homeassistant.helpers import config_validation as cv
+
+    hass.config_entries.async_update_entry(
+        setup_entry,
+        options={
+            **setup_entry.options,
+            CONF_ALARM_PANELS: ["alarm_control_panel.home"],
+            CONF_ALARM_LIVE_UPDATE: True,
+            CONF_ALARM_DELAY: 40,
+        },
+    )
+    result = await hass.config_entries.options.async_init(setup_entry.entry_id)
+    fields = probatio.to_field_list(
+        result["data_schema"], custom_serializer=cv.custom_serializer
+    )
+    [alarm] = [f for f in fields if f["name"] == CONF_ALARM_SECTION]
+    assert alarm["required"] is True
+    assert "default" not in alarm
+    assert alarm["expanded"] is True
+    inner = {f["name"]: f for f in alarm["schema"]}
+    assert inner[CONF_ALARM_PANELS]["default"] == ["alarm_control_panel.home"]
+    assert inner[CONF_ALARM_LIVE_UPDATE]["default"] is True
+    assert inner[CONF_ALARM_DELAY]["description"] == {"suggested_value": 40}

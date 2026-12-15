@@ -157,7 +157,9 @@ def _schema(values: dict[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_INCLUDE_IN_BACKUP, default=v[CONF_INCLUDE_IN_BACKUP]
             ): selector.BooleanSelector(),
-            vol.Optional(CONF_ALARM_SECTION, default={}): _alarm_section(v),
+            # No default here: the frontend would show it instead of the values
+            # of the fields inside, and could not save required fields
+            vol.Required(CONF_ALARM_SECTION): _alarm_section(v),
         }
     )
 
