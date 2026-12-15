@@ -71,7 +71,8 @@ async def _setup(hass: HomeAssistant, options: dict[str, Any]) -> MockConfigEntr
     entry = MockConfigEntry(domain=DOMAIN, data={}, options=options)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    # The cleanup after start runs as a background task
+    await hass.async_block_till_done(wait_background_tasks=True)
     return entry
 
 
