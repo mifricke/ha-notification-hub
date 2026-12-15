@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
+from .alarm import AlarmManager
 from .const import (
     CONF_CLIP_DURATION,
     CONF_CLIP_LOOKBACK,
@@ -96,6 +97,10 @@ class NotificationHub:
         self.entry = entry
         self.history = history
         self.critical = CriticalManager(hass, entry, history)
+        # Alarm recipients, else the default recipients, else the system ones
+        self.alarm = AlarmManager(
+            hass, entry, history, lambda targets: self.resolve_services(targets, False)
+        )
         # Set by the mode switches; critical notifications ignore both.
         # Do not disturb: no push. Privacy mode: no push and no history entry.
         self.do_not_disturb = False

@@ -9,6 +9,9 @@ from homeassistant.core import HomeAssistant
 
 from . import NotificationHubConfigEntry
 from .const import (
+    CONF_ALARM_CODE,
+    CONF_ALARM_PANELS,
+    CONF_ALARM_RECIPIENTS,
     CONF_DEFAULT_RECIPIENTS,
     CONF_EXTERNAL_URL,
     CONF_SYSTEM_RECIPIENTS,
@@ -28,7 +31,14 @@ async def async_get_config_entry_diagnostics(
     options = dict(entry.options)
     for key in (CONF_EXTERNAL_URL, CONF_TAP_URL):
         options[key] = "**REDACTED**" if options.get(key) else ""
-    for key in (CONF_DEFAULT_RECIPIENTS, CONF_SYSTEM_RECIPIENTS):
+    if CONF_ALARM_CODE in options:
+        options[CONF_ALARM_CODE] = "**REDACTED**" if options[CONF_ALARM_CODE] else ""
+    for key in (
+        CONF_DEFAULT_RECIPIENTS,
+        CONF_SYSTEM_RECIPIENTS,
+        CONF_ALARM_RECIPIENTS,
+        CONF_ALARM_PANELS,
+    ):
         options[key] = len(options.get(key) or [])
 
     entries = hub.history.entries
@@ -51,6 +61,7 @@ async def async_get_config_entry_diagnostics(
             "with_video": sum(1 for e in entries if e.get(E_VIDEO)),
         },
         "open_critical": len(hub.critical.open_ids),
+        "running_entry_delays": len(hub.alarm.running_ids),
         "do_not_disturb": hub.do_not_disturb,
         "privacy_mode": hub.privacy_mode,
         "media_files": await hass.async_add_executor_job(_media_files),

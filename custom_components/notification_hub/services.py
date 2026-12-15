@@ -20,6 +20,7 @@ from homeassistant.helpers import config_validation as cv
 from .const import (
     ATTR_ALL,
     ATTR_CAMERA,
+    ATTR_CODE,
     ATTR_ICON,
     ATTR_ID,
     ATTR_INTERVAL,
@@ -38,6 +39,7 @@ from .const import (
     DOMAIN,
     PRIORITIES,
     PRIORITY_NORMAL,
+    SERVICE_CANCEL_ALARM,
     SERVICE_CONFIRM,
     SERVICE_DELETE,
     SERVICE_SEND,
@@ -76,6 +78,10 @@ SEND_SCHEMA = vol.Schema(
 )
 
 CONFIRM_SCHEMA = vol.Schema({vol.Required(ATTR_ID): cv.string})
+
+CANCEL_ALARM_SCHEMA = vol.Schema(
+    {vol.Required(ATTR_ID): cv.string, vol.Optional(ATTR_CODE): cv.string}
+)
 
 DELETE_SCHEMA = vol.Schema(
     {
@@ -150,6 +156,21 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 translation_placeholders={"id": notification_id},
             )
 
+    async def async_cancel_alarm(call: ServiceCall) -> None:
+        # Allowed for every user, like the cancel button in the push; the
+        # disarm action checks the user's permissions on the alarm panel.
+        hub = _get_hub(hass)
+        by = ""
+        if user_id := call.context.user_id:
+            user = await hass.auth.async_get_user(user_id)
+            by = user.name if user and user.name else ""
+        await hub.alarm.async_cancel(
+            call.data[ATTR_ID].strip(),
+            code=(call.data.get(ATTR_CODE) or "").strip() or None,
+            by=by,
+            context=call.context,
+        )
+
     async def async_delete(call: ServiceCall) -> None:
         hub = _get_hub(hass)
         if hub.entry.options.get(CONF_DELETE_ADMIN_ONLY, True) and (
@@ -180,4 +201,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN, SERVICE_DELETE, async_delete, schema=DELETE_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_CANCEL_ALARM, async_cancel_alarm, schema=CANCEL_ALARM_SCHEMA
     )

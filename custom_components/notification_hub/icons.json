@@ -20,6 +20,7 @@
   "services": {
     "send": { "service": "mdi:bell-ring-outline" },
     "confirm": { "service": "mdi:check-circle-outline" },
-    "delete": { "service": "mdi:delete-outline" }
+    "delete": { "service": "mdi:delete-outline" },
+    "cancel_alarm": { "service": "mdi:shield-off-outline" }
   }
 }

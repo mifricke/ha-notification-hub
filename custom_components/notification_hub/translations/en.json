@@ -30,6 +30,26 @@
           "clip_lookback": "Seconds before the trigger that are placed in front of the clip automatically. Requires “Preload stream” on the camera; without it the clip starts at the trigger.",
           "delete_admin_only": "Only administrators may delete history entries (checked on the server).",
           "include_in_backup": "On: the history with its snapshots and clips is stored in the configuration folder and saved with every Home Assistant backup. Off: it is stored in .cache/notification_hub, which backups leave out, so after restoring a backup the history starts empty. Switching moves the existing data."
+        },
+        "sections": {
+          "alarm": {
+            "name": "Alarm panel: entry delay",
+            "description": "While a chosen alarm panel counts down its entry delay, the recipients get a push with a countdown and a “Cancel alarm” button, and the dashboard card pins the delay on top with a cancel button.",
+            "data": {
+              "alarm_panels": "Alarm panels",
+              "alarm_recipients": "Recipients",
+              "alarm_code": "Code for disarming",
+              "alarm_delay": "Entry delay",
+              "alarm_live_update": "Live Activity / Live Update"
+            },
+            "data_description": {
+              "alarm_panels": "Alarm panels (e.g. Alarmo) whose entry delay is shown. Empty: off.",
+              "alarm_recipients": "Devices with the companion app that get the push. Empty: the default recipients.",
+              "alarm_code": "Used to disarm when cancelling from the push or the card. Stored unencrypted in the Home Assistant configuration. Empty: cancelling from the push only works if the panel disarms without a code; the card asks for the code.",
+              "alarm_delay": "Length of the entry delay for panels that do not report it. Alarmo reports the remaining time itself.",
+              "alarm_live_update": "Show the countdown as Live Activity (iOS 17.2+, in the app's Labs) or Live Update (Android 16+). A Live Activity has no “Cancel alarm” button: tap it and cancel in the card. Off: a normal push, with a countdown on Android and the alarm time on iOS."
+            }
+          }
         }
       }
     },
@@ -64,6 +84,26 @@
           "clip_lookback": "Seconds before the trigger that are placed in front of the clip automatically. Requires “Preload stream” on the camera; without it the clip starts at the trigger.",
           "delete_admin_only": "Only administrators may delete history entries (checked on the server).",
           "include_in_backup": "On: the history with its snapshots and clips is stored in the configuration folder and saved with every Home Assistant backup. Off: it is stored in .cache/notification_hub, which backups leave out, so after restoring a backup the history starts empty. Switching moves the existing data."
+        },
+        "sections": {
+          "alarm": {
+            "name": "Alarm panel: entry delay",
+            "description": "While a chosen alarm panel counts down its entry delay, the recipients get a push with a countdown and a “Cancel alarm” button, and the dashboard card pins the delay on top with a cancel button.",
+            "data": {
+              "alarm_panels": "Alarm panels",
+              "alarm_recipients": "Recipients",
+              "alarm_code": "Code for disarming",
+              "alarm_delay": "Entry delay",
+              "alarm_live_update": "Live Activity / Live Update"
+            },
+            "data_description": {
+              "alarm_panels": "Alarm panels (e.g. Alarmo) whose entry delay is shown. Empty: off.",
+              "alarm_recipients": "Devices with the companion app that get the push. Empty: the default recipients.",
+              "alarm_code": "Used to disarm when cancelling from the push or the card. Stored unencrypted in the Home Assistant configuration. Empty: cancelling from the push only works if the panel disarms without a code; the card asks for the code.",
+              "alarm_delay": "Length of the entry delay for panels that do not report it. Alarmo reports the remaining time itself.",
+              "alarm_live_update": "Show the countdown as Live Activity (iOS 17.2+, in the app's Labs) or Live Update (Android 16+). A Live Activity has no “Cancel alarm” button: tap it and cancel in the card. Off: a normal push, with a countdown on Android and the alarm time on iOS."
+            }
+          }
         }
       }
     },
@@ -114,7 +154,9 @@
     },
     "invalid_icon": {
       "message": "“{icon}” is not a Material Design Icon. Only icons of the form mdi:name can be used (e.g. mdi:garage-open), the companion apps cannot show icons of other sets."
-    }
+    },
+    "unknown_alarm": "No running entry delay with id {id}.",
+    "cancel_failed": "{entity_id} is still in its entry delay: the code is missing or wrong, or it may not be used to disarm."
   },
   "selector": {
     "priority": {
@@ -198,6 +240,20 @@
         "all": {
           "name": "All",
           "description": "Delete all entries."
+        }
+      }
+    },
+    "cancel_alarm": {
+      "name": "Cancel entry delay",
+      "description": "Disarms the alarm panel of a running entry delay, exactly like “Cancel alarm” in the push.",
+      "fields": {
+        "id": {
+          "name": "Id",
+          "description": "Id of the entry delay (alarm_…)."
+        },
+        "code": {
+          "name": "Code",
+          "description": "Optional: code for disarming. Empty: the code stored in the options."
         }
       }
     }

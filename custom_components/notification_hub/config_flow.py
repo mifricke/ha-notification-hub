@@ -14,9 +14,16 @@ from homeassistant.config_entries import (
     OptionsFlowWithReload,
 )
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
 
 from .const import (
+    CONF_ALARM_CODE,
+    CONF_ALARM_DELAY,
+    CONF_ALARM_LIVE_UPDATE,
+    CONF_ALARM_PANELS,
+    CONF_ALARM_RECIPIENTS,
+    CONF_ALARM_SECTION,
     CONF_CLIP_DURATION,
     CONF_CLIP_LOOKBACK,
     CONF_DEFAULT_RECIPIENTS,
@@ -27,6 +34,7 @@ from .const import (
     CONF_RETENTION_DAYS,
     CONF_SYSTEM_RECIPIENTS,
     CONF_TAP_URL,
+    DEFAULT_ALARM_DELAY,
     DEFAULT_CLIP_DURATION,
     DEFAULT_CLIP_LOOKBACK,
     DEFAULT_MAX_ENTRIES,
@@ -45,6 +53,11 @@ DEFAULT_OPTIONS: dict[str, Any] = {
     CONF_CLIP_LOOKBACK: DEFAULT_CLIP_LOOKBACK,
     CONF_DELETE_ADMIN_ONLY: True,
     CONF_INCLUDE_IN_BACKUP: True,
+    CONF_ALARM_PANELS: [],
+    CONF_ALARM_RECIPIENTS: [],
+    CONF_ALARM_CODE: "",
+    CONF_ALARM_DELAY: DEFAULT_ALARM_DELAY,
+    CONF_ALARM_LIVE_UPDATE: False,
 }
 
 _DEVICES = selector.DeviceSelector(
@@ -67,9 +80,48 @@ def _number(minimum: int, maximum: int, unit: str) -> selector.NumberSelector:
     )
 
 
+def _flatten(values: dict[str, Any]) -> dict[str, Any]:
+    """Return form input with the values of the alarm section on the top level."""
+    flat = dict(values)
+    flat.update(flat.pop(CONF_ALARM_SECTION, None) or {})
+    return flat
+
+
+def _alarm_section(v: dict[str, Any]) -> section:
+    """Return the alarm section, collapsed while no alarm panel is chosen."""
+    return section(
+        vol.Schema(
+            {
+                vol.Optional(
+                    CONF_ALARM_PANELS, default=v[CONF_ALARM_PANELS]
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain="alarm_control_panel", multiple=True
+                    )
+                ),
+                vol.Optional(
+                    CONF_ALARM_RECIPIENTS, default=v[CONF_ALARM_RECIPIENTS]
+                ): _DEVICES,
+                vol.Optional(
+                    CONF_ALARM_CODE, description={"suggested_value": v[CONF_ALARM_CODE]}
+                ): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+                ),
+                vol.Required(CONF_ALARM_DELAY, default=v[CONF_ALARM_DELAY]): _number(
+                    1, 600, "s"
+                ),
+                vol.Required(
+                    CONF_ALARM_LIVE_UPDATE, default=v[CONF_ALARM_LIVE_UPDATE]
+                ): selector.BooleanSelector(),
+            }
+        ),
+        {"collapsed": not v[CONF_ALARM_PANELS]},
+    )
+
+
 def _schema(values: dict[str, Any]) -> vol.Schema:
     """Return the settings form, pre-filled with the given values."""
-    v = {**DEFAULT_OPTIONS, **values}
+    v = {**DEFAULT_OPTIONS, **_flatten(values)}
     return vol.Schema(
         {
             vol.Optional(
@@ -104,24 +156,27 @@ def _schema(values: dict[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_INCLUDE_IN_BACKUP, default=v[CONF_INCLUDE_IN_BACKUP]
             ): selector.BooleanSelector(),
+            vol.Optional(CONF_ALARM_SECTION, default={}): _alarm_section(v),
         }
     )
 
 
 def _clean(user_input: dict[str, Any]) -> dict[str, Any]:
     """Normalize form input into stored options."""
-    options = {**DEFAULT_OPTIONS, **user_input}
+    options = {**DEFAULT_OPTIONS, **_flatten(user_input)}
     for key in (
         CONF_MAX_ENTRIES,
         CONF_RETENTION_DAYS,
         CONF_CLIP_DURATION,
         CONF_CLIP_LOOKBACK,
+        CONF_ALARM_DELAY,
     ):
         options[key] = int(options[key])
     options[CONF_TAP_URL] = (options.get(CONF_TAP_URL) or "").strip()
     options[CONF_EXTERNAL_URL] = (
         (options.get(CONF_EXTERNAL_URL) or "").strip().rstrip("/")
     )
+    options[CONF_ALARM_CODE] = (options.get(CONF_ALARM_CODE) or "").strip()
     return options
 
 

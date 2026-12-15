@@ -30,6 +30,26 @@
           "clip_lookback": "Sekunden vor dem Auslösen, die automatisch vor den Clip gestellt werden. Dafür muss bei der Kamera „Stream vorladen“ an sein; sonst beginnt der Clip erst beim Auslösen.",
           "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft).",
           "include_in_backup": "An: Der Verlauf mit Bildern und Clips liegt im Konfigurationsordner und ist in jedem Home-Assistant-Backup enthalten. Aus: Er liegt in .cache/notification_hub, das Backups auslassen; nach dem Wiederherstellen eines Backups beginnt der Verlauf leer. Beim Umschalten werden die vorhandenen Daten verschoben."
+        },
+        "sections": {
+          "alarm": {
+            "name": "Alarmanlage: Eingangsverzögerung",
+            "description": "Während eine gewählte Alarmanlage ihre Eingangsverzögerung herunterzählt, bekommen die Empfänger eine Push mit Countdown und dem Knopf „Alarm abbrechen“, und die Dashboard-Karte heftet die Verzögerung mit einem Abbrechen-Knopf oben an.",
+            "data": {
+              "alarm_panels": "Alarmanlagen",
+              "alarm_recipients": "Empfänger",
+              "alarm_code": "Code zum Unscharfschalten",
+              "alarm_delay": "Eingangsverzögerung",
+              "alarm_live_update": "Live-Aktivität / Live Update"
+            },
+            "data_description": {
+              "alarm_panels": "Alarmanlagen (z. B. Alarmo), deren Eingangsverzögerung angezeigt wird. Leer = aus.",
+              "alarm_recipients": "Geräte mit der HA-App, die die Push bekommen. Leer = Standard-Empfänger.",
+              "alarm_code": "Wird zum Unscharfschalten verwendet, wenn aus der Push oder der Karte abgebrochen wird. Liegt unverschlüsselt in der Home-Assistant-Konfiguration. Leer: Abbrechen aus der Push klappt nur, wenn die Anlage ohne Code unscharf schaltet; die Karte fragt nach dem Code.",
+              "alarm_delay": "Dauer der Eingangsverzögerung für Anlagen, die sie nicht melden. Alarmo meldet die Restzeit selbst.",
+              "alarm_live_update": "Countdown als Live-Aktivität (iOS 17.2+, in der App unter Labs) oder Live Update (Android 16+) zeigen. Eine Live-Aktivität hat keinen Knopf „Alarm abbrechen“: antippen und in der Karte abbrechen. Aus: normale Push, auf Android mit Countdown, auf iOS mit der Alarmzeit."
+            }
+          }
         }
       }
     },
@@ -64,6 +84,26 @@
           "clip_lookback": "Sekunden vor dem Auslösen, die automatisch vor den Clip gestellt werden. Dafür muss bei der Kamera „Stream vorladen“ an sein; sonst beginnt der Clip erst beim Auslösen.",
           "delete_admin_only": "Nur Administratoren dürfen Verlaufseinträge löschen (wird serverseitig geprüft).",
           "include_in_backup": "An: Der Verlauf mit Bildern und Clips liegt im Konfigurationsordner und ist in jedem Home-Assistant-Backup enthalten. Aus: Er liegt in .cache/notification_hub, das Backups auslassen; nach dem Wiederherstellen eines Backups beginnt der Verlauf leer. Beim Umschalten werden die vorhandenen Daten verschoben."
+        },
+        "sections": {
+          "alarm": {
+            "name": "Alarmanlage: Eingangsverzögerung",
+            "description": "Während eine gewählte Alarmanlage ihre Eingangsverzögerung herunterzählt, bekommen die Empfänger eine Push mit Countdown und dem Knopf „Alarm abbrechen“, und die Dashboard-Karte heftet die Verzögerung mit einem Abbrechen-Knopf oben an.",
+            "data": {
+              "alarm_panels": "Alarmanlagen",
+              "alarm_recipients": "Empfänger",
+              "alarm_code": "Code zum Unscharfschalten",
+              "alarm_delay": "Eingangsverzögerung",
+              "alarm_live_update": "Live-Aktivität / Live Update"
+            },
+            "data_description": {
+              "alarm_panels": "Alarmanlagen (z. B. Alarmo), deren Eingangsverzögerung angezeigt wird. Leer = aus.",
+              "alarm_recipients": "Geräte mit der HA-App, die die Push bekommen. Leer = Standard-Empfänger.",
+              "alarm_code": "Wird zum Unscharfschalten verwendet, wenn aus der Push oder der Karte abgebrochen wird. Liegt unverschlüsselt in der Home-Assistant-Konfiguration. Leer: Abbrechen aus der Push klappt nur, wenn die Anlage ohne Code unscharf schaltet; die Karte fragt nach dem Code.",
+              "alarm_delay": "Dauer der Eingangsverzögerung für Anlagen, die sie nicht melden. Alarmo meldet die Restzeit selbst.",
+              "alarm_live_update": "Countdown als Live-Aktivität (iOS 17.2+, in der App unter Labs) oder Live Update (Android 16+) zeigen. Eine Live-Aktivität hat keinen Knopf „Alarm abbrechen“: antippen und in der Karte abbrechen. Aus: normale Push, auf Android mit Countdown, auf iOS mit der Alarmzeit."
+            }
+          }
         }
       }
     },
@@ -114,7 +154,9 @@
     },
     "invalid_icon": {
       "message": "„{icon}“ ist kein Material-Design-Symbol. Es können nur Symbole der Form mdi:name verwendet werden (z. B. mdi:garage-open), andere Symbolsätze können die Companion-Apps nicht anzeigen."
-    }
+    },
+    "unknown_alarm": "Keine laufende Eingangsverzögerung mit der Id {id}.",
+    "cancel_failed": "{entity_id} ist weiter in der Eingangsverzögerung: Der Code fehlt oder ist falsch, oder er darf nicht unscharf schalten."
   },
   "selector": {
     "priority": {
@@ -198,6 +240,20 @@
         "all": {
           "name": "Alle",
           "description": "Alle Einträge löschen."
+        }
+      }
+    },
+    "cancel_alarm": {
+      "name": "Eingangsverzögerung abbrechen",
+      "description": "Schaltet die Alarmanlage einer laufenden Eingangsverzögerung unscharf, genau wie „Alarm abbrechen“ in der Push.",
+      "fields": {
+        "id": {
+          "name": "Id",
+          "description": "Id der Eingangsverzögerung (alarm_…)."
+        },
+        "code": {
+          "name": "Code",
+          "description": "Optional: Code zum Unscharfschalten. Leer = der in den Optionen gespeicherte Code."
         }
       }
     }

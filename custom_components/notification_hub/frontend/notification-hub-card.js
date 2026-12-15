@@ -1,5 +1,6 @@
 // Notification Hub card: shows the notification history of the Notification Hub integration
-// and allows deleting single entries and confirming critical notifications.
+// and allows deleting single entries, confirming critical notifications and cancelling
+// the entry delay of an alarm panel.
 // On changes only the affected entry is rebuilt, so a playing video keeps running.
 const NH_DOMAIN = 'notification_hub';
 
@@ -20,6 +21,8 @@ const NH_TEXTS = {
     show_download_button: 'Download-Knopf anzeigen',
     allow_delete: 'Löschen erlauben für', delete_admins: 'Administratoren', delete_all: 'Alle Benutzer', delete_none: 'Niemanden',
     stub_title: 'Benachrichtigungen',
+    cancel_alarm: 'Alarm abbrechen', cancelling: 'Wird abgebrochen …', cancel_failed: 'Abbrechen fehlgeschlagen',
+    code: 'Code', until_alarm: 'bis zum Alarm', alarm_due: 'Alarm wird ausgelöst',
   },
   en: {
     critical: 'Critical', urgent: 'Urgent', quiet: 'Quiet', system: 'System',
@@ -35,6 +38,8 @@ const NH_TEXTS = {
     show_download_button: 'Show download button',
     allow_delete: 'Allow deleting for', delete_admins: 'Administrators', delete_all: 'All users', delete_none: 'Nobody',
     stub_title: 'Notifications',
+    cancel_alarm: 'Cancel alarm', cancelling: 'Cancelling …', cancel_failed: 'Cancelling failed',
+    code: 'Code', until_alarm: 'until the alarm', alarm_due: 'Alarm is being triggered',
   },
 };
 
@@ -125,6 +130,22 @@ ha-card { padding: 16px 16px 6px; overflow: hidden; }
 .meta { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; color: var(--secondary-text-color); --mdc-icon-size: 14px; }
 .confirm { font: inherit; font-size: 14px; font-weight: 600; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; padding: 11px; border: 0; border-radius: 12px; background: var(--nh-red); color: #fff; cursor: pointer; --mdc-icon-size: 18px; }
 .confirm[disabled] { opacity: 0.5; cursor: default; }
+/* Running entry delay of an alarm panel: countdown, optional code and cancel button. */
+.countdown { margin-top: 12px; }
+.remain { display: flex; align-items: baseline; gap: 8px; }
+.remain b { font-size: 28px; line-height: 34px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--nh-red); }
+.remain span { font-size: 13px; color: var(--secondary-text-color); }
+.bar { height: 6px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--nh-red) 15%, transparent); }
+.fill { height: 100%; width: 100%; border-radius: 3px; background: var(--nh-red); transition: width 1s linear; }
+.cancel-row { display: flex; gap: 8px; margin-top: 12px; }
+.cancel-row .confirm { margin-top: 0; flex: 1 1 auto; }
+.code { font: inherit; font-size: 15px; letter-spacing: 0.15em; flex: 0 0 auto; width: 7.5em; box-sizing: border-box; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--nh-red) 30%, transparent); border-radius: 12px; background: var(--nh-bg); color: var(--primary-text-color); }
+.code:focus { outline: 2px solid var(--nh-red); outline-offset: 1px; }
+.nh-error { margin-top: 8px; font-size: 13px; color: var(--nh-red); }
+.nh-error[hidden] { display: none; }
+.i-alarm { animation: nh-pulse 1.4s ease-in-out infinite; }
+@keyframes nh-pulse { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--nh-red) 0%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .i-alarm { animation: none; } .fill { transition: none; } }
 h3 { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--secondary-text-color); margin: 6px 2px 2px; }
 h3::after { content: ''; flex: 1; height: 1px; background: var(--nh-line); }
 .list .entry { margin: 0 0 10px; }
@@ -216,8 +237,17 @@ function nhBool(v) {
 function nhDay(d) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
+function nhAlarm(e) {
+  return e.kind === 'alarm';
+}
+// Pinned on top: running entry delays and critical notifications nobody confirmed
 function nhOpen(e) {
-  return !!e.id && e.status !== 'confirmed';
+  return nhAlarm(e) ? !e.status : !!e.id && e.status !== 'confirmed';
+}
+// Remaining time of an entry delay: 0:23, 1:05
+function nhRemaining(ms) {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 class NotificationHubCard extends HTMLElement {
@@ -233,6 +263,13 @@ class NotificationHubCard extends HTMLElement {
         <div class="filters" hidden></div><div class="pinned"></div><div class="list"></div>
         <button class="more" data-action="more" hidden></button></ha-card>`;
       this.shadowRoot.addEventListener('click', (ev) => this._click(ev));
+      // Enter in the code field cancels the entry delay
+      this.shadowRoot.addEventListener('keydown', (ev) => {
+        const input = ev.composedPath()[0];
+        if (ev.key !== 'Enter' || !input.classList || !input.classList.contains('code')) return;
+        ev.preventDefault();
+        this._cancelAlarm(input.closest('.entry').querySelector('[data-action="cancel-alarm"]'), nhTexts(this._hass));
+      });
       // Own, minimal video controls instead of the iOS overlays: tap = play/pause.
       const status = (ev) => {
         const v = ev.target;
@@ -393,6 +430,8 @@ class NotificationHubCard extends HTMLElement {
   }
   disconnectedCallback() {
     clearInterval(this._clock);
+    clearInterval(this._tick);
+    this._tick = null;
     this._unsubscribe();
   }
 
@@ -439,6 +478,11 @@ class NotificationHubCard extends HTMLElement {
   }
 
   _icon(e) {
+    if (nhAlarm(e)) {
+      // Running delay pulses; afterwards green when disarmed, red when triggered
+      const cls = !e.status ? 'i-critical i-alarm' : ({ disarmed: 'i-ok', triggered: 'i-critical' }[e.status] || 'i-system');
+      return `<div class="icon ${cls}"><ha-icon icon="${nhEscape(e.icon || 'mdi:shield-alert')}"></ha-icon></div>`;
+    }
     const prio = e.priority || 'normal';
     let icon = 'mdi:bell-outline', iconClass = 'i-normal';
     if (prio === 'critical') {
@@ -455,6 +499,8 @@ class NotificationHubCard extends HTMLElement {
   }
 
   _badges(e, tx, now) {
+    // The text of an entry delay tells how it ended
+    if (nhAlarm(e)) return '';
     const prio = e.priority || 'normal';
     let badges = '';
     if (prio === 'critical') badges += `<span class="badge b-critical">${tx.critical}</span>`;
@@ -504,6 +550,37 @@ class NotificationHubCard extends HTMLElement {
       <button class="confirm" data-action="confirm" data-id="${nhEscape(e.id)}"><ha-icon icon="mdi:check"></ha-icon>${tx.confirm}</button>` };
   }
 
+  // Running entry delay: the server gives the end, the card counts down every second
+  // (see _countdowns) without rebuilding the entry, so a typed code is kept.
+  _alarmPart(e, tx) {
+    const code = nhBool(e.code_needed)
+      ? `<input class="code" type="password" inputmode="numeric" autocomplete="off" placeholder="${tx.code}" aria-label="${tx.code}">`
+      : '';
+    return { key: 'a:' + e.time, time: e.time, cls: 'entry alert alarm', html: `<div class="row">${this._icon(e)}
+        <div class="content">${this._text(e, '')}</div></div>
+      <div class="countdown" data-until="${nhEscape(e.open_until)}" data-start="${nhEscape(e.time)}"><div class="remain"><b></b><span>${tx.until_alarm}</span></div><div class="bar"><div class="fill"></div></div></div>
+      <div class="cancel-row">${code}<button class="confirm" data-action="cancel-alarm" data-id="${nhEscape(e.id)}"><ha-icon icon="mdi:shield-off-outline"></ha-icon><span>${tx.cancel_alarm}</span></button></div>
+      <div class="nh-error" hidden></div>` };
+  }
+
+  // Updates the remaining time and the bar of running entry delays
+  _countdowns(now) {
+    const boxes = this.shadowRoot.querySelectorAll('.countdown[data-until]');
+    const tx = nhTexts(this._hass);
+    boxes.forEach((box) => {
+      const until = new Date(box.dataset.until).getTime();
+      const start = new Date(box.dataset.start).getTime();
+      if (isNaN(until)) return;
+      const left = Math.max(0, until - now);
+      box.querySelector('b').textContent = left > 0 ? nhRemaining(left) : '0:00';
+      box.querySelector('.remain span').textContent = left > 0 ? tx.until_alarm : tx.alarm_due;
+      const total = until - start;
+      box.querySelector('.fill').style.width = `${total > 0 ? Math.min(100, (left / total) * 100) : 0}%`;
+    });
+    if (boxes.length && !this._tick) this._tick = setInterval(() => this._countdowns(Date.now()), 1000);
+    if (!boxes.length && this._tick) { clearInterval(this._tick); this._tick = null; }
+  }
+
   _entryPart(e, tx, now, older) {
     const hasMedia = !!(e.image || e.video);
     const compact = older && hasMedia && nhBool(this._cfg.compact_older) && !this._expanded.has(e.time);
@@ -527,7 +604,8 @@ class NotificationHubCard extends HTMLElement {
     const all = (Array.isArray(this._entries) ? this._entries : []).filter((e) => !isNaN(new Date(e.time)));
     const now = new Date();
     const today = nhDay(now);
-    const pinnedEntries = all.filter(nhOpen);
+    // Entry delays first: they end within seconds
+    const pinnedEntries = [...all.filter((e) => nhOpen(e) && nhAlarm(e)), ...all.filter((e) => nhOpen(e) && !nhAlarm(e))];
     const rest = all.filter((e) => !nhOpen(e));
     // Chips only for kinds that occur; an empty filter falls back to "All"
     const chips = NH_FILTERS.filter(([key, , test]) => rest.some(test));
@@ -553,7 +631,7 @@ class NotificationHubCard extends HTMLElement {
       : '';
     return {
       tx, now, filters, parts, hidden: shown.length - list.length,
-      pinned: pinnedEntries.map((e) => this._pinnedPart(e, tx, now)),
+      pinned: pinnedEntries.map((e) => (nhAlarm(e) ? this._alarmPart(e, tx) : this._pinnedPart(e, tx, now))),
     };
   }
 
@@ -604,6 +682,7 @@ class NotificationHubCard extends HTMLElement {
     filters.hidden = !m.filters;
     this._reconcile(sr.querySelector('.pinned'), m.pinned);
     this._reconcile(sr.querySelector('.list'), m.parts);
+    if (this.isConnected) this._countdowns(m.now.getTime());
     const more = sr.querySelector('.more');
     more.textContent = m.hidden > 0 ? nhFormat(m.tx.more, { n: m.hidden }) : '';
     more.hidden = !(m.hidden > 0);
@@ -629,6 +708,29 @@ class NotificationHubCard extends HTMLElement {
     if (open) this.shadowRoot.querySelectorAll('.swipe.open').forEach((s) => { if (s !== swipe) this._setSwipe(s, false); });
     swipe.classList.toggle('open', open);
     this._swipeTo(swipe, open ? -NH_SWIPE_OPEN : 0);
+  }
+
+  // Cancels an entry delay; with a code field the code must be entered first
+  _cancelAlarm(btn, tx) {
+    if (!this._hass || btn.disabled) return;
+    const box = btn.closest('.entry');
+    const input = box.querySelector('input.code');
+    const code = input ? input.value.trim() : '';
+    if (input && !code) { input.focus(); return; }
+    const error = box.querySelector('.nh-error');
+    const label = btn.querySelector('span');
+    error.hidden = true;
+    btn.disabled = true;
+    label.textContent = tx.cancelling;
+    const data = { id: btn.dataset.id };
+    if (code) data.code = code;
+    this._hass.callService(NH_DOMAIN, 'cancel_alarm', data).catch((err) => {
+      btn.disabled = false;
+      label.textContent = tx.cancel_alarm;
+      error.textContent = (err && err.message) || tx.cancel_failed;
+      error.hidden = false;
+      if (input) { input.value = ''; input.focus(); }
+    });
   }
 
   _arm(btn) {
@@ -682,6 +784,10 @@ class NotificationHubCard extends HTMLElement {
       return;
     }
     const tx = nhTexts(this._hass);
+    if (action === 'cancel-alarm') {
+      this._cancelAlarm(btn, tx);
+      return;
+    }
     if (action === 'confirm') {
       if (!this._hass || btn.disabled) return;
       btn.disabled = true;
@@ -763,5 +869,5 @@ nhDefine('notification-hub-card-editor', NotificationHubCardEditor);
 nhDefine('notification-hub-card', NotificationHubCard);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === 'notification-hub-card')) {
-  window.customCards.push({ type: 'notification-hub-card', name: 'Notification Hub', description: 'History of push notifications with deleting single entries and confirming critical ones', preview: false });
+  window.customCards.push({ type: 'notification-hub-card', name: 'Notification Hub', description: 'History of push notifications with deleting single entries, confirming critical ones and cancelling alarm entry delays', preview: false });
 }

@@ -13,18 +13,23 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     E_CAMERA,
+    E_CODE_NEEDED,
+    E_ENTITY,
     E_ICON,
     E_ID,
     E_IMAGE,
+    E_KIND,
     E_MESSAGE,
     E_OPEN_UNTIL,
     E_PRIORITY,
     E_STATUS,
+    E_STATUS_BY,
     E_STATUS_TIME,
     E_SYSTEM,
     E_TIME,
     E_TITLE,
     E_VIDEO,
+    KIND_ALARM,
     PRIORITY_NORMAL,
     SIGNAL_HISTORY_CHANGED,
     STORAGE_KEY,
@@ -53,6 +58,9 @@ def new_entry(
     camera: str = "",
     notification_id: str = "",
     open_until: str = "",
+    kind: str = "",
+    entity_id: str = "",
+    code_needed: bool = False,
 ) -> dict[str, Any]:
     """Build a history entry with every field the card expects."""
     return {
@@ -69,6 +77,10 @@ def new_entry(
         E_OPEN_UNTIL: open_until,
         E_STATUS: "",
         E_STATUS_TIME: "",
+        E_STATUS_BY: "",
+        E_KIND: kind,
+        E_ENTITY: entity_id,
+        E_CODE_NEEDED: code_needed,
     }
 
 
@@ -76,9 +88,14 @@ def is_unconfirmed(entry: dict[str, Any]) -> bool:
     """Return whether the entry is a critical notification nobody confirmed.
 
     Such entries stay in the history until they are confirmed (or deleted
-    by hand); the age and count limits skip them.
+    by hand); the age and count limits skip them. Entry delays of alarm panels
+    have an id as well, but are no critical notifications.
     """
-    return bool(entry.get(E_ID)) and not entry.get(E_STATUS)
+    return (
+        bool(entry.get(E_ID))
+        and not entry.get(E_STATUS)
+        and entry.get(E_KIND) != KIND_ALARM
+    )
 
 
 def normalize_entry(entry: dict[str, Any]) -> dict[str, Any]:

@@ -81,6 +81,7 @@ async def async_setup_entry(
     await history.async_load()
     entry.runtime_data = hub
     await hub.critical.async_setup()
+    await hub.alarm.async_setup()
     async_remove_stale_issues(hass)
 
     async def _async_cleanup(_now: datetime | None = None) -> None:

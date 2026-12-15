@@ -6,6 +6,18 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Entry delay of alarm panels (e.g. Alarmo), in the new settings section
+  *Alarm panel: entry delay*. While a chosen panel is `pending`, the
+  recipients get a push with a countdown and a *Cancel alarm* button that only
+  works on an unlocked phone, and the card pins the delay on top with the
+  remaining time, a bar and a cancel button (with a code field if needed).
+  Cancelling disarms the panel with the stored or the entered code. When the
+  delay ends, the push is removed and the entry tells how it ended. Optional
+  as Live Activity (iOS) or Live Update (Android 16+).
+- Action `notification_hub.cancel_alarm`.
+
 ## [1.8.0] - 2026-12-14
 
 ### Added

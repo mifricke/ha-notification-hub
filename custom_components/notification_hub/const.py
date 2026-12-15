@@ -28,16 +28,25 @@ CONF_CLIP_DURATION: Final = "clip_duration"
 CONF_CLIP_LOOKBACK: Final = "clip_lookback"
 CONF_DELETE_ADMIN_ONLY: Final = "delete_admin_only"
 CONF_INCLUDE_IN_BACKUP: Final = "include_in_backup"
+# Entry delay of alarm panels; the settings form shows them in this section
+CONF_ALARM_SECTION: Final = "alarm"
+CONF_ALARM_PANELS: Final = "alarm_panels"
+CONF_ALARM_RECIPIENTS: Final = "alarm_recipients"
+CONF_ALARM_CODE: Final = "alarm_code"
+CONF_ALARM_DELAY: Final = "alarm_delay"
+CONF_ALARM_LIVE_UPDATE: Final = "alarm_live_update"
 
 DEFAULT_MAX_ENTRIES: Final = 50
 DEFAULT_RETENTION_DAYS: Final = 30
 DEFAULT_CLIP_DURATION: Final = 10
 DEFAULT_CLIP_LOOKBACK: Final = 5
+DEFAULT_ALARM_DELAY: Final = 30
 
 # Services
 SERVICE_SEND: Final = "send"
 SERVICE_CONFIRM: Final = "confirm"
 SERVICE_DELETE: Final = "delete"
+SERVICE_CANCEL_ALARM: Final = "cancel_alarm"
 
 ATTR_TITLE: Final = "title"
 ATTR_MESSAGE: Final = "message"
@@ -53,6 +62,7 @@ ATTR_STORE: Final = "save_to_history"
 ATTR_ID: Final = "id"
 ATTR_TIME: Final = "time"
 ATTR_ALL: Final = "all"
+ATTR_CODE: Final = "code"
 
 DEFAULT_INTERVAL: Final = 2
 DEFAULT_MAX_REPEATS: Final = 10
@@ -82,6 +92,9 @@ SOURCE_ACTION: Final = "action"
 # Prefixes of notification ids and of the "confirm" button action
 ID_PREFIX: Final = "notification_"
 CONFIRM_ACTION_PREFIX: Final = "NOTIFICATION_HUB_CONFIRM_"
+# Prefixes of entry delay ids and of the "cancel alarm" button action
+ALARM_ID_PREFIX: Final = "alarm_"
+ALARM_CANCEL_ACTION_PREFIX: Final = "NOTIFICATION_HUB_ALARM_CANCEL_"
 
 # History entry fields
 E_TIME: Final = "time"
@@ -97,8 +110,20 @@ E_ID: Final = "id"
 E_OPEN_UNTIL: Final = "open_until"
 E_STATUS: Final = "status"
 E_STATUS_TIME: Final = "status_time"
+# Entry delays of alarm panels: kind "alarm", the panel, who ended the delay and
+# whether the card has to ask for the code (no code stored, the panel needs one)
+E_KIND: Final = "kind"
+E_ENTITY: Final = "entity_id"
+E_STATUS_BY: Final = "status_by"
+E_CODE_NEEDED: Final = "code_needed"
+
+KIND_ALARM: Final = "alarm"
 
 STATUS_CONFIRMED: Final = "confirmed"
+# End of an entry delay: disarmed in time, alarm triggered, ended otherwise
+STATUS_DISARMED: Final = "disarmed"
+STATUS_TRIGGERED: Final = "triggered"
+STATUS_ENDED: Final = "ended"
 
 # Frontend
 FRONTEND_URL_BASE: Final = f"/{DOMAIN}/frontend"

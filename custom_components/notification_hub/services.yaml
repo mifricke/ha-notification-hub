@@ -89,3 +89,15 @@ delete:
       default: false
       selector:
         boolean:
+
+cancel_alarm:
+  fields:
+    id:
+      required: true
+      example: "alarm_20261215_211430_0123456789"
+      selector:
+        text:
+    code:
+      selector:
+        text:
+          type: password

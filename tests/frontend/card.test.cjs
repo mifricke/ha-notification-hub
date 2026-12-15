@@ -348,7 +348,8 @@ test('download button: clip if there is one, otherwise the snapshot', async () =
     Object.defineProperty(HTMLMediaElement.prototype, 'paused', { configurable: true, get() { return !state.get(this); } });
     HTMLMediaElement.prototype.play = function () { state.set(this, true); window.played = (window.played || 0) + 1; return Promise.resolve(); };
     HTMLMediaElement.prototype.pause = function () { state.set(this, false); };
-    window.mount({});
+    // Fixed date for the file names: older days would only show small previews
+    window.mount({ compact_older: false });
     window.push(l);
     const sr = window.card.shadowRoot;
     const links = [...sr.querySelectorAll('.entry')].map((e) => {
@@ -676,4 +677,101 @@ test('mouse: delete button shows on hover, touch screens hide it', async () => {
   assert.equal(idle, '0');
   assert.equal(hover, '0.8');
   assert.equal(hidden, 'none');
+});
+
+test('entry delay: pinned countdown, code, cancel, failure, end', async () => {
+  await openPage();
+  const now = Date.now();
+  const alarm = entry({
+    kind: 'alarm', id: 'alarm_x', entity_id: 'alarm_control_panel.home', title: 'Haus',
+    message: 'Eingangsverzögerung: Alarm um 21:14:30', priority: 'urgent', icon: 'mdi:shield-alert',
+    time: iso(new Date(now - 10000)), open_until: iso(new Date(now + 20500)), code_needed: true,
+  });
+  const critical = entry({ priority: 'critical', id: 'meldung_x', time: iso(new Date(now - 1000)), open_until: iso(new Date(now + 600000)) });
+  const res = await shadow((l) => {
+    window.mount({}, { admin: false });
+    window.push(l);
+    const sr = window.card.shadowRoot;
+    const pinned = [...sr.querySelectorAll('.pinned .entry')].map((e) => e.className);
+    const box = sr.querySelector('.alarm');
+    const btn = box.querySelector('[data-action="cancel-alarm"]');
+    const fill = parseFloat(box.querySelector('.fill').style.width);
+    // Without a code the field gets the focus and nothing is called
+    btn.click();
+    const focused = sr.activeElement === box.querySelector('input.code');
+    box.querySelector('input.code').value = ' 1234 ';
+    btn.click();
+    return {
+      pinned, pill: sr.querySelector('.pill').textContent,
+      remain: box.querySelector('.remain b').textContent, label: box.querySelector('.remain span').textContent,
+      fill, focused, during: { text: btn.textContent, disabled: btn.disabled },
+      icon: box.querySelector('.icon').className, badges: box.querySelectorAll('.badge').length,
+      calls: window.calls, tick: !!window.card._tick,
+    };
+  }, [critical, alarm]);
+  assert.deepEqual(res.pinned, ['entry alert alarm', 'entry alert']);
+  assert.equal(res.pill, '2 offen');
+  assert.match(res.remain, /^0:2[01]$/);
+  assert.equal(res.label, 'bis zum Alarm');
+  assert.ok(res.fill > 55 && res.fill < 75, String(res.fill));
+  assert.equal(res.focused, true);
+  assert.deepEqual(res.during, { text: 'Wird abgebrochen …', disabled: true });
+  assert.equal(res.icon, 'icon i-critical i-alarm');
+  assert.equal(res.badges, 0);
+  assert.equal(res.tick, true);
+  assert.deepEqual(res.calls, [{ domain: 'notification_hub', service: 'cancel_alarm', data: { id: 'alarm_x', code: '1234' } }]);
+
+  // A failed call shows the server's message; without a code field no code is sent
+  await openPage();
+  await shadow((l) => {
+    window.mount({});
+    window.callsBefore = 0;
+    window.card._hass.callService = (domain, service, data) => {
+      window.calls.push({ domain, service, data });
+      return Promise.reject(new Error('Code falsch'));
+    };
+    window.push(l);
+    window.card.shadowRoot.querySelector('[data-action="cancel-alarm"]').click();
+  }, [{ ...alarm, code_needed: false }]);
+  await page.waitForFunction(() => !window.card.shadowRoot.querySelector('.nh-error').hidden);
+  const failed = await shadow(() => {
+    const sr = window.card.shadowRoot;
+    const btn = sr.querySelector('[data-action="cancel-alarm"]');
+    return { error: sr.querySelector('.nh-error').textContent, text: btn.textContent, disabled: btn.disabled,
+      calls: window.calls, code: !!sr.querySelector('input.code') };
+  });
+  assert.deepEqual(failed, { error: 'Code falsch', text: 'Alarm abbrechen', disabled: false,
+    calls: [{ domain: 'notification_hub', service: 'cancel_alarm', data: { id: 'alarm_x' } }], code: false });
+
+  // Enter in the code field cancels; the countdown keeps running in place
+  await openPage();
+  const enter = await shadow(async (l) => {
+    window.mount({});
+    window.push(l);
+    const sr = window.card.shadowRoot;
+    const box = sr.querySelector('.alarm');
+    const input = box.querySelector('input.code');
+    input.value = '42';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+    const before = box.querySelector('.remain b').textContent;
+    await new Promise((r) => setTimeout(r, 1100));
+    return { calls: window.calls, same: sr.querySelector('.alarm') === box, before, after: box.querySelector('.remain b').textContent };
+  }, [alarm]);
+  assert.deepEqual(enter.calls, [{ domain: 'notification_hub', service: 'cancel_alarm', data: { id: 'alarm_x', code: '42' } }]);
+  assert.equal(enter.same, true);
+  assert.notEqual(enter.before, enter.after);
+
+  // Over: a normal entry, green when disarmed; due: "Alarm wird ausgelöst"; no ticking without delays
+  const ended = await shadow((l) => {
+    window.push(l);
+    const sr = window.card.shadowRoot;
+    const due = sr.querySelector('.alarm .remain span').textContent;
+    const icons = [...sr.querySelectorAll('.list .icon')].map((i) => i.className);
+    window.push([l[1]]);
+    return { due, icons, pinned: sr.querySelectorAll('.pinned .entry').length, tick: !!window.card._tick };
+  }, [
+    { ...alarm, time: iso(new Date(now - 60000)), open_until: iso(new Date(now - 1000)) },
+    { ...alarm, id: 'alarm_y', time: iso(new Date(now - 120000)), status: 'disarmed', icon: 'mdi:shield-off-outline', message: 'Unscharf geschaltet von Max' },
+  ]);
+  assert.deepEqual(ended, { due: 'Alarm wird ausgelöst', icons: ['icon i-ok'], pinned: 0, tick: false });
 });
