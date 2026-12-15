@@ -229,8 +229,9 @@ if the panel is still in its delay afterwards (wrong or missing code).
 Choose alarm panels in the settings (section *Alarm panel: alarm delay*). As
 soon as one of them changes to `pending`, the integration
 
-- sends a push to the alarm recipients (else the default recipients) with the
-  time of the alarm and a *Cancel alarm* button. The button only works on an
+- sends a push to the alarm recipients (else the default recipients), titled
+  *Alarm about to go off*, with the panel's name, the time of the alarm and a
+  *Cancel alarm* button. The button only works on an
   unlocked phone (`authenticationRequired`, Android 12+ and iOS). On Android
   the push counts down on its own (`chronometer`); it rings once with high
   importance in the channel *Notification Hub alarm*, on iOS as *Time
@@ -240,7 +241,8 @@ soon as one of them changes to `pending`, the integration
   with a panel that needs one, the card asks for the code.
 
 Cancelling disarms the panel. When the delay ends, the push is removed from
-all devices and the entry tells how it ended: *Disarmed by …* (device or user
+all devices and the entry, titled with the panel's name again, tells how it
+ended: *Disarmed by …* (device or user
 that cancelled, or Alarmo's user), *Alarm triggered* or *Alarm delay ended*
 (e.g. armed again). Messages of a triggered alarm are left to your own
 automations.
@@ -257,7 +259,8 @@ automations.
   `live_update`: on Android 16+ it is pinned to the top, the lock screen and
   the always-on display; on iOS 17.2+ it is a Live Activity on the lock screen
   and in the Dynamic Island (an app Labs feature, it must be allowed in the
-  app). A Live Activity offers no *Cancel alarm* button: tap it and cancel in
+  app). The Dynamic Island and the Android status bar chip show *Alarm* with
+  the countdown. A Live Activity offers no *Cancel alarm* button: tap it and cancel in
   the card (set the *Tap target* to the view with the card).
 - **Restarts:** a delay that runs while Home Assistant restarts or the
   integration reloads continues with the same entry; entries of delays that

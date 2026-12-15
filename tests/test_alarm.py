@@ -94,19 +94,23 @@ async def test_alarm_delay_starts_push_and_entry(
     assert abs(until - (state.last_changed + timedelta(seconds=30))) < timedelta(
         seconds=1
     )
-    assert entry["title"] == NAME
+    # While running the title says what is about to happen
+    assert entry["title"] == "Alarm about to go off"
     assert entry["entity_id"] == PANEL
     assert entry["status"] == ""
     assert entry["id"].startswith("alarm_")
     assert entry["icon"] == "mdi:shield-alert"
-    assert "Alarm delay: alarm at" in entry["message"]
+    assert entry["message"].startswith(f"{NAME}: alarm at ")
+    assert entry["message"].endswith(" unless cancelled.")
     # A code is stored, so the card does not ask for one
     assert entry["code_needed"] is False
     assert not is_unconfirmed(entry)
     assert setup_entry.runtime_data.alarm.running_ids == [entry["id"]]
 
     [push] = _pushes(phones, entry["id"])
-    assert push["title"] == NAME
+    assert push["title"] == "Alarm about to go off"
+    assert push["message"] == entry["message"]
+    assert push["data"]["critical_text"] == "Alarm"
     data = push["data"]
     assert data["chronometer"] is True
     assert data["when"] == int(until.timestamp())
@@ -148,6 +152,8 @@ async def test_cancel_from_push(
     [entry] = _alarm_entries(setup_entry)
     assert entry["status"] == STATUS_DISARMED
     assert entry["status_by"] == "Phone A"
+    # Over: the panel's name is the title again
+    assert entry["title"] == NAME
     assert entry["message"].startswith("Disarmed by Phone A at")
     assert entry["icon"] == "mdi:shield-off-outline"
     assert setup_entry.runtime_data.alarm.running_ids == []
@@ -187,7 +193,7 @@ async def test_failed_cancel_from_push_says_so(
 
     pushes = _pushes(phones, entry["id"])
     assert len(pushes) == 2
-    assert pushes[-1]["message"].startswith("Cancelling failed, alarm at")
+    assert pushes[-1]["message"].startswith(f"{NAME}: cancelling failed, alarm at")
     [entry] = _alarm_entries(setup_entry)
     assert entry["status"] == ""
 
@@ -500,7 +506,9 @@ async def test_german_texts(
     hass.config.language = "de"
     await _start(hass, panel, delay=30)
     [entry] = _alarm_entries(setup_entry)
-    assert entry["message"].startswith("Alarmverzögerung: Alarm um")
+    assert entry["title"] == "Alarm wird gleich ausgelöst"
+    assert entry["message"].startswith(f"{NAME}: Alarm um ")
+    assert entry["message"].endswith(", falls nicht abgebrochen.")
     [push] = _pushes(phones, entry["id"])
     assert push["data"]["actions"][0]["title"] == "Alarm abbrechen"
 

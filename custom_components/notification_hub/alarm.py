@@ -61,6 +61,7 @@ from .const import (
     E_STATUS,
     E_STATUS_BY,
     E_STATUS_TIME,
+    E_TITLE,
     KIND_ALARM,
     MOBILE_APP_ACTION_EVENT,
     PRIORITY_URGENT,
@@ -109,18 +110,22 @@ ICONS = {
 # Texts of the push and the history entry, by Home Assistant language
 ALARM_TEXTS: dict[str, dict[str, str]] = {
     "de": {
-        "running": "Alarmverzögerung: Alarm um {t}",
+        "title": "Alarm wird gleich ausgelöst",
+        "short": "Alarm",
+        "running": "{panel}: Alarm um {t}, falls nicht abgebrochen.",
         "cancel": "Alarm abbrechen",
-        "cancel_failed": "Abbrechen fehlgeschlagen, Alarm um {t}",
+        "cancel_failed": "{panel}: Abbrechen fehlgeschlagen, Alarm um {t}.",
         "disarmed_by": "Unscharf geschaltet von {by} um {t}",
         "disarmed": "Unscharf geschaltet um {t}",
         "triggered": "Alarm ausgelöst um {t}",
         "ended": "Alarmverzögerung beendet um {t}",
     },
     "en": {
-        "running": "Alarm delay: alarm at {t}",
+        "title": "Alarm about to go off",
+        "short": "Alarm",
+        "running": "{panel}: alarm at {t} unless cancelled.",
         "cancel": "Cancel alarm",
-        "cancel_failed": "Cancelling failed, alarm at {t}",
+        "cancel_failed": "{panel}: cancelling failed, alarm at {t}.",
         "disarmed_by": "Disarmed by {by} at {t}",
         "disarmed": "Disarmed at {t}",
         "triggered": "Alarm triggered at {t}",
@@ -267,8 +272,10 @@ class AlarmManager:
         self.history.async_add(
             new_entry(
                 time=self.history.unique_time(now),
-                title=state.name,
-                message=self._texts["running"].format(t=_clock(until)),
+                # While it runs the entry says what is about to happen; when it
+                # ends, the name of the panel becomes the title
+                title=self._texts["title"],
+                message=self._running_text(entity_id, until),
                 icon=ICONS[""],
                 priority=PRIORITY_URGENT,
                 notification_id=notification_id,
@@ -329,7 +336,7 @@ class AlarmManager:
             lambda e: e[E_ID] == countdown.notification_id,
             {
                 E_OPEN_UNTIL: dt_util.as_local(until).isoformat(timespec="seconds"),
-                E_MESSAGE: self._texts["running"].format(t=_clock(until)),
+                E_MESSAGE: self._running_text(countdown.entity_id, until),
             },
         )
         self._push(countdown, quiet=True)
@@ -345,13 +352,32 @@ class AlarmManager:
             return STATUS_TRIGGERED, ""
         return STATUS_ENDED, ""
 
+    def _name(self, entity_id: str) -> str:
+        """Return the name of an alarm panel."""
+        state = self.hass.states.get(entity_id)
+        return state.name if state else entity_id
+
+    def _running_text(
+        self, entity_id: str, until: datetime, key: str = "running"
+    ) -> str:
+        return self._texts[key].format(panel=self._name(entity_id), t=_clock(until))
+
     @callback
     def _end_entry(self, notification_id: str, status: str, by: str) -> None:
         now = dt_util.now()
         key = "disarmed_by" if status == STATUS_DISARMED and by else status
+        entity_id = next(
+            (
+                e.get(E_ENTITY) or ""
+                for e in self.history.entries
+                if e[E_ID] == notification_id
+            ),
+            "",
+        )
         self.history.async_update(
             lambda e: e[E_ID] == notification_id,
             {
+                E_TITLE: self._name(entity_id) if entity_id else self._texts["short"],
                 E_STATUS: status,
                 E_STATUS_TIME: now.isoformat(timespec="seconds"),
                 E_STATUS_BY: by,
@@ -381,6 +407,9 @@ class AlarmManager:
         data: dict[str, Any] = {
             "tag": countdown.notification_id,
             "notification_icon": ICONS[""],
+            # Live Activity / Live Update: shown in the Dynamic Island and the
+            # status bar chip
+            "critical_text": texts["short"],
             "push": {"interruption-level": "passive" if quiet else "time-sensitive"},
             "channel": ANDROID_CHANNEL_ALARM,
             "importance": "high",
@@ -409,16 +438,17 @@ class AlarmManager:
             data["notification_icon_color"] = ALARM_COLOR
             if quiet:
                 data["silent"] = True
-        key = "cancel_failed" if failed else "running"
+        # The title says what is about to happen: a Live Activity shows the
+        # countdown instead of the message, so the title is all it shows
         return {
-            "title": self._title(countdown),
-            "message": texts[key].format(t=_clock(countdown.until)),
+            "title": texts["title"],
+            "message": self._running_text(
+                countdown.entity_id,
+                countdown.until,
+                "cancel_failed" if failed else "running",
+            ),
             "data": data,
         }
-
-    def _title(self, countdown: Countdown) -> str:
-        state = self.hass.states.get(countdown.entity_id)
-        return state.name if state else countdown.entity_id
 
     @callback
     def _push(

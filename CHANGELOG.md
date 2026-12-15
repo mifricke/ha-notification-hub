@@ -10,7 +10,8 @@ All notable changes to this project are listed here. The format follows
 
 - Alarm delay of alarm panels (e.g. Alarmo), in the new settings section
   *Alarm panel: alarm delay*. While a chosen panel is `pending`, the
-  recipients get a push with a countdown and a *Cancel alarm* button that only
+  recipients get a push *Alarm about to go off* with a countdown and a
+  *Cancel alarm* button that only
   works on an unlocked phone, and the card pins the delay on top with the
   remaining time, a bar and a cancel button (with a code field if needed).
   Cancelling disarms the panel with the stored or the entered code. When the
