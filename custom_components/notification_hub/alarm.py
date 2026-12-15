@@ -1,6 +1,6 @@
-"""Entry delays of alarm panels: a live push and a pinned card entry to cancel.
+"""Alarm delays of alarm panels: a live push and a pinned card entry to cancel.
 
-While a selected alarm panel is ``pending`` (entry delay), the recipients get
+While a selected alarm panel is ``pending`` (alarm delay), the recipients get
 a push with a countdown and a "Cancel alarm" button, and the history gets an
 entry that the card pins on top with a cancel button. Cancelling disarms the
 panel, with the stored code or one entered in the card. When the delay ends
@@ -9,7 +9,7 @@ how it ended.
 
 The remaining time comes from the panel's ``delay`` attribute (Alarmo, in
 seconds, counted from the moment it was set), otherwise from the option
-"Entry delay". Do not disturb and privacy mode do not apply: an entry delay
+"Alarm delay". Do not disturb and privacy mode do not apply: an alarm delay
 is about the security of the home.
 """
 
@@ -83,14 +83,14 @@ ALARM_DOMAIN = "alarm_control_panel"
 STATE_PENDING = "pending"
 STATE_DISARMED = "disarmed"
 STATE_TRIGGERED = "triggered"
-# Attributes of the panel: remaining entry delay in seconds (Alarmo), the code
+# Attributes of the panel: remaining alarm delay in seconds (Alarmo), the code
 # format (set if disarming needs a code) and who changed the state (Alarmo)
 ATTR_DELAY = "delay"
 ATTR_CODE_FORMAT = "code_format"
 ATTR_CHANGED_BY = "changed_by"
 
 CLEAR_MESSAGE = "clear_notification"
-# Android channel of entry delay pushes, created by the app on first use
+# Android channel of alarm delay pushes, created by the app on first use
 ANDROID_CHANNEL_ALARM = "Notification Hub alarm"
 ALARM_COLOR = "#db4437"
 # Android removes the push by itself this long after the delay has ended, in
@@ -109,22 +109,22 @@ ICONS = {
 # Texts of the push and the history entry, by Home Assistant language
 ALARM_TEXTS: dict[str, dict[str, str]] = {
     "de": {
-        "running": "Eingangsverzögerung: Alarm um {t}",
+        "running": "Alarmverzögerung: Alarm um {t}",
         "cancel": "Alarm abbrechen",
         "cancel_failed": "Abbrechen fehlgeschlagen, Alarm um {t}",
         "disarmed_by": "Unscharf geschaltet von {by} um {t}",
         "disarmed": "Unscharf geschaltet um {t}",
         "triggered": "Alarm ausgelöst um {t}",
-        "ended": "Eingangsverzögerung beendet um {t}",
+        "ended": "Alarmverzögerung beendet um {t}",
     },
     "en": {
-        "running": "Entry delay: alarm at {t}",
+        "running": "Alarm delay: alarm at {t}",
         "cancel": "Cancel alarm",
         "cancel_failed": "Cancelling failed, alarm at {t}",
         "disarmed_by": "Disarmed by {by} at {t}",
         "disarmed": "Disarmed at {t}",
         "triggered": "Alarm triggered at {t}",
-        "ended": "Entry delay ended at {t}",
+        "ended": "Alarm delay ended at {t}",
     },
 }
 
@@ -148,7 +148,7 @@ def _reported_delay(state: State) -> int | None:
 
 @dataclass(slots=True)
 class Countdown:
-    """A running entry delay of one alarm panel."""
+    """A running alarm delay of one alarm panel."""
 
     entity_id: str
     notification_id: str
@@ -159,7 +159,7 @@ class Countdown:
 
 
 class AlarmManager:
-    """Follows the selected alarm panels and handles their entry delays."""
+    """Follows the selected alarm panels and handles their alarm delays."""
 
     def __init__(
         self,
@@ -195,7 +195,7 @@ class AlarmManager:
 
     @property
     def running_ids(self) -> list[str]:
-        """Return the ids of all running entry delays."""
+        """Return the ids of all running alarm delays."""
         return [c.notification_id for c in self._active.values()]
 
     async def async_setup(self) -> None:
@@ -287,7 +287,7 @@ class AlarmManager:
             services=self._services(),
         )
         self._active[entity_id] = countdown
-        _LOGGER.info("Entry delay of %s until %s", entity_id, _clock(until))
+        _LOGGER.info("Alarm delay of %s until %s", entity_id, _clock(until))
         self._push(countdown)
 
     @callback
@@ -360,7 +360,7 @@ class AlarmManager:
                 E_CODE_NEEDED: False,
             },
         )
-        _LOGGER.info("Entry delay %s ended: %s %s", notification_id, status, by)
+        _LOGGER.info("Alarm delay %s ended: %s %s", notification_id, status, by)
 
     def _services(self) -> list[str]:
         return self._resolve_services(
@@ -426,7 +426,7 @@ class AlarmManager:
     ) -> None:
         if not countdown.services:
             _LOGGER.warning(
-                "No recipient for the entry delay of %s: configure alarm, default "
+                "No recipient for the alarm delay of %s: configure alarm, default "
                 "or system recipients in the Notification Hub options",
                 countdown.entity_id,
             )
@@ -469,7 +469,7 @@ class AlarmManager:
         by: str = "",
         context: Context | None = None,
     ) -> None:
-        """Disarm the panel of a running entry delay.
+        """Disarm the panel of a running alarm delay.
 
         Uses the given code, else the stored one. Raises if the delay is
         unknown or the panel is still pending afterwards (e.g. wrong code:
@@ -529,7 +529,7 @@ class AlarmManager:
             )
         except HomeAssistantError as err:
             _LOGGER.warning(
-                "Cancelling entry delay %s failed: %s", notification_id, err
+                "Cancelling alarm delay %s failed: %s", notification_id, err
             )
             if (countdown := self._find(notification_id)) is not None:
                 # The push says so; the countdown stays

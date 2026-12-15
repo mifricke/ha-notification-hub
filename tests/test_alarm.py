@@ -1,4 +1,4 @@
-"""Tests for the entry delay of alarm panels."""
+"""Tests for the alarm delay of alarm panels."""
 
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ async def _start(hass: HomeAssistant, panel: FakePanel, **attributes: Any) -> No
     await hass.async_block_till_done()
 
 
-async def test_entry_delay_starts_push_and_entry(
+async def test_alarm_delay_starts_push_and_entry(
     hass: HomeAssistant, panel: FakePanel, setup_entry, phones
 ) -> None:
     """Pending: a pinned entry and a push with countdown and cancel button."""
@@ -99,7 +99,7 @@ async def test_entry_delay_starts_push_and_entry(
     assert entry["status"] == ""
     assert entry["id"].startswith("alarm_")
     assert entry["icon"] == "mdi:shield-alert"
-    assert "Entry delay: alarm at" in entry["message"]
+    assert "Alarm delay: alarm at" in entry["message"]
     # A code is stored, so the card does not ask for one
     assert entry["code_needed"] is False
     assert not is_unconfirmed(entry)
@@ -283,7 +283,7 @@ async def test_triggered_and_other_ends(
     second, first = _alarm_entries(setup_entry)
     assert first["status"] == STATUS_TRIGGERED
     assert second["status"] == STATUS_ENDED
-    assert second["message"].startswith("Entry delay ended at")
+    assert second["message"].startswith("Alarm delay ended at")
 
 
 async def test_unavailable_panel_keeps_the_delay(
@@ -474,7 +474,7 @@ async def test_no_recipient_logs(
     await _start(hass, panel, delay=30)
     panel.set("disarmed")
     await hass.async_block_till_done()
-    assert "No recipient for the entry delay" in caplog.text
+    assert "No recipient for the alarm delay" in caplog.text
     [alarm] = _alarm_entries(entry)
     assert alarm["status"] == STATUS_DISARMED
     assert alarm["status_by"] == ""
@@ -484,7 +484,7 @@ async def test_no_recipient_logs(
 async def test_alarm_entries_are_not_confirmable(
     hass: HomeAssistant, panel: FakePanel, setup_entry
 ) -> None:
-    """Confirming takes no entry delay id."""
+    """Confirming takes no alarm delay id."""
     await _start(hass, panel, delay=30)
     [entry] = _alarm_entries(setup_entry)
     with pytest.raises(ServiceValidationError):
@@ -500,15 +500,15 @@ async def test_german_texts(
     hass.config.language = "de"
     await _start(hass, panel, delay=30)
     [entry] = _alarm_entries(setup_entry)
-    assert entry["message"].startswith("Eingangsverzögerung: Alarm um")
+    assert entry["message"].startswith("Alarmverzögerung: Alarm um")
     [push] = _pushes(phones, entry["id"])
     assert push["data"]["actions"][0]["title"] == "Alarm abbrechen"
 
 
-async def test_maintenance_mode_sends_entry_delay_to_system_recipients(
+async def test_maintenance_mode_sends_alarm_delay_to_system_recipients(
     hass: HomeAssistant, panel: FakePanel, setup_entry, phones
 ) -> None:
-    """In maintenance mode the entry delay only reaches the system phone."""
+    """In maintenance mode the alarm delay only reaches the system phone."""
     await hass.services.async_call(
         "switch",
         "turn_on",

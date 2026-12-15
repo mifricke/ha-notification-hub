@@ -88,7 +88,7 @@ def is_unconfirmed(entry: dict[str, Any]) -> bool:
     """Return whether the entry is a critical notification nobody confirmed.
 
     Such entries stay in the history until they are confirmed (or deleted
-    by hand); the age and count limits skip them. Entry delays of alarm panels
+    by hand); the age and count limits skip them. Alarm delays of alarm panels
     have an id as well, but are no critical notifications.
     """
     return (

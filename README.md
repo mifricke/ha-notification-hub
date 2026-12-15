@@ -35,10 +35,10 @@ up from the UI, without YAML.
   notification from all devices. Tapping the push itself only opens the
   configured view and does not confirm. Open critical notifications survive a
   restart of Home Assistant and continue on their original schedule.
-- **Entry delay of alarm panels** (e.g. Alarmo): while the delay counts down,
+- **Alarm delay of alarm panels** (e.g. Alarmo): while the delay counts down,
   the recipients get a push with a countdown and a *Cancel alarm* button that
   works on an unlocked phone, and the dashboard card pins the delay on top with
-  a cancel button. See [Entry delay of alarm panels](#entry-delay-of-alarm-panels).
+  a cancel button. See [Alarm delay of alarm panels](#alarm-delay-of-alarm-panels).
 - **Default and system recipients** configured in the integration options.
 - **History** stored in Home Assistant's storage (no template sensor, no
   recorder exclusion, no 16 KB attribute limit), newest first, limited by a
@@ -56,7 +56,7 @@ up from the UI, without YAML.
 - **Dashboard card** `custom:notification-hub-card`, loaded automatically by the
   integration (no dashboard resource needed): day headings, icons and badges per
   priority (or an icon given when sending), two-tap delete, video player, download button, confirm button for critical
-  notifications, countdown with cancel button for alarm entry delays. German and English.
+  notifications, countdown with cancel button for alarm delays. German and English.
 - **Camera snapshots and clips:** attach a snapshot to the push and the
   history; optionally record a short clip (by default 5 s before and 10 s
   after the trigger). The push and the history entry appear right away with
@@ -114,15 +114,15 @@ All settings are changed later via *Settings → Devices & services → Notifica
 | Deleting only for administrators | on | Checked on the server for the delete action |
 | Include history in backups | on | Off: history, snapshots and clips are kept out of backups, see [Backups](#backups) |
 
-The section *Alarm panel: entry delay* holds the settings of
-[Entry delay of alarm panels](#entry-delay-of-alarm-panels):
+The section *Alarm panel: alarm delay* holds the settings of
+[Alarm delay of alarm panels](#alarm-delay-of-alarm-panels):
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Alarm panels | – | Alarm panels whose entry delay is shown. Empty: off |
+| Alarm panels | – | Alarm panels whose alarm delay is shown. Empty: off |
 | Recipients | – | Devices that get the push. Empty: the default recipients |
 | Code for disarming | empty | Used when cancelling from the push or the card. Stored unencrypted in the Home Assistant configuration |
-| Entry delay | empty | Only for panels that do not report the remaining time (Alarmo reports it, leave it empty there). Empty: 30 s |
+| Alarm delay | empty | Only for panels that do not report the remaining time (Alarmo reports it, leave it empty there). Empty: 30 s |
 | Live Activity / Live Update | off | Countdown as Live Activity (iOS) or Live Update (Android 16+), see below |
 
 ### History limits
@@ -218,15 +218,15 @@ Deletes one history entry (`time`: the entry's time stamp) or all entries
 
 ### `notification_hub.cancel_alarm`
 
-Cancels a running entry delay by its `id` (`alarm_…`), exactly like *Cancel
+Cancels a running alarm delay by its `id` (`alarm_…`), exactly like *Cancel
 alarm* in the push: disarms the alarm panel with `code`, or with the code
 stored in the settings. Every user may call it; the disarm action itself
 checks the user's permissions on the panel. It fails with a readable message
 if the panel is still in its delay afterwards (wrong or missing code).
 
-## Entry delay of alarm panels
+## Alarm delay of alarm panels
 
-Choose alarm panels in the settings (section *Alarm panel: entry delay*). As
+Choose alarm panels in the settings (section *Alarm panel: alarm delay*). As
 soon as one of them changes to `pending`, the integration
 
 - sends a push to the alarm recipients (else the default recipients) with the
@@ -241,13 +241,13 @@ soon as one of them changes to `pending`, the integration
 
 Cancelling disarms the panel. When the delay ends, the push is removed from
 all devices and the entry tells how it ended: *Disarmed by …* (device or user
-that cancelled, or Alarmo's user), *Alarm triggered* or *Entry delay ended*
+that cancelled, or Alarmo's user), *Alarm triggered* or *Alarm delay ended*
 (e.g. armed again). Messages of a triggered alarm are left to your own
 automations.
 
 - **Remaining time:** Alarmo reports the remaining delay in its `delay`
   attribute, also when a second sensor shortens it; the push and the card then
-  follow quietly. Other panels use the setting *Entry delay*.
+  follow quietly. Other panels use the setting *Alarm delay*.
 - **Code:** with a stored code, cancelling from the push and the card works
   without typing it. Without one, cancelling from the push only works if the
   panel disarms without a code. Alarmo does not raise an error for a wrong
@@ -262,7 +262,7 @@ automations.
 - **Restarts:** a delay that runs while Home Assistant restarts or the
   integration reloads continues with the same entry; entries of delays that
   ended in the meantime are closed with the panel's state.
-- *Do not disturb* and *Privacy mode* do not apply: an entry delay is about
+- *Do not disturb* and *Privacy mode* do not apply: an alarm delay is about
   the security of the home.
 
 ## Do not disturb and privacy mode
@@ -287,7 +287,7 @@ privacy mode returns an empty `id` and `time`.
 While `switch.notification_hub_maintenance_mode` (*Wartungsmodus*) is on,
 every push goes to the **system recipients only**: messages with their own
 recipients, critical notifications (including their repetitions and the
-removal after confirming) and entry delays of alarm panels. The history is
+removal after confirming) and alarm delays of alarm panels. The history is
 kept as usual. Use it while testing automations, so the rest of the
 household gets nothing.
 
@@ -361,7 +361,7 @@ language and 12/24 hour setting.
 - **Open critical notifications** stay pinned on top with a large *Confirm*
   button until someone confirms them; the header counts them (“1 open”).
   Confirmed ones move into the list with a green tick.
-- **Entry delays of alarm panels** are pinned above them with the remaining
+- **Alarm delays of alarm panels** are pinned above them with the remaining
   time, a bar that runs out and a *Cancel alarm* button (with a code field if
   the integration has no code and the panel needs one; Enter cancels as well).
   Afterwards the entry moves into the list and tells how the delay ended.
@@ -425,7 +425,7 @@ the same (authenticated connection, image and video paths come signed):
   sound even in Do Not Disturb. The *Confirm* button works like on iOS.
 - An `icon` given when sending is used as the small notification icon
   (`notification_icon`).
-- Entry delays of alarm panels use the channel *Notification Hub alarm* with
+- Alarm delays of alarm panels use the channel *Notification Hub alarm* with
   high importance and count down in the notification.
 - The Android support is built from the companion app documentation and has
   not been tested on a device yet. Feedback is welcome.

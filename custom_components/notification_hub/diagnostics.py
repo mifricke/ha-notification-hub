@@ -61,7 +61,7 @@ async def async_get_config_entry_diagnostics(
             "with_video": sum(1 for e in entries if e.get(E_VIDEO)),
         },
         "open_critical": len(hub.critical.open_ids),
-        "running_entry_delays": len(hub.alarm.running_ids),
+        "running_alarm_delays": len(hub.alarm.running_ids),
         "do_not_disturb": hub.do_not_disturb,
         "privacy_mode": hub.privacy_mode,
         "maintenance_mode": hub.maintenance_mode,

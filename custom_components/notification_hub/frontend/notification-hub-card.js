@@ -1,6 +1,6 @@
 // Notification Hub card: shows the notification history of the Notification Hub integration
 // and allows deleting single entries, confirming critical notifications and cancelling
-// the entry delay of an alarm panel.
+// the alarm delay of an alarm panel.
 // On changes only the affected entry is rebuilt, so a playing video keeps running.
 const NH_DOMAIN = 'notification_hub';
 
@@ -130,7 +130,7 @@ ha-card { padding: 16px 16px 6px; overflow: hidden; }
 .meta { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; color: var(--secondary-text-color); --mdc-icon-size: 14px; }
 .confirm { font: inherit; font-size: 14px; font-weight: 600; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; padding: 11px; border: 0; border-radius: 12px; background: var(--nh-red); color: #fff; cursor: pointer; --mdc-icon-size: 18px; }
 .confirm[disabled] { opacity: 0.5; cursor: default; }
-/* Running entry delay of an alarm panel: countdown, optional code and cancel button. */
+/* Running alarm delay of an alarm panel: countdown, optional code and cancel button. */
 .countdown { margin-top: 12px; }
 .remain { display: flex; align-items: baseline; gap: 8px; }
 .remain b { font-size: 28px; line-height: 34px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--nh-red); }
@@ -240,11 +240,11 @@ function nhDay(d) {
 function nhAlarm(e) {
   return e.kind === 'alarm';
 }
-// Pinned on top: running entry delays and critical notifications nobody confirmed
+// Pinned on top: running alarm delays and critical notifications nobody confirmed
 function nhOpen(e) {
   return nhAlarm(e) ? !e.status : !!e.id && e.status !== 'confirmed';
 }
-// Remaining time of an entry delay: 0:23, 1:05
+// Remaining time of an alarm delay: 0:23, 1:05
 function nhRemaining(ms) {
   const s = Math.ceil(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -263,7 +263,7 @@ class NotificationHubCard extends HTMLElement {
         <div class="filters" hidden></div><div class="pinned"></div><div class="list"></div>
         <button class="more" data-action="more" hidden></button></ha-card>`;
       this.shadowRoot.addEventListener('click', (ev) => this._click(ev));
-      // Enter in the code field cancels the entry delay
+      // Enter in the code field cancels the alarm delay
       this.shadowRoot.addEventListener('keydown', (ev) => {
         const input = ev.composedPath()[0];
         if (ev.key !== 'Enter' || !input.classList || !input.classList.contains('code')) return;
@@ -499,7 +499,7 @@ class NotificationHubCard extends HTMLElement {
   }
 
   _badges(e, tx, now) {
-    // The text of an entry delay tells how it ended
+    // The text of an alarm delay tells how it ended
     if (nhAlarm(e)) return '';
     const prio = e.priority || 'normal';
     let badges = '';
@@ -550,7 +550,7 @@ class NotificationHubCard extends HTMLElement {
       <button class="confirm" data-action="confirm" data-id="${nhEscape(e.id)}"><ha-icon icon="mdi:check"></ha-icon>${tx.confirm}</button>` };
   }
 
-  // Running entry delay: the server gives the end, the card counts down every second
+  // Running alarm delay: the server gives the end, the card counts down every second
   // (see _countdowns) without rebuilding the entry, so a typed code is kept.
   _alarmPart(e, tx) {
     const code = nhBool(e.code_needed)
@@ -563,7 +563,7 @@ class NotificationHubCard extends HTMLElement {
       <div class="nh-error" hidden></div>` };
   }
 
-  // Updates the remaining time and the bar of running entry delays
+  // Updates the remaining time and the bar of running alarm delays
   _countdowns(now) {
     const boxes = this.shadowRoot.querySelectorAll('.countdown[data-until]');
     const tx = nhTexts(this._hass);
@@ -604,7 +604,7 @@ class NotificationHubCard extends HTMLElement {
     const all = (Array.isArray(this._entries) ? this._entries : []).filter((e) => !isNaN(new Date(e.time)));
     const now = new Date();
     const today = nhDay(now);
-    // Entry delays first: they end within seconds
+    // Alarm delays first: they end within seconds
     const pinnedEntries = [...all.filter((e) => nhOpen(e) && nhAlarm(e)), ...all.filter((e) => nhOpen(e) && !nhAlarm(e))];
     const rest = all.filter((e) => !nhOpen(e));
     // Chips only for kinds that occur; an empty filter falls back to "All"
@@ -710,7 +710,7 @@ class NotificationHubCard extends HTMLElement {
     this._swipeTo(swipe, open ? -NH_SWIPE_OPEN : 0);
   }
 
-  // Cancels an entry delay; with a code field the code must be entered first
+  // Cancels an alarm delay; with a code field the code must be entered first
   _cancelAlarm(btn, tx) {
     if (!this._hass || btn.disabled) return;
     const box = btn.closest('.entry');
@@ -869,5 +869,5 @@ nhDefine('notification-hub-card-editor', NotificationHubCardEditor);
 nhDefine('notification-hub-card', NotificationHubCard);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === 'notification-hub-card')) {
-  window.customCards.push({ type: 'notification-hub-card', name: 'Notification Hub', description: 'History of push notifications with deleting single entries, confirming critical ones and cancelling alarm entry delays', preview: false });
+  window.customCards.push({ type: 'notification-hub-card', name: 'Notification Hub', description: 'History of push notifications with deleting single entries, confirming critical ones and cancelling alarm delays', preview: false });
 }

@@ -33,17 +33,17 @@
         },
         "sections": {
           "alarm": {
-            "name": "Alarmanlage: Eingangsverzögerung",
-            "description": "Während eine gewählte Alarmanlage ihre Eingangsverzögerung herunterzählt, bekommen die Empfänger eine Push mit Countdown und dem Knopf „Alarm abbrechen“, und die Dashboard-Karte heftet die Verzögerung mit einem Abbrechen-Knopf oben an.",
+            "name": "Alarmanlage: Alarmverzögerung",
+            "description": "Während eine gewählte Alarmanlage ihre Alarmverzögerung herunterzählt, bekommen die Empfänger eine Push mit Countdown und dem Knopf „Alarm abbrechen“, und die Dashboard-Karte heftet die Verzögerung mit einem Abbrechen-Knopf oben an.",
             "data": {
               "alarm_panels": "Alarmanlagen",
               "alarm_recipients": "Empfänger",
               "alarm_code": "Code zum Unscharfschalten",
-              "alarm_delay": "Eingangsverzögerung",
+              "alarm_delay": "Alarmverzögerung",
               "alarm_live_update": "Live-Aktivität / Live Update"
             },
             "data_description": {
-              "alarm_panels": "Alarmanlagen (z. B. Alarmo), deren Eingangsverzögerung angezeigt wird. Leer = aus.",
+              "alarm_panels": "Alarmanlagen (z. B. Alarmo), deren Alarmverzögerung angezeigt wird. Leer = aus.",
               "alarm_recipients": "Geräte mit der HA-App, die die Push bekommen. Leer = Standard-Empfänger.",
               "alarm_code": "Wird zum Unscharfschalten verwendet, wenn aus der Push oder der Karte abgebrochen wird. Liegt unverschlüsselt in der Home-Assistant-Konfiguration. Leer: Abbrechen aus der Push klappt nur, wenn die Anlage ohne Code unscharf schaltet; die Karte fragt nach dem Code.",
               "alarm_delay": "Nur für Anlagen, die die Restzeit nicht selbst melden; Alarmo meldet sie, dort leer lassen. Leer = 30 s.",
@@ -87,17 +87,17 @@
         },
         "sections": {
           "alarm": {
-            "name": "Alarmanlage: Eingangsverzögerung",
-            "description": "Während eine gewählte Alarmanlage ihre Eingangsverzögerung herunterzählt, bekommen die Empfänger eine Push mit Countdown und dem Knopf „Alarm abbrechen“, und die Dashboard-Karte heftet die Verzögerung mit einem Abbrechen-Knopf oben an.",
+            "name": "Alarmanlage: Alarmverzögerung",
+            "description": "Während eine gewählte Alarmanlage ihre Alarmverzögerung herunterzählt, bekommen die Empfänger eine Push mit Countdown und dem Knopf „Alarm abbrechen“, und die Dashboard-Karte heftet die Verzögerung mit einem Abbrechen-Knopf oben an.",
             "data": {
               "alarm_panels": "Alarmanlagen",
               "alarm_recipients": "Empfänger",
               "alarm_code": "Code zum Unscharfschalten",
-              "alarm_delay": "Eingangsverzögerung",
+              "alarm_delay": "Alarmverzögerung",
               "alarm_live_update": "Live-Aktivität / Live Update"
             },
             "data_description": {
-              "alarm_panels": "Alarmanlagen (z. B. Alarmo), deren Eingangsverzögerung angezeigt wird. Leer = aus.",
+              "alarm_panels": "Alarmanlagen (z. B. Alarmo), deren Alarmverzögerung angezeigt wird. Leer = aus.",
               "alarm_recipients": "Geräte mit der HA-App, die die Push bekommen. Leer = Standard-Empfänger.",
               "alarm_code": "Wird zum Unscharfschalten verwendet, wenn aus der Push oder der Karte abgebrochen wird. Liegt unverschlüsselt in der Home-Assistant-Konfiguration. Leer: Abbrechen aus der Push klappt nur, wenn die Anlage ohne Code unscharf schaltet; die Karte fragt nach dem Code.",
               "alarm_delay": "Nur für Anlagen, die die Restzeit nicht selbst melden; Alarmo meldet sie, dort leer lassen. Leer = 30 s.",
@@ -164,10 +164,10 @@
       "message": "„{icon}“ ist kein Material-Design-Symbol. Es können nur Symbole der Form mdi:name verwendet werden (z. B. mdi:garage-open), andere Symbolsätze können die Companion-Apps nicht anzeigen."
     },
     "unknown_alarm": {
-      "message": "Keine laufende Eingangsverzögerung mit der Id {id}."
+      "message": "Keine laufende Alarmverzögerung mit der Id {id}."
     },
     "cancel_failed": {
-      "message": "{entity_id} ist weiter in der Eingangsverzögerung: Der Code fehlt oder ist falsch, oder er darf nicht unscharf schalten."
+      "message": "{entity_id} ist weiter in der Alarmverzögerung: Der Code fehlt oder ist falsch, oder er darf nicht unscharf schalten."
     }
   },
   "selector": {
@@ -256,12 +256,12 @@
       }
     },
     "cancel_alarm": {
-      "name": "Eingangsverzögerung abbrechen",
-      "description": "Schaltet die Alarmanlage einer laufenden Eingangsverzögerung unscharf, genau wie „Alarm abbrechen“ in der Push.",
+      "name": "Alarmverzögerung abbrechen",
+      "description": "Schaltet die Alarmanlage einer laufenden Alarmverzögerung unscharf, genau wie „Alarm abbrechen“ in der Push.",
       "fields": {
         "id": {
           "name": "Id",
-          "description": "Id der Eingangsverzögerung (alarm_…)."
+          "description": "Id der Alarmverzögerung (alarm_…)."
         },
         "code": {
           "name": "Code",

@@ -2,7 +2,7 @@
 
 * Do not disturb: no push, the notification is still recorded in the history.
 * Privacy mode: no push, no history entry and no camera snapshot or clip.
-* Maintenance mode: every push, also critical ones and entry delays, only goes
+* Maintenance mode: every push, also critical ones and alarm delays, only goes
   to the system recipients, e.g. while testing automations. It turns itself
   off after an hour.
 """

@@ -28,7 +28,7 @@ CONF_CLIP_DURATION: Final = "clip_duration"
 CONF_CLIP_LOOKBACK: Final = "clip_lookback"
 CONF_DELETE_ADMIN_ONLY: Final = "delete_admin_only"
 CONF_INCLUDE_IN_BACKUP: Final = "include_in_backup"
-# Entry delay of alarm panels; the settings form shows them in this section
+# Alarm delay of alarm panels; the settings form shows them in this section
 CONF_ALARM_SECTION: Final = "alarm"
 CONF_ALARM_PANELS: Final = "alarm_panels"
 CONF_ALARM_RECIPIENTS: Final = "alarm_recipients"
@@ -92,7 +92,7 @@ SOURCE_ACTION: Final = "action"
 # Prefixes of notification ids and of the "confirm" button action
 ID_PREFIX: Final = "notification_"
 CONFIRM_ACTION_PREFIX: Final = "NOTIFICATION_HUB_CONFIRM_"
-# Prefixes of entry delay ids and of the "cancel alarm" button action
+# Prefixes of alarm delay ids and of the "cancel alarm" button action
 ALARM_ID_PREFIX: Final = "alarm_"
 ALARM_CANCEL_ACTION_PREFIX: Final = "NOTIFICATION_HUB_ALARM_CANCEL_"
 
@@ -110,7 +110,7 @@ E_ID: Final = "id"
 E_OPEN_UNTIL: Final = "open_until"
 E_STATUS: Final = "status"
 E_STATUS_TIME: Final = "status_time"
-# Entry delays of alarm panels: kind "alarm", the panel, who ended the delay and
+# Alarm delays of alarm panels: kind "alarm", the panel, who ended the delay and
 # whether the card has to ask for the code (no code stored, the panel needs one)
 E_KIND: Final = "kind"
 E_ENTITY: Final = "entity_id"
@@ -120,7 +120,7 @@ E_CODE_NEEDED: Final = "code_needed"
 KIND_ALARM: Final = "alarm"
 
 STATUS_CONFIRMED: Final = "confirmed"
-# End of an entry delay: disarmed in time, alarm triggered, ended otherwise
+# End of an alarm delay: disarmed in time, alarm triggered, ended otherwise
 STATUS_DISARMED: Final = "disarmed"
 STATUS_TRIGGERED: Final = "triggered"
 STATUS_ENDED: Final = "ended"

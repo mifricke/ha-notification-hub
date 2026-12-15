@@ -44,6 +44,6 @@ async def test_diagnostics_hide_private_data(
     assert result["open_critical"] == 0
     assert result["options"]["alarm_code"] == "**REDACTED**"
     assert result["options"]["alarm_panels"] == 1
-    assert result["running_entry_delays"] == 0
+    assert result["running_alarm_delays"] == 0
     assert result["do_not_disturb"] is False
     assert result["privacy_mode"] is False

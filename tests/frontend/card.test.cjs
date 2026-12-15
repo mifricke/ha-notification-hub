@@ -679,12 +679,12 @@ test('mouse: delete button shows on hover, touch screens hide it', async () => {
   assert.equal(hidden, 'none');
 });
 
-test('entry delay: pinned countdown, code, cancel, failure, end', async () => {
+test('alarm delay: pinned countdown, code, cancel, failure, end', async () => {
   await openPage();
   const now = Date.now();
   const alarm = entry({
     kind: 'alarm', id: 'alarm_x', entity_id: 'alarm_control_panel.home', title: 'Haus',
-    message: 'Eingangsverzögerung: Alarm um 21:14:30', priority: 'urgent', icon: 'mdi:shield-alert',
+    message: 'Alarmverzögerung: Alarm um 21:14:30', priority: 'urgent', icon: 'mdi:shield-alert',
     time: iso(new Date(now - 10000)), open_until: iso(new Date(now + 20500)), code_needed: true,
   });
   const critical = entry({ priority: 'critical', id: 'meldung_x', time: iso(new Date(now - 1000)), open_until: iso(new Date(now + 600000)) });

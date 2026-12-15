@@ -175,7 +175,7 @@ async def test_migrate_media_days_to_retention(hass: HomeAssistant) -> None:
 
 
 async def test_alarm_delay_can_be_left_empty(hass: HomeAssistant, setup_entry) -> None:
-    """The entry delay is optional: a cleared field stores no value."""
+    """The alarm delay is optional: a cleared field stores no value."""
     options = form(setup_entry.options, alarm_delay=20.0)
     result = await hass.config_entries.options.async_init(setup_entry.entry_id)
     result = await hass.config_entries.options.async_configure(

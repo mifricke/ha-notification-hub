@@ -125,7 +125,7 @@ class NotificationHub:
         """
         services: list[str] = []
         if self.maintenance_mode:
-            # Also critical notifications and entry delays, e.g. while testing
+            # Also critical notifications and alarm delays, e.g. while testing
             return resolve_recipients(
                 self.hass, self.options.get(CONF_SYSTEM_RECIPIENTS, [])
             )
