@@ -155,8 +155,12 @@
     "invalid_icon": {
       "message": "„{icon}“ ist kein Material-Design-Symbol. Es können nur Symbole der Form mdi:name verwendet werden (z. B. mdi:garage-open), andere Symbolsätze können die Companion-Apps nicht anzeigen."
     },
-    "unknown_alarm": "Keine laufende Eingangsverzögerung mit der Id {id}.",
-    "cancel_failed": "{entity_id} ist weiter in der Eingangsverzögerung: Der Code fehlt oder ist falsch, oder er darf nicht unscharf schalten."
+    "unknown_alarm": {
+      "message": "Keine laufende Eingangsverzögerung mit der Id {id}."
+    },
+    "cancel_failed": {
+      "message": "{entity_id} ist weiter in der Eingangsverzögerung: Der Code fehlt oder ist falsch, oder er darf nicht unscharf schalten."
+    }
   },
   "selector": {
     "priority": {

@@ -155,8 +155,12 @@
     "invalid_icon": {
       "message": "“{icon}” is not a Material Design Icon. Only icons of the form mdi:name can be used (e.g. mdi:garage-open), the companion apps cannot show icons of other sets."
     },
-    "unknown_alarm": "No running entry delay with id {id}.",
-    "cancel_failed": "{entity_id} is still in its entry delay: the code is missing or wrong, or it may not be used to disarm."
+    "unknown_alarm": {
+      "message": "No running entry delay with id {id}."
+    },
+    "cancel_failed": {
+      "message": "{entity_id} is still in its entry delay: the code is missing or wrong, or it may not be used to disarm."
+    }
   },
   "selector": {
     "priority": {
