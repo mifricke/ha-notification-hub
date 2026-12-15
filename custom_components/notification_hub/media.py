@@ -27,7 +27,8 @@ _LOGGER = logging.getLogger(__name__)
 MEDIA_URL = f"/api/{DOMAIN}/media"
 # Only file names created by this integration are served
 MEDIA_FILE_RE = re.compile(r"^\d{8}_\d{6}_\d{10}\.(jpg|mp4)$")
-SNAPSHOT_TIMEOUT = 10
+# Short enough that a slow or sleeping camera does not hold the push back long
+SNAPSHOT_TIMEOUT = 5
 # Critical pushes wait less for the camera: the alert matters more than the image
 SNAPSHOT_TIMEOUT_CRITICAL = 4
 # Signatures handed to the card are renewed when less than this is left

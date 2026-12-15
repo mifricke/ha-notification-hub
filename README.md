@@ -190,7 +190,7 @@ there (card button, action or the push's button); no further push is sent. If
 no recipient is left after resolving, it is only recorded in the history and
 not repeated.
 
-With a camera, a normal push waits up to 10 seconds for the snapshot, a
+With a camera, a normal push waits up to 5 seconds for the snapshot, a
 critical one at most 4 seconds; without a snapshot the push goes out without
 image.
 
