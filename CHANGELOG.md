@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-15
+
 ### Fixed
 
 - Deleting an unconfirmed critical notification (action
@@ -262,7 +264,8 @@ All notable changes to this project are listed here. The format follows
 
 First stable release.
 
-[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.9.0...main
+[Unreleased]: https://github.com/mifricke/ha-notification-hub/compare/1.9.1...main
+[1.9.1]: https://github.com/mifricke/ha-notification-hub/compare/1.9.0...1.9.1
 [1.9.0]: https://github.com/mifricke/ha-notification-hub/compare/1.8.0...1.9.0
 [1.8.0]: https://github.com/mifricke/ha-notification-hub/compare/1.7.2...1.8.0
 [1.7.2]: https://github.com/mifricke/ha-notification-hub/compare/1.7.1...1.7.2
