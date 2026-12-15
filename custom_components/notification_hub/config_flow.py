@@ -34,7 +34,6 @@ from .const import (
     CONF_RETENTION_DAYS,
     CONF_SYSTEM_RECIPIENTS,
     CONF_TAP_URL,
-    DEFAULT_ALARM_DELAY,
     DEFAULT_CLIP_DURATION,
     DEFAULT_CLIP_LOOKBACK,
     DEFAULT_MAX_ENTRIES,
@@ -56,7 +55,8 @@ DEFAULT_OPTIONS: dict[str, Any] = {
     CONF_ALARM_PANELS: [],
     CONF_ALARM_RECIPIENTS: [],
     CONF_ALARM_CODE: "",
-    CONF_ALARM_DELAY: DEFAULT_ALARM_DELAY,
+    # Empty: the delay the panel reports, else DEFAULT_ALARM_DELAY
+    CONF_ALARM_DELAY: None,
     CONF_ALARM_LIVE_UPDATE: False,
 }
 
@@ -107,9 +107,10 @@ def _alarm_section(v: dict[str, Any]) -> section:
                 ): selector.TextSelector(
                     selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
                 ),
-                vol.Required(CONF_ALARM_DELAY, default=v[CONF_ALARM_DELAY]): _number(
-                    1, 600, "s"
-                ),
+                vol.Optional(
+                    CONF_ALARM_DELAY,
+                    description={"suggested_value": v[CONF_ALARM_DELAY]},
+                ): _number(1, 600, "s"),
                 vol.Required(
                     CONF_ALARM_LIVE_UPDATE, default=v[CONF_ALARM_LIVE_UPDATE]
                 ): selector.BooleanSelector(),
@@ -169,9 +170,10 @@ def _clean(user_input: dict[str, Any]) -> dict[str, Any]:
         CONF_RETENTION_DAYS,
         CONF_CLIP_DURATION,
         CONF_CLIP_LOOKBACK,
-        CONF_ALARM_DELAY,
     ):
         options[key] = int(options[key])
+    if options.get(CONF_ALARM_DELAY) is not None:
+        options[CONF_ALARM_DELAY] = int(options[CONF_ALARM_DELAY])
     options[CONF_TAP_URL] = (options.get(CONF_TAP_URL) or "").strip()
     options[CONF_EXTERNAL_URL] = (
         (options.get(CONF_EXTERNAL_URL) or "").strip().rstrip("/")

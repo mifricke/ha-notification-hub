@@ -46,7 +46,7 @@
               "alarm_panels": "Alarmanlagen (z. B. Alarmo), deren Eingangsverzögerung angezeigt wird. Leer = aus.",
               "alarm_recipients": "Geräte mit der HA-App, die die Push bekommen. Leer = Standard-Empfänger.",
               "alarm_code": "Wird zum Unscharfschalten verwendet, wenn aus der Push oder der Karte abgebrochen wird. Liegt unverschlüsselt in der Home-Assistant-Konfiguration. Leer: Abbrechen aus der Push klappt nur, wenn die Anlage ohne Code unscharf schaltet; die Karte fragt nach dem Code.",
-              "alarm_delay": "Dauer der Eingangsverzögerung für Anlagen, die sie nicht melden. Alarmo meldet die Restzeit selbst.",
+              "alarm_delay": "Nur für Anlagen, die die Restzeit nicht selbst melden; Alarmo meldet sie, dort leer lassen. Leer = 30 s.",
               "alarm_live_update": "Countdown als Live-Aktivität (iOS 17.2+, in der App unter Labs) oder Live Update (Android 16+) zeigen. Eine Live-Aktivität hat keinen Knopf „Alarm abbrechen“: antippen und in der Karte abbrechen. Aus: normale Push, auf Android mit Countdown, auf iOS mit der Alarmzeit."
             }
           }
@@ -100,7 +100,7 @@
               "alarm_panels": "Alarmanlagen (z. B. Alarmo), deren Eingangsverzögerung angezeigt wird. Leer = aus.",
               "alarm_recipients": "Geräte mit der HA-App, die die Push bekommen. Leer = Standard-Empfänger.",
               "alarm_code": "Wird zum Unscharfschalten verwendet, wenn aus der Push oder der Karte abgebrochen wird. Liegt unverschlüsselt in der Home-Assistant-Konfiguration. Leer: Abbrechen aus der Push klappt nur, wenn die Anlage ohne Code unscharf schaltet; die Karte fragt nach dem Code.",
-              "alarm_delay": "Dauer der Eingangsverzögerung für Anlagen, die sie nicht melden. Alarmo meldet die Restzeit selbst.",
+              "alarm_delay": "Nur für Anlagen, die die Restzeit nicht selbst melden; Alarmo meldet sie, dort leer lassen. Leer = 30 s.",
               "alarm_live_update": "Countdown als Live-Aktivität (iOS 17.2+, in der App unter Labs) oder Live Update (Android 16+) zeigen. Eine Live-Aktivität hat keinen Knopf „Alarm abbrechen“: antippen und in der Karte abbrechen. Aus: normale Push, auf Android mit Countdown, auf iOS mit der Alarmzeit."
             }
           }

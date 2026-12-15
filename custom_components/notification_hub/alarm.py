@@ -251,7 +251,9 @@ class AlarmManager:
     def _until(self, delay: int | None, since: datetime) -> datetime:
         seconds = delay
         if seconds is None:
-            seconds = int(self.entry.options.get(CONF_ALARM_DELAY, DEFAULT_ALARM_DELAY))
+            seconds = int(
+                self.entry.options.get(CONF_ALARM_DELAY) or DEFAULT_ALARM_DELAY
+            )
         return since + timedelta(seconds=seconds)
 
     @callback

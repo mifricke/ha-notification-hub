@@ -119,7 +119,7 @@ The section *Alarm panel: entry delay* holds the settings of
 | Alarm panels | – | Alarm panels whose entry delay is shown. Empty: off |
 | Recipients | – | Devices that get the push. Empty: the default recipients |
 | Code for disarming | empty | Used when cancelling from the push or the card. Stored unencrypted in the Home Assistant configuration |
-| Entry delay | 30 s | Length of the delay for panels that do not report it (Alarmo reports it) |
+| Entry delay | empty | Only for panels that do not report the remaining time (Alarmo reports it, leave it empty there). Empty: 30 s |
 | Live Activity / Live Update | off | Countdown as Live Activity (iOS) or Live Update (Android 16+), see below |
 
 ### History limits

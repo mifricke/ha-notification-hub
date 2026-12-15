@@ -46,7 +46,7 @@
               "alarm_panels": "Alarm panels (e.g. Alarmo) whose entry delay is shown. Empty: off.",
               "alarm_recipients": "Devices with the companion app that get the push. Empty: the default recipients.",
               "alarm_code": "Used to disarm when cancelling from the push or the card. Stored unencrypted in the Home Assistant configuration. Empty: cancelling from the push only works if the panel disarms without a code; the card asks for the code.",
-              "alarm_delay": "Length of the entry delay for panels that do not report it. Alarmo reports the remaining time itself.",
+              "alarm_delay": "Only for panels that do not report the remaining time themselves; Alarmo reports it, so leave it empty there. Empty: 30 s.",
               "alarm_live_update": "Show the countdown as Live Activity (iOS 17.2+, in the app's Labs) or Live Update (Android 16+). A Live Activity has no “Cancel alarm” button: tap it and cancel in the card. Off: a normal push, with a countdown on Android and the alarm time on iOS."
             }
           }

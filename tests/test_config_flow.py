@@ -38,6 +38,8 @@ def form(options: dict[str, Any], **changes: Any) -> dict[str, Any]:
     """Return options as the form sends them: alarm options in their section."""
     values = {**options, **changes}
     alarm = {k: values.pop(k) for k in ALARM_KEYS if k in values}
+    # Like the frontend: empty optional fields are left out
+    alarm = {k: v for k, v in alarm.items() if v is not None}
     return {**values, CONF_ALARM_SECTION: alarm}
 
 
@@ -69,7 +71,7 @@ async def test_user_flow_creates_entry(hass: HomeAssistant, phones) -> None:
     assert entry.options[CONF_MAX_ENTRIES] == 20
     # Without the alarm section its defaults are stored
     assert entry.options[CONF_ALARM_PANELS] == []
-    assert entry.options[CONF_ALARM_DELAY] == 30
+    assert entry.options[CONF_ALARM_DELAY] is None
     assert CONF_ALARM_SECTION not in entry.options
 
 
@@ -169,3 +171,23 @@ async def test_migrate_media_days_to_retention(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     assert entry.minor_version == 2
     assert entry.options == {"retention_days": 14, CONF_MAX_ENTRIES: 50}
+
+
+async def test_alarm_delay_can_be_left_empty(hass: HomeAssistant, setup_entry) -> None:
+    """The entry delay is optional: a cleared field stores no value."""
+    options = form(setup_entry.options, alarm_delay=20.0)
+    result = await hass.config_entries.options.async_init(setup_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], options
+    )
+    await hass.async_block_till_done()
+    assert setup_entry.options[CONF_ALARM_DELAY] == 20
+
+    del options[CONF_ALARM_SECTION][CONF_ALARM_DELAY]
+    result = await hass.config_entries.options.async_init(setup_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], options
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert setup_entry.options[CONF_ALARM_DELAY] is None
