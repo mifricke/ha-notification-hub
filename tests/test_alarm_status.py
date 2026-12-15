@@ -290,3 +290,17 @@ async def test_german(
         ("Alarm unscharf geschaltet", "Alarm abgebrochen von Anna."),
         ("Alarm ausgelöst!", "Grund: unbekannt."),
     ]
+
+
+async def test_on_for_older_entries(
+    hass: HomeAssistant, panel: Panel, options: dict[str, Any], phones
+) -> None:
+    """Options saved before the setting existed have status messages on."""
+    older = {k: v for k, v in options.items() if k != CONF_ALARM_STATUS}
+    entry = MockConfigEntry(domain="notification_hub", data={}, options=older)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    await _set(hass, panel, "armed_home")
+    assert _messages(phones) == [("Alarm armed", "Mode: Home\nBypassed sensors: none")]

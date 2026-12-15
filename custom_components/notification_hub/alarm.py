@@ -261,8 +261,11 @@ class AlarmManager:
 
     @property
     def status_enabled(self) -> bool:
-        """Return whether status messages are sent."""
-        return bool(self.entry.options.get(CONF_ALARM_STATUS))
+        """Return whether status messages are sent.
+
+        On unless switched off, also for entries saved before the option existed.
+        """
+        return bool(self.entry.options.get(CONF_ALARM_STATUS, True))
 
     @property
     def _texts(self) -> dict[str, str]:
