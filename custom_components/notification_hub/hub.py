@@ -105,6 +105,8 @@ class NotificationHub:
         # Do not disturb: no push. Privacy mode: no push and no history entry.
         self.do_not_disturb = False
         self.privacy_mode = False
+        # Maintenance mode: every push only goes to the system recipients
+        self.maintenance_mode = False
         history.on_removed = self._entries_removed
 
     @property
@@ -118,9 +120,15 @@ class NotificationHub:
         System messages go to the system recipients only. Otherwise the given
         recipients are used, or the default recipients if none were given. If
         nothing is left after resolution, the system recipients are the final
-        fallback.
+        fallback. In maintenance mode every message goes to the system
+        recipients only.
         """
         services: list[str] = []
+        if self.maintenance_mode:
+            # Also critical notifications and entry delays, e.g. while testing
+            return resolve_recipients(
+                self.hass, self.options.get(CONF_SYSTEM_RECIPIENTS, [])
+            )
         if not system:
             targets = recipients or self.options.get(CONF_DEFAULT_RECIPIENTS, [])
             services = resolve_recipients(self.hass, targets)

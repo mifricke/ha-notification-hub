@@ -14,6 +14,10 @@
       "privacy_mode": {
         "default": "mdi:incognito",
         "state": { "off": "mdi:incognito-off" }
+      },
+      "maintenance_mode": {
+        "default": "mdi:wrench",
+        "state": { "off": "mdi:wrench-outline" }
       }
     }
   },

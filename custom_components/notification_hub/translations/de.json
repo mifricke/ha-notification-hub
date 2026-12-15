@@ -139,6 +139,14 @@
       },
       "privacy_mode": {
         "name": "Privatsphäre-Modus"
+      },
+      "maintenance_mode": {
+        "name": "Wartungsmodus",
+        "state_attributes": {
+          "ends_at": {
+            "name": "Endet um"
+          }
+        }
       }
     }
   },

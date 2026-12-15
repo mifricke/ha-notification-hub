@@ -64,5 +64,6 @@ async def async_get_config_entry_diagnostics(
         "running_entry_delays": len(hub.alarm.running_ids),
         "do_not_disturb": hub.do_not_disturb,
         "privacy_mode": hub.privacy_mode,
+        "maintenance_mode": hub.maintenance_mode,
         "media_files": await hass.async_add_executor_job(_media_files),
     }

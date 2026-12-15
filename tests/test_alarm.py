@@ -503,3 +503,19 @@ async def test_german_texts(
     assert entry["message"].startswith("Eingangsverzögerung: Alarm um")
     [push] = _pushes(phones, entry["id"])
     assert push["data"]["actions"][0]["title"] == "Alarm abbrechen"
+
+
+async def test_maintenance_mode_sends_entry_delay_to_system_recipients(
+    hass: HomeAssistant, panel: FakePanel, setup_entry, phones
+) -> None:
+    """In maintenance mode the entry delay only reaches the system phone."""
+    await hass.services.async_call(
+        "switch",
+        "turn_on",
+        {"entity_id": "switch.notification_hub_maintenance_mode"},
+        blocking=True,
+    )
+    await _start(hass, panel, delay=30)
+    panel.set("disarmed")
+    await hass.async_block_till_done()
+    assert set(phones.sent_to()) == {"mobile_app_admin_phone"}

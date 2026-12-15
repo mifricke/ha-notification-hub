@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
+    async_fire_time_changed,
     mock_restore_cache,
 )
 
 from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant, State
+from homeassistant.util import dt as dt_util
 
 from custom_components.notification_hub.const import DOMAIN
 
@@ -129,3 +132,84 @@ async def test_switches_survive_restart(
     assert getattr(entry.runtime_data, attribute) is True
     await _send(hass)
     assert phones.calls == []
+
+
+MAINTENANCE = "switch.notification_hub_maintenance_mode"
+
+
+async def test_maintenance_mode_sends_to_system_recipients_only(
+    hass: HomeAssistant, phones, setup_entry
+) -> None:
+    """While on, every push, also critical ones, only reaches the system phone."""
+    phone_b = phones.add("Phone B")
+    await _switch(hass, "turn_on", MAINTENANCE)
+    state = hass.states.get(MAINTENANCE)
+    assert state.state == STATE_ON
+    ends_at = dt_util.parse_datetime(state.attributes["ends_at"])
+    assert abs(ends_at - (dt_util.utcnow() + timedelta(hours=1))) < timedelta(seconds=5)
+
+    await _send(hass)
+    await _send(hass, recipients=[phone_b], priority="urgent")
+    response = await _send(hass, priority="critical")
+    assert phones.sent_to() == ["mobile_app_admin_phone"] * 3
+    # Still recorded in the history as usual
+    assert len(setup_entry.runtime_data.history.entries) == 3
+    await hass.services.async_call(
+        DOMAIN, "confirm", {"id": response["id"]}, blocking=True
+    )
+    await hass.async_block_till_done()
+    # Removing the critical push also only reaches the system phone
+    assert phones.calls[-1].service == "mobile_app_admin_phone"
+    assert phones.calls[-1].data["message"] == "clear_notification"
+
+    await _switch(hass, "turn_off", MAINTENANCE)
+    state = hass.states.get(MAINTENANCE)
+    assert state.state == STATE_OFF
+    assert state.attributes["ends_at"] is None
+    phones.calls.clear()
+    await _send(hass)
+    assert phones.sent_to() == ["mobile_app_phone_a"]
+
+
+async def test_maintenance_mode_turns_off_after_an_hour(
+    hass: HomeAssistant, phones, setup_entry
+) -> None:
+    """The mode ends by itself; turning it on again starts the hour anew."""
+    await _switch(hass, "turn_on", MAINTENANCE)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=40))
+    await hass.async_block_till_done()
+    await _switch(hass, "turn_on", MAINTENANCE)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=50))
+    await hass.async_block_till_done()
+    assert hass.states.get(MAINTENANCE).state == STATE_ON
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=61))
+    await hass.async_block_till_done()
+    assert hass.states.get(MAINTENANCE).state == STATE_OFF
+    assert setup_entry.runtime_data.maintenance_mode is False
+
+
+@pytest.mark.parametrize(
+    ("minutes", "expected"), [(30, STATE_ON), (-1, STATE_OFF), (None, STATE_OFF)]
+)
+async def test_maintenance_mode_after_restart(
+    hass: HomeAssistant, phones, options, minutes: int | None, expected: str
+) -> None:
+    """After a restart the mode only stays on until its hour has passed."""
+    attributes = (
+        {"ends_at": (dt_util.utcnow() + timedelta(minutes=minutes)).isoformat()}
+        if minutes is not None
+        else {}
+    )
+    mock_restore_cache(hass, [State(MAINTENANCE, STATE_ON, attributes)])
+    entry = MockConfigEntry(domain=DOMAIN, data={}, options=options)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(MAINTENANCE).state == expected
+    assert entry.runtime_data.maintenance_mode is (expected == STATE_ON)
+    if expected == STATE_ON:
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
+        await hass.async_block_till_done()
+        assert hass.states.get(MAINTENANCE).state == STATE_OFF

@@ -17,6 +17,9 @@ All notable changes to this project are listed here. The format follows
   delay ends, the push is removed and the entry tells how it ended. Optional
   as Live Activity (iOS) or Live Update (Android 16+).
 - Action `notification_hub.cancel_alarm`.
+- Switch *Maintenance mode*: every push, also critical ones and entry delays,
+  only goes to the system recipients, e.g. while testing. It turns itself off
+  after an hour.
 
 ## [1.8.0] - 2026-12-14
 

@@ -50,6 +50,9 @@ up from the UI, without YAML.
   Notifications are still recorded in the history.
 - **Privacy mode** switch: suppresses push, history entry and camera snapshot
   of every notification except critical ones.
+- **Maintenance mode** switch: every push, also critical ones and entry
+  delays, only goes to the system recipients, e.g. while testing automations.
+  It turns itself off after an hour.
 - **Dashboard card** `custom:notification-hub-card`, loaded automatically by the
   integration (no dashboard resource needed): day headings, icons and badges per
   priority (or an icon given when sending), two-tap delete, video player, download button, confirm button for critical
@@ -278,6 +281,21 @@ This applies to quiet, normal and urgent notifications and to system messages.
 In an English setup the switches are `switch.notification_hub_do_not_disturb`
 and `switch.notification_hub_privacy_mode`. A notification suppressed by the
 privacy mode returns an empty `id` and `time`.
+
+### Maintenance mode
+
+While `switch.notification_hub_maintenance_mode` (*Wartungsmodus*) is on,
+every push goes to the **system recipients only**: messages with their own
+recipients, critical notifications (including their repetitions and the
+removal after confirming) and entry delays of alarm panels. The history is
+kept as usual. Use it while testing automations, so the rest of the
+household gets nothing.
+
+The mode turns itself off **one hour** after it was turned on; turning it on
+again while it is on starts the hour anew. The attribute `ends_at` tells
+when it ends. After a restart it stays on only until that time. Critical
+notifications that started before keep their recipients. With *Do not
+disturb* or *Privacy mode* on as well, those still apply.
 
 ## Events
 

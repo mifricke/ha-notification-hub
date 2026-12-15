@@ -139,6 +139,14 @@
       },
       "privacy_mode": {
         "name": "Privacy mode"
+      },
+      "maintenance_mode": {
+        "name": "Maintenance mode",
+        "state_attributes": {
+          "ends_at": {
+            "name": "Ends at"
+          }
+        }
       }
     }
   },
