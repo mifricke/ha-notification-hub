@@ -11,8 +11,9 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
-from .alarm import AlarmManager
+from .alarm import STATUS_REPEAT_MINUTES, AlarmManager
 from .const import (
+    CONF_ALARM_RECIPIENTS,
     CONF_CLIP_DURATION,
     CONF_CLIP_LOOKBACK,
     CONF_DEFAULT_RECIPIENTS,
@@ -99,7 +100,11 @@ class NotificationHub:
         self.critical = CriticalManager(hass, entry, history)
         # Alarm recipients, else the default recipients, else the system ones
         self.alarm = AlarmManager(
-            hass, entry, history, lambda targets: self.resolve_services(targets, False)
+            hass,
+            entry,
+            history,
+            lambda targets: self.resolve_services(targets, False),
+            self._async_send_alarm_status,
         )
         # Set by the mode switches; critical notifications ignore both.
         # Do not disturb: no push. Privacy mode: no push and no history entry.
@@ -137,6 +142,24 @@ class NotificationHub:
                 self.hass, self.options.get(CONF_SYSTEM_RECIPIENTS, [])
             )
         return services
+
+    async def _async_send_alarm_status(
+        self, title: str, message: str, priority: str, icon: str, max_repeats: int
+    ) -> None:
+        """Send a status message of an alarm panel to the alarm recipients."""
+        request = SendRequest(
+            title=title,
+            message=message,
+            recipients=list(self.options.get(CONF_ALARM_RECIPIENTS) or []),
+            priority=priority,
+            system=False,
+            store=True,
+            icon=icon,
+            interval_minutes=STATUS_REPEAT_MINUTES,
+        )
+        if max_repeats:
+            request.max_repeats = max_repeats
+        await self.async_send(request)
 
     async def async_send(self, request: SendRequest) -> dict[str, Any]:
         """Send a notification and record it in the history."""

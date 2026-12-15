@@ -17,6 +17,7 @@ from custom_components.notification_hub.const import (
     CONF_ALARM_PANELS,
     CONF_ALARM_RECIPIENTS,
     CONF_ALARM_SECTION,
+    CONF_ALARM_STATUS,
     CONF_DEFAULT_RECIPIENTS,
     CONF_EXTERNAL_URL,
     CONF_MAX_ENTRIES,
@@ -31,6 +32,7 @@ ALARM_KEYS = (
     CONF_ALARM_CODE,
     CONF_ALARM_DELAY,
     CONF_ALARM_LIVE_UPDATE,
+    CONF_ALARM_STATUS,
 )
 
 
@@ -73,6 +75,8 @@ async def test_user_flow_creates_entry(hass: HomeAssistant, phones) -> None:
     # An untouched alarm section stores its defaults
     assert entry.options[CONF_ALARM_PANELS] == []
     assert entry.options[CONF_ALARM_DELAY] is None
+    # Status messages are on by default
+    assert entry.options[CONF_ALARM_STATUS] is True
     assert CONF_ALARM_SECTION not in entry.options
 
 
@@ -102,6 +106,7 @@ async def test_alarm_section_is_stored_flat(
     assert setup_entry.options[CONF_ALARM_CODE] == "1234"
     assert setup_entry.options[CONF_ALARM_DELAY] == 45
     assert setup_entry.options[CONF_ALARM_LIVE_UPDATE] is True
+    assert setup_entry.options[CONF_ALARM_STATUS] is True
     assert CONF_ALARM_SECTION not in setup_entry.options
 
 

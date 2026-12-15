@@ -33,21 +33,23 @@
         },
         "sections": {
           "alarm": {
-            "name": "Alarmanlage: Alarmverzögerung",
-            "description": "Während eine gewählte Alarmanlage ihre Alarmverzögerung herunterzählt, bekommen die Empfänger eine Push mit Countdown und dem Knopf „Alarm abbrechen“, und die Dashboard-Karte heftet die Verzögerung mit einem Abbrechen-Knopf oben an.",
+            "name": "Alarmanlage",
+            "description": "Während eine gewählte Alarmanlage ihre Alarmverzögerung herunterzählt, bekommen die Empfänger eine Push mit Countdown und dem Knopf „Alarm abbrechen“, und die Dashboard-Karte heftet die Verzögerung mit einem Abbrechen-Knopf oben an. Auf Wunsch kommt auch eine Push, wenn die Anlage scharf oder unscharf geschaltet wird, auslöst oder nicht scharf schalten kann.",
             "data": {
               "alarm_panels": "Alarmanlagen",
               "alarm_recipients": "Empfänger",
               "alarm_code": "Code zum Unscharfschalten",
               "alarm_delay": "Alarmverzögerung",
-              "alarm_live_update": "Live-Aktivität / Live Update"
+              "alarm_live_update": "Live-Aktivität / Live Update",
+              "alarm_status": "Statusmeldungen"
             },
             "data_description": {
-              "alarm_panels": "Alarmanlagen (z. B. Alarmo), deren Alarmverzögerung angezeigt wird. Leer = aus.",
+              "alarm_panels": "Alarmanlagen (z. B. Alarmo), die verfolgt werden: Alarmverzögerung und Statusmeldungen. Leer = aus.",
               "alarm_recipients": "Geräte mit der HA-App, die die Push bekommen. Leer = Standard-Empfänger.",
               "alarm_code": "Wird zum Unscharfschalten verwendet, wenn aus der Push oder der Karte abgebrochen wird. Liegt unverschlüsselt in der Home-Assistant-Konfiguration. Leer: Abbrechen aus der Push klappt nur, wenn die Anlage ohne Code unscharf schaltet; die Karte fragt nach dem Code.",
               "alarm_delay": "Nur für Anlagen, die die Restzeit nicht selbst melden; Alarmo meldet sie, dort leer lassen. Leer = 30 s.",
-              "alarm_live_update": "Countdown als Live-Aktivität (iOS 17.2+, in der App unter Labs) oder Live Update (Android 16+) zeigen. Eine Live-Aktivität hat keinen Knopf „Alarm abbrechen“: antippen und in der Karte abbrechen. Aus: normale Push, auf Android mit Countdown, auf iOS mit der Alarmzeit."
+              "alarm_live_update": "Countdown als Live-Aktivität (iOS 17.2+, in der App unter Labs) oder Live Update (Android 16+) zeigen. Eine Live-Aktivität hat keinen Knopf „Alarm abbrechen“: antippen und in der Karte abbrechen. Aus: normale Push, auf Android mit Countdown, auf iOS mit der Alarmzeit.",
+              "alarm_status": "Push, wenn die Anlage scharf geschaltet (Modus und ignorierte Sensoren), unscharf geschaltet (von wem), ausgelöst (kritisch, mit den offenen Sensoren) wird oder nicht scharf schalten kann (kritisch, Alarmo, mit den offenen Sensoren). Eine abgebrochene Alarmverzögerung hinterlässt dann keinen eigenen Eintrag: Push und Eintrag verschwinden, und die Meldung des neuen Zustands folgt."
             }
           }
         }
@@ -87,21 +89,23 @@
         },
         "sections": {
           "alarm": {
-            "name": "Alarmanlage: Alarmverzögerung",
-            "description": "Während eine gewählte Alarmanlage ihre Alarmverzögerung herunterzählt, bekommen die Empfänger eine Push mit Countdown und dem Knopf „Alarm abbrechen“, und die Dashboard-Karte heftet die Verzögerung mit einem Abbrechen-Knopf oben an.",
+            "name": "Alarmanlage",
+            "description": "Während eine gewählte Alarmanlage ihre Alarmverzögerung herunterzählt, bekommen die Empfänger eine Push mit Countdown und dem Knopf „Alarm abbrechen“, und die Dashboard-Karte heftet die Verzögerung mit einem Abbrechen-Knopf oben an. Auf Wunsch kommt auch eine Push, wenn die Anlage scharf oder unscharf geschaltet wird, auslöst oder nicht scharf schalten kann.",
             "data": {
               "alarm_panels": "Alarmanlagen",
               "alarm_recipients": "Empfänger",
               "alarm_code": "Code zum Unscharfschalten",
               "alarm_delay": "Alarmverzögerung",
-              "alarm_live_update": "Live-Aktivität / Live Update"
+              "alarm_live_update": "Live-Aktivität / Live Update",
+              "alarm_status": "Statusmeldungen"
             },
             "data_description": {
-              "alarm_panels": "Alarmanlagen (z. B. Alarmo), deren Alarmverzögerung angezeigt wird. Leer = aus.",
+              "alarm_panels": "Alarmanlagen (z. B. Alarmo), die verfolgt werden: Alarmverzögerung und Statusmeldungen. Leer = aus.",
               "alarm_recipients": "Geräte mit der HA-App, die die Push bekommen. Leer = Standard-Empfänger.",
               "alarm_code": "Wird zum Unscharfschalten verwendet, wenn aus der Push oder der Karte abgebrochen wird. Liegt unverschlüsselt in der Home-Assistant-Konfiguration. Leer: Abbrechen aus der Push klappt nur, wenn die Anlage ohne Code unscharf schaltet; die Karte fragt nach dem Code.",
               "alarm_delay": "Nur für Anlagen, die die Restzeit nicht selbst melden; Alarmo meldet sie, dort leer lassen. Leer = 30 s.",
-              "alarm_live_update": "Countdown als Live-Aktivität (iOS 17.2+, in der App unter Labs) oder Live Update (Android 16+) zeigen. Eine Live-Aktivität hat keinen Knopf „Alarm abbrechen“: antippen und in der Karte abbrechen. Aus: normale Push, auf Android mit Countdown, auf iOS mit der Alarmzeit."
+              "alarm_live_update": "Countdown als Live-Aktivität (iOS 17.2+, in der App unter Labs) oder Live Update (Android 16+) zeigen. Eine Live-Aktivität hat keinen Knopf „Alarm abbrechen“: antippen und in der Karte abbrechen. Aus: normale Push, auf Android mit Countdown, auf iOS mit der Alarmzeit.",
+              "alarm_status": "Push, wenn die Anlage scharf geschaltet (Modus und ignorierte Sensoren), unscharf geschaltet (von wem), ausgelöst (kritisch, mit den offenen Sensoren) wird oder nicht scharf schalten kann (kritisch, Alarmo, mit den offenen Sensoren). Eine abgebrochene Alarmverzögerung hinterlässt dann keinen eigenen Eintrag: Push und Eintrag verschwinden, und die Meldung des neuen Zustands folgt."
             }
           }
         }

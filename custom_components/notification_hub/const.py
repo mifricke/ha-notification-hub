@@ -35,6 +35,8 @@ CONF_ALARM_RECIPIENTS: Final = "alarm_recipients"
 CONF_ALARM_CODE: Final = "alarm_code"
 CONF_ALARM_DELAY: Final = "alarm_delay"
 CONF_ALARM_LIVE_UPDATE: Final = "alarm_live_update"
+# Push on armed, disarmed, triggered and failed to arm
+CONF_ALARM_STATUS: Final = "alarm_status"
 
 DEFAULT_MAX_ENTRIES: Final = 50
 DEFAULT_RETENTION_DAYS: Final = 30

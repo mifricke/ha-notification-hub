@@ -19,6 +19,7 @@ from custom_components.notification_hub.const import (
     CONF_ALARM_LIVE_UPDATE,
     CONF_ALARM_PANELS,
     CONF_ALARM_RECIPIENTS,
+    CONF_ALARM_STATUS,
     DOMAIN,
     KIND_ALARM,
     STATUS_DISARMED,
@@ -61,8 +62,17 @@ def panel(hass: HomeAssistant) -> FakePanel:
 
 @pytest.fixture
 def options(options: dict[str, Any]) -> dict[str, Any]:
-    """Default options following the fake panel, with a stored code."""
-    return {**options, CONF_ALARM_PANELS: [PANEL], CONF_ALARM_CODE: "1234"}
+    """Options following the fake panel, with a stored code.
+
+    Without status messages, so the entry of a delay tells how it ended; see
+    test_alarm_status.py for the status messages.
+    """
+    return {
+        **options,
+        CONF_ALARM_PANELS: [PANEL],
+        CONF_ALARM_CODE: "1234",
+        CONF_ALARM_STATUS: False,
+    }
 
 
 def _alarm_entries(entry: MockConfigEntry) -> list[dict[str, Any]]:

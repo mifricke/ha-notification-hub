@@ -9,7 +9,7 @@ All notable changes to this project are listed here. The format follows
 ### Added
 
 - Alarm delay of alarm panels (e.g. Alarmo), in the new settings section
-  *Alarm panel: alarm delay*. While a chosen panel is `pending`, the
+  *Alarm panel*. While a chosen panel is `pending`, the
   recipients get a push *Alarm about to go off* with a countdown and a
   *Cancel alarm* button that only
   works on an unlocked phone, and the card pins the delay on top with the
@@ -17,6 +17,11 @@ All notable changes to this project are listed here. The format follows
   Cancelling disarms the panel with the stored or the entered code. When the
   delay ends, the push is removed and the entry tells how it ended. Optional
   as Live Activity (iOS) or Live Update (Android 16+).
+- Status messages of alarm panels (setting *Status messages*, on by default):
+  a push when a panel is armed (mode, bypassed sensors), disarmed (by whom),
+  triggered (critical, open sensors) or fails to arm (critical, Alarmo's
+  `alarmo_failed_to_arm`). A cancelled alarm delay is reported once: its push
+  and entry disappear and *Alarm cancelled by …* follows.
 - Action `notification_hub.cancel_alarm`.
 - Switch *Maintenance mode*: every push, also critical ones and alarm delays,
   only goes to the system recipients, e.g. while testing. It turns itself off

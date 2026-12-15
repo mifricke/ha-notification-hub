@@ -38,7 +38,9 @@ up from the UI, without YAML.
 - **Alarm delay of alarm panels** (e.g. Alarmo): while the delay counts down,
   the recipients get a push with a countdown and a *Cancel alarm* button that
   works on an unlocked phone, and the dashboard card pins the delay on top with
-  a cancel button. See [Alarm delay of alarm panels](#alarm-delay-of-alarm-panels).
+  a cancel button. Optionally also a push when the panel is armed, disarmed,
+  triggered or fails to arm, replacing your own automations for that. See
+  [Alarm delay of alarm panels](#alarm-delay-of-alarm-panels).
 - **Default and system recipients** configured in the integration options.
 - **History** stored in Home Assistant's storage (no template sensor, no
   recorder exclusion, no 16 KB attribute limit), newest first, limited by a
@@ -114,16 +116,18 @@ All settings are changed later via *Settings → Devices & services → Notifica
 | Deleting only for administrators | on | Checked on the server for the delete action |
 | Include history in backups | on | Off: history, snapshots and clips are kept out of backups, see [Backups](#backups) |
 
-The section *Alarm panel: alarm delay* holds the settings of
-[Alarm delay of alarm panels](#alarm-delay-of-alarm-panels):
+The section *Alarm panel* holds the settings of
+[Alarm delay of alarm panels](#alarm-delay-of-alarm-panels) and
+[Status messages of alarm panels](#status-messages-of-alarm-panels):
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Alarm panels | – | Alarm panels whose alarm delay is shown. Empty: off |
+| Alarm panels | – | Alarm panels to follow: alarm delay and status messages. Empty: off |
 | Recipients | – | Devices that get the push. Empty: the default recipients |
 | Code for disarming | empty | Used when cancelling from the push or the card. Stored unencrypted in the Home Assistant configuration |
 | Alarm delay | empty | Only for panels that do not report the remaining time (Alarmo reports it, leave it empty there). Empty: 30 s |
 | Live Activity / Live Update | off | Countdown as Live Activity (iOS) or Live Update (Android 16+), see below |
+| Status messages | on | Push when a panel is armed, disarmed, triggered or fails to arm |
 
 ### History limits
 
@@ -226,7 +230,7 @@ if the panel is still in its delay afterwards (wrong or missing code).
 
 ## Alarm delay of alarm panels
 
-Choose alarm panels in the settings (section *Alarm panel: alarm delay*). As
+Choose alarm panels in the settings (section *Alarm panel*). As
 soon as one of them changes to `pending`, the integration
 
 - sends a push to the alarm recipients (else the default recipients), titled
@@ -267,6 +271,31 @@ automations.
   ended in the meantime are closed with the panel's state.
 - *Do not disturb* and *Privacy mode* do not apply: an alarm delay is about
   the security of the home.
+
+## Status messages of alarm panels
+
+With the setting *Status messages* (on by default) the integration also
+reports the state of the chosen alarm panels to the alarm recipients (else the
+default recipients), so automations for that are no longer needed:
+
+| Event | Priority | Title | Message |
+|---|---|---|---|
+| Armed (away, home, night, vacation, custom) | normal | *Alarm armed* | Mode and bypassed sensors (Alarmo's `bypassed_sensors`) |
+| Disarmed | normal | *Alarm disarmed* | Who disarmed (device or user that cancelled, or Alarmo's `changed_by`) |
+| Triggered | critical | *Alarm triggered!* | The open sensors (Alarmo's `open_sensors`) |
+| Failed to arm (Alarmo event `alarmo_failed_to_arm` with open sensors) | critical | *Arming failed!* | The open sensors |
+
+- **One message for a cancelled alarm:** when an alarm delay ends, its push
+  and its history entry disappear and the message of the new state follows:
+  *Alarm cancelled by …* after cancelling, *Alarm triggered!* when the time
+  is up. Without status messages the entry of the delay stays and tells how
+  it ended.
+- Critical messages are repeated every minute until confirmed (triggered: up
+  to 30 times, failed to arm: up to 50 times). The normal ones follow *Do not
+  disturb* and *Privacy mode* like any other notification.
+- Only a change of the state is reported: arming (exit delay), changed
+  attributes and a panel that comes back after a restart are not.
+- With more than one panel the message starts with the panel's name.
 
 ## Do not disturb and privacy mode
 

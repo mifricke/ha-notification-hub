@@ -33,21 +33,23 @@
         },
         "sections": {
           "alarm": {
-            "name": "Alarm panel: alarm delay",
-            "description": "While a chosen alarm panel counts down its alarm delay, the recipients get a push with a countdown and a “Cancel alarm” button, and the dashboard card pins the delay on top with a cancel button.",
+            "name": "Alarm panel",
+            "description": "While a chosen alarm panel counts down its alarm delay, the recipients get a push with a countdown and a “Cancel alarm” button, and the dashboard card pins the delay on top with a cancel button. Optionally they also get a push when the panel is armed, disarmed, triggered or fails to arm.",
             "data": {
               "alarm_panels": "Alarm panels",
               "alarm_recipients": "Recipients",
               "alarm_code": "Code for disarming",
               "alarm_delay": "Alarm delay",
-              "alarm_live_update": "Live Activity / Live Update"
+              "alarm_live_update": "Live Activity / Live Update",
+              "alarm_status": "Status messages"
             },
             "data_description": {
-              "alarm_panels": "Alarm panels (e.g. Alarmo) whose alarm delay is shown. Empty: off.",
+              "alarm_panels": "Alarm panels (e.g. Alarmo) to follow: alarm delay and status messages. Empty: off.",
               "alarm_recipients": "Devices with the companion app that get the push. Empty: the default recipients.",
               "alarm_code": "Used to disarm when cancelling from the push or the card. Stored unencrypted in the Home Assistant configuration. Empty: cancelling from the push only works if the panel disarms without a code; the card asks for the code.",
               "alarm_delay": "Only for panels that do not report the remaining time themselves; Alarmo reports it, so leave it empty there. Empty: 30 s.",
-              "alarm_live_update": "Show the countdown as Live Activity (iOS 17.2+, in the app's Labs) or Live Update (Android 16+). A Live Activity has no “Cancel alarm” button: tap it and cancel in the card. Off: a normal push, with a countdown on Android and the alarm time on iOS."
+              "alarm_live_update": "Show the countdown as Live Activity (iOS 17.2+, in the app's Labs) or Live Update (Android 16+). A Live Activity has no “Cancel alarm” button: tap it and cancel in the card. Off: a normal push, with a countdown on Android and the alarm time on iOS.",
+              "alarm_status": "Push when the panel is armed (mode and bypassed sensors), disarmed (by whom), triggered (critical, with the open sensors) or fails to arm (critical, Alarmo, with the open sensors). A cancelled alarm delay then leaves no entry of its own: the push and the entry disappear and the message of the new state follows."
             }
           }
         }
@@ -94,14 +96,16 @@
               "alarm_recipients": "[%key:component::notification_hub::config::step::user::sections::alarm::data::alarm_recipients%]",
               "alarm_code": "[%key:component::notification_hub::config::step::user::sections::alarm::data::alarm_code%]",
               "alarm_delay": "[%key:component::notification_hub::config::step::user::sections::alarm::data::alarm_delay%]",
-              "alarm_live_update": "[%key:component::notification_hub::config::step::user::sections::alarm::data::alarm_live_update%]"
+              "alarm_live_update": "[%key:component::notification_hub::config::step::user::sections::alarm::data::alarm_live_update%]",
+              "alarm_status": "[%key:component::notification_hub::config::step::user::sections::alarm::data::alarm_status%]"
             },
             "data_description": {
               "alarm_panels": "[%key:component::notification_hub::config::step::user::sections::alarm::data_description::alarm_panels%]",
               "alarm_recipients": "[%key:component::notification_hub::config::step::user::sections::alarm::data_description::alarm_recipients%]",
               "alarm_code": "[%key:component::notification_hub::config::step::user::sections::alarm::data_description::alarm_code%]",
               "alarm_delay": "[%key:component::notification_hub::config::step::user::sections::alarm::data_description::alarm_delay%]",
-              "alarm_live_update": "[%key:component::notification_hub::config::step::user::sections::alarm::data_description::alarm_live_update%]"
+              "alarm_live_update": "[%key:component::notification_hub::config::step::user::sections::alarm::data_description::alarm_live_update%]",
+              "alarm_status": "[%key:component::notification_hub::config::step::user::sections::alarm::data_description::alarm_status%]"
             }
           }
         }

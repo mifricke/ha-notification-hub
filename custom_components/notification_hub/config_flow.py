@@ -24,6 +24,7 @@ from .const import (
     CONF_ALARM_PANELS,
     CONF_ALARM_RECIPIENTS,
     CONF_ALARM_SECTION,
+    CONF_ALARM_STATUS,
     CONF_CLIP_DURATION,
     CONF_CLIP_LOOKBACK,
     CONF_DEFAULT_RECIPIENTS,
@@ -58,6 +59,7 @@ DEFAULT_OPTIONS: dict[str, Any] = {
     # Empty: the delay the panel reports, else DEFAULT_ALARM_DELAY
     CONF_ALARM_DELAY: None,
     CONF_ALARM_LIVE_UPDATE: False,
+    CONF_ALARM_STATUS: True,
 }
 
 _DEVICES = selector.DeviceSelector(
@@ -113,6 +115,9 @@ def _alarm_section(v: dict[str, Any]) -> section:
                 ): _number(1, 600, "s"),
                 vol.Required(
                     CONF_ALARM_LIVE_UPDATE, default=v[CONF_ALARM_LIVE_UPDATE]
+                ): selector.BooleanSelector(),
+                vol.Required(
+                    CONF_ALARM_STATUS, default=v[CONF_ALARM_STATUS]
                 ): selector.BooleanSelector(),
             }
         ),

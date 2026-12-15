@@ -7,6 +7,11 @@ panel, with the stored code or one entered in the card. When the delay ends
 (disarmed, triggered or otherwise), the push is removed and the entry tells
 how it ended.
 
+With the option "Status messages" the recipients also get a push when a panel
+is armed, disarmed or triggered, or fails to arm (Alarmo). An alarm delay then
+leaves no entry of its own: when it ends, its push and entry disappear and the
+message of the new state follows, so a cancelled alarm is reported once.
+
 The remaining time comes from the panel's ``delay`` attribute (Alarmo, in
 seconds, counted from the moment it was set), otherwise from the option
 "Alarm delay". Do not disturb and privacy mode do not apply: an alarm delay
@@ -15,7 +20,7 @@ is about the security of the home.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 import logging
@@ -48,6 +53,7 @@ from .const import (
     CONF_ALARM_LIVE_UPDATE,
     CONF_ALARM_PANELS,
     CONF_ALARM_RECIPIENTS,
+    CONF_ALARM_STATUS,
     CONF_TAP_URL,
     DEFAULT_ALARM_DELAY,
     DOMAIN,
@@ -64,6 +70,8 @@ from .const import (
     E_TITLE,
     KIND_ALARM,
     MOBILE_APP_ACTION_EVENT,
+    PRIORITY_CRITICAL,
+    PRIORITY_NORMAL,
     PRIORITY_URGENT,
     STATUS_DISARMED,
     STATUS_ENDED,
@@ -89,6 +97,29 @@ STATE_TRIGGERED = "triggered"
 ATTR_DELAY = "delay"
 ATTR_CODE_FORMAT = "code_format"
 ATTR_CHANGED_BY = "changed_by"
+# Alarmo: sensors that are open (trigger, failed to arm) or bypassed when armed
+ATTR_OPEN_SENSORS = "open_sensors"
+ATTR_BYPASSED_SENSORS = "bypassed_sensors"
+# Fired by Alarmo when arming fails; reason "open_sensors" with "sensors"
+EVENT_ALARMO_FAILED_TO_ARM = "alarmo_failed_to_arm"
+REASON_OPEN_SENSORS = "open_sensors"
+ARMED_STATES = (
+    "armed_away",
+    "armed_home",
+    "armed_night",
+    "armed_vacation",
+    "armed_custom_bypass",
+)
+STATUS_FAILED = "failed"
+# Repeats of the critical messages, every minute until confirmed
+STATUS_REPEAT_MINUTES = 1
+STATUS_MAX_REPEATS = {STATE_TRIGGERED: 30, STATUS_FAILED: 50}
+STATUS_ICONS = {
+    "armed": "mdi:shield-lock",
+    STATE_DISARMED: "mdi:shield-off-outline",
+    STATE_TRIGGERED: "mdi:alarm-light",
+    STATUS_FAILED: "mdi:shield-alert-outline",
+}
 
 CLEAR_MESSAGE = "clear_notification"
 # Android channel of alarm delay pushes, created by the app on first use
@@ -119,6 +150,23 @@ ALARM_TEXTS: dict[str, dict[str, str]] = {
         "disarmed": "Unscharf geschaltet um {t}",
         "triggered": "Alarm ausgelöst um {t}",
         "ended": "Alarmverzögerung beendet um {t}",
+        "armed_title": "Alarm scharf geschaltet",
+        "armed": "Modus: {mode}\nIgnorierte Sensoren: {sensors}",
+        "armed_away": "Abwesend",
+        "armed_home": "Zuhause",
+        "armed_night": "Nacht",
+        "armed_vacation": "Urlaub",
+        "armed_custom_bypass": "Benutzerdefiniert",
+        "no_sensors": "keine",
+        "disarmed_title": "Alarm unscharf geschaltet",
+        "status_disarmed_by": "Unscharf geschaltet von {by}.",
+        "status_disarmed": "Unscharf geschaltet.",
+        "status_cancelled_by": "Alarm abgebrochen von {by}.",
+        "status_cancelled": "Alarm abgebrochen.",
+        "triggered_title": "Alarm ausgelöst!",
+        "failed_title": "Scharfschaltung fehlgeschlagen!",
+        "reason": "Grund: {sensors}.",
+        "unknown": "unbekannt",
     },
     "en": {
         "title": "Alarm about to go off",
@@ -130,6 +178,23 @@ ALARM_TEXTS: dict[str, dict[str, str]] = {
         "disarmed": "Disarmed at {t}",
         "triggered": "Alarm triggered at {t}",
         "ended": "Alarm delay ended at {t}",
+        "armed_title": "Alarm armed",
+        "armed": "Mode: {mode}\nBypassed sensors: {sensors}",
+        "armed_away": "Away",
+        "armed_home": "Home",
+        "armed_night": "Night",
+        "armed_vacation": "Vacation",
+        "armed_custom_bypass": "Custom",
+        "no_sensors": "none",
+        "disarmed_title": "Alarm disarmed",
+        "status_disarmed_by": "Disarmed by {by}.",
+        "status_disarmed": "Disarmed.",
+        "status_cancelled_by": "Alarm cancelled by {by}.",
+        "status_cancelled": "Alarm cancelled.",
+        "triggered_title": "Alarm triggered!",
+        "failed_title": "Arming failed!",
+        "reason": "Reason: {sensors}.",
+        "unknown": "unknown",
     },
 }
 
@@ -172,12 +237,16 @@ class AlarmManager:
         entry: ConfigEntry,
         history: NotificationHistory,
         resolve_services: Callable[[list[str]], list[str]],
+        send_status: Callable[[str, str, str, str, int], Awaitable[Any]],
     ) -> None:
         """Initialize the manager."""
         self.hass = hass
         self.entry = entry
         self.history = history
         self._resolve_services = resolve_services
+        # Sends a status message like the send action: title, message,
+        # priority, icon, max repeats of a critical one
+        self._send_status = send_status
         self._active: dict[str, Countdown] = {}
         # Entries of delays that were running before a restart or reload, by
         # panel, until the panel reports its state again
@@ -189,6 +258,11 @@ class AlarmManager:
     def panels(self) -> list[str]:
         """Return the alarm panels that are followed."""
         return [p for p in self.entry.options.get(CONF_ALARM_PANELS) or [] if p]
+
+    @property
+    def status_enabled(self) -> bool:
+        """Return whether status messages are sent."""
+        return bool(self.entry.options.get(CONF_ALARM_STATUS))
 
     @property
     def _texts(self) -> dict[str, str]:
@@ -222,12 +296,31 @@ class AlarmManager:
         self.entry.async_on_unload(
             async_track_state_change_event(self.hass, panels, self._state_changed)
         )
+        if self.status_enabled:
+            self.entry.async_on_unload(
+                self.hass.bus.async_listen(
+                    EVENT_ALARMO_FAILED_TO_ARM, self._failed_to_arm
+                )
+            )
         for entity_id in panels:
             self._apply(entity_id, self.hass.states.get(entity_id))
 
     @callback
     def _state_changed(self, event: Event[EventStateChangedData]) -> None:
-        self._apply(event.data["entity_id"], event.data["new_state"])
+        entity_id = event.data["entity_id"]
+        old, new = event.data["old_state"], event.data["new_state"]
+        active = self._active.get(entity_id)
+        by = self._cancelled_by.get(active.notification_id, "") if active else ""
+        self._apply(entity_id, new)
+        if (
+            self.status_enabled
+            and new is not None
+            and old is not None
+            # Not when the panel comes back after a restart
+            and old.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+            and old.state != new.state
+        ):
+            self._status(entity_id, new, by, ended_delay=active is not None)
 
     @callback
     def _apply(self, entity_id: str, state: State | None) -> None:
@@ -247,7 +340,16 @@ class AlarmManager:
         if active is not None:
             del self._active[entity_id]
             status, by = self._outcome(active.notification_id, state)
-            self._end_entry(active.notification_id, status, by)
+            if self.status_enabled:
+                # The message of the new state follows instead
+                self.history.async_remove_matching(
+                    lambda e: e[E_ID] == active.notification_id
+                )
+                _LOGGER.info(
+                    "Alarm delay %s ended: %s %s", active.notification_id, status, by
+                )
+            else:
+                self._end_entry(active.notification_id, status, by)
             self._clear(active)
         elif (notification_id := self._stale.pop(entity_id, None)) is not None:
             status, by = self._outcome(notification_id, state)
@@ -387,6 +489,90 @@ class AlarmManager:
             },
         )
         _LOGGER.info("Alarm delay %s ended: %s %s", notification_id, status, by)
+
+    def _sensor_names(self, sensors: Any) -> str:
+        """Return the names of Alarmo's sensors (a dict or a list of entities)."""
+        names = [
+            state.name if (state := self.hass.states.get(str(e))) else str(e)
+            for e in (sensors or [])
+        ]
+        return ", ".join(names)
+
+    def _prefix(self, entity_id: str) -> str:
+        """Name the panel in the message if more than one is followed."""
+        return f"{self._name(entity_id)}: " if len(self.panels) > 1 else ""
+
+    @callback
+    def _status(
+        self, entity_id: str, state: State, by: str, *, ended_delay: bool
+    ) -> None:
+        """Send the status message of a panel's new state."""
+        texts = self._texts
+        if state.state in ARMED_STATES:
+            sensors = self._sensor_names(state.attributes.get(ATTR_BYPASSED_SENSORS))
+            self._send(
+                texts["armed_title"],
+                self._prefix(entity_id)
+                + texts["armed"].format(
+                    mode=texts[state.state], sensors=sensors or texts["no_sensors"]
+                ),
+                PRIORITY_NORMAL,
+                STATUS_ICONS["armed"],
+            )
+        elif state.state == STATE_DISARMED:
+            by = by or str(state.attributes.get(ATTR_CHANGED_BY) or "")
+            key = "status_cancelled" if ended_delay else "status_disarmed"
+            self._send(
+                texts["disarmed_title"],
+                self._prefix(entity_id)
+                + texts[f"{key}_by" if by else key].format(by=by),
+                PRIORITY_NORMAL,
+                STATUS_ICONS[STATE_DISARMED],
+            )
+        elif state.state == STATE_TRIGGERED:
+            sensors = self._sensor_names(state.attributes.get(ATTR_OPEN_SENSORS))
+            self._send(
+                texts["triggered_title"],
+                self._prefix(entity_id)
+                + texts["reason"].format(sensors=sensors or texts["unknown"]),
+                PRIORITY_CRITICAL,
+                STATUS_ICONS[STATE_TRIGGERED],
+                STATUS_MAX_REPEATS[STATE_TRIGGERED],
+            )
+
+    @callback
+    def _failed_to_arm(self, event: Event) -> None:
+        """Report that Alarmo could not arm because of open sensors."""
+        entity_id = str(event.data.get(ATTR_ENTITY_ID) or "")
+        if (
+            event.data.get("reason") != REASON_OPEN_SENSORS
+            or entity_id not in self.panels
+        ):
+            return
+        state = self.hass.states.get(entity_id)
+        sensors = self._sensor_names(
+            event.data.get("sensors")
+            or (state.attributes.get(ATTR_OPEN_SENSORS) if state else None)
+        )
+        texts = self._texts
+        self._send(
+            texts["failed_title"],
+            self._prefix(entity_id)
+            + texts["reason"].format(sensors=sensors or texts["unknown"]),
+            PRIORITY_CRITICAL,
+            STATUS_ICONS[STATUS_FAILED],
+            STATUS_MAX_REPEATS[STATUS_FAILED],
+        )
+
+    @callback
+    def _send(
+        self, title: str, message: str, priority: str, icon: str, max_repeats: int = 0
+    ) -> None:
+        self.entry.async_create_task(
+            self.hass,
+            self._send_status(title, message, priority, icon, max_repeats),
+            f"notification_hub alarm status {title}",
+        )
 
     def _services(self) -> list[str]:
         return self._resolve_services(
