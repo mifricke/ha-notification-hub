@@ -23,6 +23,7 @@ from .const import (
     DEFAULT_CLIP_DURATION,
     DEFAULT_CLIP_LOOKBACK,
     DEFAULT_RETENTION_DAYS,
+    E_ID,
     E_IMAGE,
     E_TIME,
     E_VIDEO,
@@ -280,7 +281,14 @@ class NotificationHub:
 
     @callback
     def _entries_removed(self, entries: list[dict[str, Any]]) -> None:
-        """Delete the snapshots and clips of entries that left the history."""
+        """Delete the snapshots and clips of entries that left the history.
+
+        A critical notification whose entry is deleted before it was confirmed
+        stops repeating; its push is removed from the devices.
+        """
+        for entry in entries:
+            if is_unconfirmed(entry):
+                self.critical.async_discard(entry[E_ID])
         names = [
             name
             for entry in entries

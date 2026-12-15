@@ -125,10 +125,40 @@ async def test_repeats_until_max_then_unconfirmed(
     await _advance(hass, freezer, 10)
     assert len(_pushes(phones)) == 3
     assert setup_entry.runtime_data.history.entries[0]["status"] == ""
+    # Still open, like in the card, until someone confirms it
+    open_critical = "sensor.notification_hub_open_critical_notifications"
+    assert hass.states.get(open_critical).state == "1"
+    await hass.services.async_call(
+        DOMAIN, "confirm", {"id": notification_id}, blocking=True
+    )
+    await _settle(hass)
+    assert hass.states.get(open_critical).state == "0"
+
+
+async def test_deleting_stops_the_repeats(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, phones, setup_entry
+) -> None:
+    """A deleted critical notification is no longer pushed and not confirmed."""
+    confirmed = async_capture_events(hass, "notification_hub_confirmed")
+    unconfirmed = async_capture_events(hass, "notification_hub_unconfirmed")
+    notification_id = await _send_critical(hass, repeat_interval=2, max_repeats=5)
+    hub = setup_entry.runtime_data
+    [entry] = hub.history.entries
+    await hass.services.async_call(
+        DOMAIN, "delete", {"time": entry["time"]}, blocking=True
+    )
+    await _settle(hass)
+
+    assert hub.critical.open_ids == []
+    assert [c.data["data"]["tag"] for c in _clears(phones)] == [notification_id]
+    await _advance(hass, freezer, 20)
+    assert len(_pushes(phones)) == 1
+    assert confirmed == unconfirmed == []
     assert (
         hass.states.get("sensor.notification_hub_open_critical_notifications").state
         == "0"
     )
+    assert not hub.critical.can_confirm(notification_id)
 
 
 async def test_confirm_via_app(

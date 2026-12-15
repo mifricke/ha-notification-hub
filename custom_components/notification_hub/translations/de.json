@@ -148,6 +148,9 @@
     "not_loaded": {
       "message": "Die Benachrichtigungszentrale ist nicht eingerichtet."
     },
+    "alarm_running": {
+      "message": "Eine laufende Alarmverzögerung kann nicht gelöscht werden. Brich sie ab oder warte, bis sie vorbei ist."
+    },
     "delete_nothing": {
       "message": "Entweder einen Zeitstempel (time) angeben oder all einschalten."
     },
@@ -216,8 +219,8 @@
           "description": "Abstand zwischen den Wiederholungen. Nur bei Priorität „Kritisch“. Ohne Angabe: 2 Minuten."
         },
         "max_repeats": {
-          "name": "Kritisch: Höchstzahl Wiederholungen",
-          "description": "Danach wird aufgehört, auch ohne Bestätigung. Nur bei Priorität „Kritisch“. Ohne Angabe: 10."
+          "name": "Kritisch: Höchstzahl Pushes",
+          "description": "Pushes insgesamt, der erste mitgezählt; danach wird aufgehört, auch ohne Bestätigung. Nur bei Priorität „Kritisch“. Ohne Angabe: 10."
         },
         "save_to_history": {
           "name": "Im Verlauf speichern",

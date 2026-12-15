@@ -294,6 +294,34 @@ class CriticalManager:
         return True
 
     @callback
+    def async_discard(self, notification_id: str) -> bool:
+        """Stop a critical notification whose history entry was deleted.
+
+        No more pushes are sent and the push is removed from all devices, but
+        it does not count as confirmed: no event is fired.
+        """
+        job = self._jobs.pop(notification_id, None)
+        if job is None:
+            return False
+        job.confirmed = True
+        job.wake.set()
+        self._save()
+        self.entry.async_create_task(
+            self.hass,
+            async_send_all(
+                self.hass,
+                job.services,
+                {"message": CLEAR_MESSAGE, "data": {"tag": notification_id}},
+            ),
+            f"notification_hub clear {notification_id}",
+        )
+        _LOGGER.info(
+            "Critical notification %s deleted before it was confirmed",
+            notification_id,
+        )
+        return True
+
+    @callback
     def _save(self) -> None:
         self._store.async_delay_save(self._data_to_save, 1)
         async_dispatcher_send(self.hass, SIGNAL_CRITICAL_CHANGED)

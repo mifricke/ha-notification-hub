@@ -24,11 +24,13 @@ from homeassistant.util import dt as dt_util
 from . import NotificationHubConfigEntry
 from .const import (
     DOMAIN,
+    E_ID,
     E_TIME,
     SIGNAL_CRITICAL_CHANGED,
     SIGNAL_HISTORY_CHANGED,
 )
 from .hub import NotificationHub
+from .store import is_unconfirmed
 
 PARALLEL_UPDATES = 0
 
@@ -52,9 +54,10 @@ def _oldest_age(hub: NotificationHub) -> float | None:
 
 
 def _open_critical(hub: NotificationHub) -> int:
-    # Counted from the running repeats, so notifications that are not kept
-    # in the history count as well.
-    return len(hub.critical.open_ids)
+    # Like the card: unconfirmed entries, also after the repeats have ended,
+    # plus running repeats of notifications that are not kept in the history
+    unconfirmed = {e[E_ID] for e in hub.history.entries if is_unconfirmed(e)}
+    return len(unconfirmed | set(hub.critical.open_ids))
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -62,7 +65,7 @@ class HubSensorDescription(SensorEntityDescription):
     """Describes a history sensor."""
 
     value_fn: Callable[[NotificationHub], Any]
-    signal: str = SIGNAL_HISTORY_CHANGED
+    signals: tuple[str, ...] = (SIGNAL_HISTORY_CHANGED,)
     # For values that change with time alone, not only with the history
     interval: timedelta | None = None
 
@@ -97,7 +100,7 @@ SENSORS: tuple[HubSensorDescription, ...] = (
         translation_key="open_critical",
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=_open_critical,
-        signal=SIGNAL_CRITICAL_CHANGED,
+        signals=(SIGNAL_HISTORY_CHANGED, SIGNAL_CRITICAL_CHANGED),
     ),
 )
 
@@ -134,11 +137,10 @@ class HubSensor(SensorEntity):
 
     async def async_added_to_hass(self) -> None:
         """Follow changes of the history or of the open critical notifications."""
-        self.async_on_remove(
-            async_dispatcher_connect(
-                self.hass, self.entity_description.signal, self._handle_change
+        for signal in self.entity_description.signals:
+            self.async_on_remove(
+                async_dispatcher_connect(self.hass, signal, self._handle_change)
             )
-        )
         if (interval := self.entity_description.interval) is not None:
             self.async_on_remove(
                 async_track_time_interval(self.hass, self._handle_tick, interval)
