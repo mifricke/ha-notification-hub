@@ -540,7 +540,7 @@ async def test_critical_waits_less_for_the_camera(
     """A slow camera delays a critical alert by a few seconds at most."""
     await _send(hass)
     await _send(hass, priority="critical")
-    assert [c.kwargs["timeout"] for c in snapshot.call_args_list] == [10, 4]
+    assert [c.kwargs["timeout"] for c in snapshot.call_args_list] == [3, 2]
 
 
 async def test_stale_preload_issue_removed(hass: HomeAssistant, options) -> None:

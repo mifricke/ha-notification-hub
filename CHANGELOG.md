@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A push with a camera waits at most 3 seconds for the snapshot instead of 10,
+  a critical one at most 2 instead of 4, so a slow or unreachable camera holds
+  the push back less. Cameras usually deliver within well under a second.
+
 ### Removed
 
 - Option *External base URL*. Pushes always carry the relative image path,
