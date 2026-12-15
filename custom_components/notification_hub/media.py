@@ -32,7 +32,6 @@ SNAPSHOT_TIMEOUT = 10
 SNAPSHOT_TIMEOUT_CRITICAL = 4
 # Signatures handed to the card are renewed when less than this is left
 CARD_SIGNATURE_LIFETIME = timedelta(hours=24)
-PUSH_SIGNATURE_LIFETIME = timedelta(hours=24)
 PRELOAD_ISSUE_PREFIX = "preload_stream_"
 
 
@@ -185,16 +184,6 @@ async def async_check_preload_stream(hass: HomeAssistant, entity_id: str) -> Non
         )
     elif enabled:
         ir.async_delete_issue(hass, DOMAIN, issue_id)
-
-
-def external_base_url(configured: str | None) -> str | None:
-    """Return the configured base URL for absolute push image URLs, if any."""
-    return configured.rstrip("/") if configured else None
-
-
-def sign_for_push(hass: HomeAssistant, path: str, lifetime: timedelta) -> str:
-    """Return a signed path the companion app can load without a session."""
-    return async_sign_path(hass, path, lifetime, use_content_user=True)
 
 
 class CardSigner:

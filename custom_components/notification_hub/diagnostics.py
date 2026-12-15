@@ -13,7 +13,6 @@ from .const import (
     CONF_ALARM_PANELS,
     CONF_ALARM_RECIPIENTS,
     CONF_DEFAULT_RECIPIENTS,
-    CONF_EXTERNAL_URL,
     CONF_SYSTEM_RECIPIENTS,
     CONF_TAP_URL,
     E_IMAGE,
@@ -29,8 +28,7 @@ async def async_get_config_entry_diagnostics(
     """Return settings and counts, without texts, addresses or device names."""
     hub = entry.runtime_data
     options = dict(entry.options)
-    for key in (CONF_EXTERNAL_URL, CONF_TAP_URL):
-        options[key] = "**REDACTED**" if options.get(key) else ""
+    options[CONF_TAP_URL] = "**REDACTED**" if options.get(CONF_TAP_URL) else ""
     if CONF_ALARM_CODE in options:
         options[CONF_ALARM_CODE] = "**REDACTED**" if options[CONF_ALARM_CODE] else ""
     for key in (

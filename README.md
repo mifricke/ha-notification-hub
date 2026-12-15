@@ -69,10 +69,7 @@ up from the UI, without YAML.
   other place) and are only served to
   logged-in users. Deleting a history entry deletes its files right away. Pushes carry a relative image path; the companion app
   prefixes the server URL it is currently connected with and authenticates
-  itself, so images load at home, on the road and through a VPN alike. If an
-  external base URL is configured, pushes get an absolute signed link instead
-  (valid for 24 hours, or for the whole repeat window of a critical
-  notification).
+  itself, so images load at home, on the road and through a VPN alike.
   Entries removed by the history limits take their files with them.
 - **Server-side admin check** for deleting history entries (can be turned off).
 - **Diagnostics** for bug reports: settings and counts, without texts,
@@ -108,7 +105,6 @@ All settings are changed later via *Settings → Devices & services → Notifica
 | Default recipients | – | Companion app devices that get a message when the action names no recipient |
 | System recipients | – | Devices for system messages and the last fallback if no other recipient is left |
 | Tap target | – | View opened when tapping the push, e.g. `/dashboard-home/messages` |
-| External base URL | empty | Only needed if images in pushes stay empty: pushes then carry an absolute signed URL with this address (`http://` or `https://`) instead of a relative path |
 | Maximum number of entries | 50 | The oldest entries above this number are deleted with their snapshots and clips (see *History limits*) |
 | Maximum age of entries | 30 days | Older entries are deleted every hour with their snapshots and clips (see *History limits*) |
 | Recording time after trigger | 10 s | Seconds recorded after the trigger |
@@ -466,7 +462,7 @@ the same (authenticated connection, image and video paths come signed):
 
 | Problem | What to check |
 |---|---|
-| Push without image | Relative image paths work with the current companion apps. If images stay empty, set *External base URL* to an address the phone can reach. |
+| Push without image | The push carries a relative image path that the companion app loads over its current connection. Check that the app can reach Home Assistant (open it once) and that its server URLs are set. |
 | Critical push does not ring on iOS | Critical Alerts must be allowed for the Home Assistant app (see iOS notes). |
 | “Custom element not found: notification-hub-card” | Reload the page once after installing or updating; check that the integration is set up. |
 | Clip starts only at the trigger | Turn on *Preload stream* for the camera (a repair hint points this out). |

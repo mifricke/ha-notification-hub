@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import pytest
-
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -19,7 +17,6 @@ from custom_components.notification_hub.const import (
     CONF_ALARM_SECTION,
     CONF_ALARM_STATUS,
     CONF_DEFAULT_RECIPIENTS,
-    CONF_EXTERNAL_URL,
     CONF_MAX_ENTRIES,
     CONF_SYSTEM_RECIPIENTS,
     CONF_TAP_URL,
@@ -59,7 +56,6 @@ async def test_user_flow_creates_entry(hass: HomeAssistant, phones) -> None:
             CONF_DEFAULT_RECIPIENTS: [phone],
             CONF_SYSTEM_RECIPIENTS: [phone],
             CONF_TAP_URL: " /dashboard-x/messages ",
-            CONF_EXTERNAL_URL: "https://example.org/",
             CONF_MAX_ENTRIES: 20.0,
             CONF_ALARM_SECTION: {},
         },
@@ -70,7 +66,6 @@ async def test_user_flow_creates_entry(hass: HomeAssistant, phones) -> None:
     assert entry.data == {}
     assert entry.options[CONF_DEFAULT_RECIPIENTS] == [phone]
     assert entry.options[CONF_TAP_URL] == "/dashboard-x/messages"
-    assert entry.options[CONF_EXTERNAL_URL] == "https://example.org"
     assert entry.options[CONF_MAX_ENTRIES] == 20
     # An untouched alarm section stores its defaults
     assert entry.options[CONF_ALARM_PANELS] == []
@@ -132,36 +127,6 @@ async def test_options_flow(hass: HomeAssistant, setup_entry) -> None:
     assert setup_entry.runtime_data.history.max_entries == 5
 
 
-@pytest.mark.parametrize("url", ["ha.example.org", "ftp://ha.example.org", "https://"])
-async def test_invalid_external_url(hass: HomeAssistant, setup_entry, url: str) -> None:
-    """The external URL must be a full http(s) address."""
-    result = await hass.config_entries.options.async_init(setup_entry.entry_id)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], form(setup_entry.options, external_url=url)
-    )
-    assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {CONF_EXTERNAL_URL: "invalid_url"}
-
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        form(setup_entry.options, external_url="http://192.0.2.10:8123/"),
-    )
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    await hass.async_block_till_done()
-    assert setup_entry.options[CONF_EXTERNAL_URL] == "http://192.0.2.10:8123"
-
-
-async def test_invalid_url_in_user_step(hass: HomeAssistant) -> None:
-    """The first setup checks the URL as well."""
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_USER}
-    )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_EXTERNAL_URL: "example.org", CONF_ALARM_SECTION: {}}
-    )
-    assert result["errors"] == {CONF_EXTERNAL_URL: "invalid_url"}
-
-
 async def test_migrate_media_days_to_retention(hass: HomeAssistant) -> None:
     """Options of 1.0/1.1 are moved to the new names on update."""
     from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -175,8 +140,25 @@ async def test_migrate_media_days_to_retention(hass: HomeAssistant) -> None:
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert entry.minor_version == 2
+    assert entry.minor_version == 3
     assert entry.options == {"retention_days": 14, CONF_MAX_ENTRIES: 50}
+
+
+async def test_migrate_drops_external_url(hass: HomeAssistant) -> None:
+    """The removed external base URL is dropped from stored options."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=1,
+        minor_version=2,
+        options={"external_url": "https://ha.example.org", CONF_MAX_ENTRIES: 50},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.minor_version == 3
+    assert entry.options == {CONF_MAX_ENTRIES: 50}
 
 
 async def test_alarm_delay_can_be_left_empty(hass: HomeAssistant, setup_entry) -> None:

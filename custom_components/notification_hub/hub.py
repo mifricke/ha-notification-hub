@@ -17,7 +17,6 @@ from .const import (
     CONF_CLIP_DURATION,
     CONF_CLIP_LOOKBACK,
     CONF_DEFAULT_RECIPIENTS,
-    CONF_EXTERNAL_URL,
     CONF_RETENTION_DAYS,
     CONF_SYSTEM_RECIPIENTS,
     CONF_TAP_URL,
@@ -33,7 +32,6 @@ from .const import (
 from .critical import CriticalManager, open_until
 from .location import missing_files
 from .media import (
-    PUSH_SIGNATURE_LIFETIME,
     SNAPSHOT_TIMEOUT,
     SNAPSHOT_TIMEOUT_CRITICAL,
     async_check_preload_stream,
@@ -41,12 +39,10 @@ from .media import (
     async_delete_media,
     async_record_clip,
     async_save_snapshot,
-    external_base_url,
     file_stamp,
     media_dir,
     media_name,
     media_path,
-    sign_for_push,
 )
 from .sender import (
     async_send_all,
@@ -233,7 +229,9 @@ class NotificationHub:
         if data := build_push_data(
             request.priority,
             tap_url=self.options.get(CONF_TAP_URL) or None,
-            image_url=self._push_image_url(image_path, until),
+            # Relative path: the companion app prefixes the server URL it is
+            # currently connected with and authenticates the request itself
+            image_url=image_path or None,
             icon=request.icon or None,
             notification_id=notification_id or None,
             confirm_label=confirm_title(self.hass.config.language),
@@ -263,27 +261,6 @@ class NotificationHub:
             )
 
         return {"id": notification_id, "time": time}
-
-    def _push_image_url(self, image_path: str, until: datetime | None) -> str | None:
-        """Return the snapshot URL for the push.
-
-        By default the path stays relative: the companion app prefixes the
-        server URL it is currently connected with and authenticates the
-        request itself, so the image loads at home, on the road and through
-        a VPN alike. A signed path is not used there, the app fails to load
-        it. Only with a configured external base URL an absolute, signed URL
-        is sent, for apps or setups that cannot resolve relative paths.
-        """
-        if not image_path:
-            return None
-        base = external_base_url(self.options.get(CONF_EXTERNAL_URL))
-        if base is None:
-            return image_path
-        lifetime = PUSH_SIGNATURE_LIFETIME
-        if until is not None:
-            # Repeated critical pushes must still show the image at the end
-            lifetime += until - dt_util.now()
-        return f"{base}{sign_for_push(self.hass, image_path, lifetime)}"
 
     async def _async_record(self, camera: str, name: str, time: str) -> None:
         """Record the clip and add it to the history entry when complete."""

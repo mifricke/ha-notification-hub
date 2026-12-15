@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- Option *External base URL*. Pushes always carry the relative image path,
+  which the companion app loads over its current connection, at home, on the
+  road and through a VPN alike. A stored value is dropped on update.
+
 ## [1.9.0] - 2026-12-15
 
 ### Added

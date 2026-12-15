@@ -19,7 +19,8 @@ CRITICAL_FILE: Final = f"{DOMAIN}.critical"
 CONF_DEFAULT_RECIPIENTS: Final = "default_recipients"
 CONF_SYSTEM_RECIPIENTS: Final = "system_recipients"
 CONF_TAP_URL: Final = "tap_url"
-CONF_EXTERNAL_URL: Final = "external_url"
+# Option removed after 1.9.0; dropped from stored options (config entry 1.3)
+CONF_EXTERNAL_URL_OLD: Final = "external_url"
 CONF_MAX_ENTRIES: Final = "max_entries"
 CONF_RETENTION_DAYS: Final = "retention_days"
 # Option name up to 1.0.x, migrated to CONF_RETENTION_DAYS

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
 
-from custom_components.notification_hub.const import CONF_EXTERNAL_URL, DOMAIN
+from custom_components.notification_hub.const import CONF_TAP_URL, DOMAIN
 from custom_components.notification_hub.diagnostics import (
     async_get_config_entry_diagnostics,
 )
@@ -18,7 +18,6 @@ async def test_diagnostics_hide_private_data(
         setup_entry,
         options={
             **setup_entry.options,
-            CONF_EXTERNAL_URL: "https://ha.example.org",
             "alarm_code": "secret-code-4711",
             "alarm_panels": ["alarm_control_panel.home"],
         },
@@ -34,9 +33,9 @@ async def test_diagnostics_hide_private_data(
 
     result = await async_get_config_entry_diagnostics(hass, entry)
     text = str(result)
-    for private in ("Secret", "example.org", "dashboard-test", "Phone", "4711", "home"):
+    for private in ("Secret", "dashboard-test", "Phone", "4711", "home"):
         assert private not in text
-    assert result["options"][CONF_EXTERNAL_URL] == "**REDACTED**"
+    assert result["options"][CONF_TAP_URL] == "**REDACTED**"
     assert result["options"]["default_recipients"] == 1
     assert result["recipients"] == {"default": 1, "system": 1}
     assert result["history"]["entries"] == 1

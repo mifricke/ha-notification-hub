@@ -11,7 +11,6 @@
           "default_recipients": "Standard-Empfänger",
           "system_recipients": "System-Empfänger",
           "tap_url": "Tipp-Ziel",
-          "external_url": "Externe Basis-URL",
           "max_entries": "Maximale Anzahl Einträge",
           "retention_days": "Maximales Alter der Einträge",
           "clip_duration": "Aufnahmedauer nach dem Auslösen",
@@ -23,7 +22,6 @@
           "default_recipients": "Geräte mit der HA-App, die eine Nachricht bekommen, wenn kein Empfänger angegeben ist.",
           "system_recipients": "Geräte für Systemnachrichten und letzte Rückfallebene, wenn sonst kein Empfänger übrig bleibt.",
           "tap_url": "Ansicht, die beim Tippen auf die Push öffnet, z. B. /dashboard-home/messages. Leer = kein Link.",
-          "external_url": "Leer lassen: Pushes enthalten einen relativen Bildpfad, den die Companion-App über ihre aktuelle Verbindung lädt. Nur setzen, wenn Bilder in Pushes leer bleiben; dann wird eine absolute, signierte URL mit dieser Adresse gesendet.",
           "max_entries": "Bei mehr Einträgen werden die ältesten mit ihren Bildern und Clips gelöscht. Gilt zusammen mit dem Höchstalter: Welches Limit zuerst erreicht ist, löscht zuerst. Unbestätigte kritische Meldungen bleiben, bis sie bestätigt sind. Die Dashboard-Karte kann unabhängig davon weniger Einträge anzeigen.",
           "retention_days": "Ältere Einträge werden stündlich mit ihren Bildern und Clips gelöscht. Unbestätigte kritische Meldungen bleiben, bis sie bestätigt sind.",
           "clip_duration": "Sekunden, die nach dem Auslösen aufgenommen werden. Der Vorlauf wird automatisch davor gestellt, der Clip ist also etwa so lang wie diese Zeit plus Vorlauf (Standard 10 s + 5 s = 15 s).",
@@ -54,9 +52,6 @@
           }
         }
       }
-    },
-    "error": {
-      "invalid_url": "Bitte eine vollständige Adresse mit Hostnamen eingeben, die mit http oder https beginnt."
     }
   },
   "options": {
@@ -67,7 +62,6 @@
           "default_recipients": "Standard-Empfänger",
           "system_recipients": "System-Empfänger",
           "tap_url": "Tipp-Ziel",
-          "external_url": "Externe Basis-URL",
           "max_entries": "Maximale Anzahl Einträge",
           "retention_days": "Maximales Alter der Einträge",
           "clip_duration": "Aufnahmedauer nach dem Auslösen",
@@ -79,7 +73,6 @@
           "default_recipients": "Geräte mit der HA-App, die eine Nachricht bekommen, wenn kein Empfänger angegeben ist.",
           "system_recipients": "Geräte für Systemnachrichten und letzte Rückfallebene, wenn sonst kein Empfänger übrig bleibt.",
           "tap_url": "Ansicht, die beim Tippen auf die Push öffnet, z. B. /dashboard-home/messages. Leer = kein Link.",
-          "external_url": "Leer lassen: Pushes enthalten einen relativen Bildpfad, den die Companion-App über ihre aktuelle Verbindung lädt. Nur setzen, wenn Bilder in Pushes leer bleiben; dann wird eine absolute, signierte URL mit dieser Adresse gesendet.",
           "max_entries": "Bei mehr Einträgen werden die ältesten mit ihren Bildern und Clips gelöscht. Gilt zusammen mit dem Höchstalter: Welches Limit zuerst erreicht ist, löscht zuerst. Unbestätigte kritische Meldungen bleiben, bis sie bestätigt sind. Die Dashboard-Karte kann unabhängig davon weniger Einträge anzeigen.",
           "retention_days": "Ältere Einträge werden stündlich mit ihren Bildern und Clips gelöscht. Unbestätigte kritische Meldungen bleiben, bis sie bestätigt sind.",
           "clip_duration": "Sekunden, die nach dem Auslösen aufgenommen werden. Der Vorlauf wird automatisch davor gestellt, der Clip ist also etwa so lang wie diese Zeit plus Vorlauf (Standard 10 s + 5 s = 15 s).",
@@ -110,9 +103,6 @@
           }
         }
       }
-    },
-    "error": {
-      "invalid_url": "Bitte eine vollständige Adresse mit Hostnamen eingeben, die mit http oder https beginnt."
     }
   },
   "device": {

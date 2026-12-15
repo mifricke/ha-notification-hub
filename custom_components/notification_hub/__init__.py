@@ -19,6 +19,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     CARD_FILENAME,
+    CONF_EXTERNAL_URL_OLD,
     CONF_INCLUDE_IN_BACKUP,
     CONF_MAX_ENTRIES,
     CONF_MEDIA_DAYS_OLD,
@@ -115,6 +116,11 @@ async def async_migrate_entry(
             options[CONF_RETENTION_DAYS] = options.pop(CONF_MEDIA_DAYS_OLD)
         options.pop("legacy_card_name", None)
         hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
+    if entry.minor_version < 3:
+        # 1.3: the external base URL for push images was removed
+        options = dict(entry.options)
+        options.pop(CONF_EXTERNAL_URL_OLD, None)
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=3)
     return True
 
 

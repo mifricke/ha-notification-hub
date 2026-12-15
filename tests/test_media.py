@@ -11,7 +11,6 @@ import time
 from unittest.mock import patch
 
 from freezegun.api import FrozenDateTimeFactory
-import jwt
 import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
@@ -21,7 +20,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
-from custom_components.notification_hub.const import CONF_EXTERNAL_URL, DOMAIN
+from custom_components.notification_hub.const import DOMAIN
 from custom_components.notification_hub.media import (
     async_cleanup_media,
     async_preload_stream_enabled,
@@ -32,12 +31,6 @@ from custom_components.notification_hub.store import new_entry
 CAMERA = "camera.front_door"
 JPEG = b"\xff\xd8fake-jpeg\xff\xd9"
 MP4 = b"fake-mp4-data"
-
-
-@pytest.fixture
-def options(options):
-    """Use a fixed external URL."""
-    return {**options, CONF_EXTERNAL_URL: "https://ha.example.org"}
 
 
 @pytest.fixture
@@ -103,11 +96,6 @@ async def _send(hass: HomeAssistant, **data):
     return response
 
 
-def _claims(url: str) -> dict:
-    token = url.split("authSig=")[1]
-    return jwt.decode(token, options={"verify_signature": False})
-
-
 async def test_snapshot_in_history_and_push(
     hass: HomeAssistant, phones, setup_entry, snapshot
 ) -> None:
@@ -120,13 +108,13 @@ async def test_snapshot_in_history_and_push(
     assert len(name) == len("20261213_081400_0123456789.jpg")
     assert (media_dir(hass) / name).read_bytes() == JPEG
 
-    image_url = phones.calls[0].data["data"]["image"]
-    assert image_url.startswith(f"https://ha.example.org{entry['image']}?authSig=")
-    claims = _claims(image_url)
-    assert claims["exp"] - claims["iat"] == 24 * 3600
+    # The push carries the relative, unsigned path; the companion app adds the
+    # server URL and its authentication
+    assert phones.calls[0].data["data"]["image"] == entry["image"]
+    assert "authSig" not in entry["image"]
 
 
-async def test_critical_id_matches_files_and_signature_covers_window(
+async def test_critical_id_matches_files(
     hass: HomeAssistant, phones, setup_entry, snapshot
 ) -> None:
     """The id of a critical message is derived from the file name."""
@@ -135,8 +123,6 @@ async def test_critical_id_matches_files_and_signature_covers_window(
     assert response["id"] == "notification_" + entry["image"].rsplit("/", 1)[
         1
     ].removesuffix(".jpg")
-    claims = _claims(phones.calls[0].data["data"]["image"])
-    assert claims["exp"] - claims["iat"] >= 24 * 3600 + 50 * 60 - 5
 
 
 async def test_snapshot_failure(
@@ -147,19 +133,6 @@ async def test_snapshot_failure(
     await _send(hass)
     assert phones.calls[0].data["data"].get("image") is None
     assert setup_entry.runtime_data.history.entries[0]["image"] == ""
-
-
-async def test_relative_image_without_external_url(
-    hass: HomeAssistant, phones, setup_entry, snapshot
-) -> None:
-    """Without an external URL the push carries the relative, unsigned path."""
-    with patch(
-        "custom_components.notification_hub.hub.external_base_url", return_value=None
-    ):
-        await _send(hass)
-    entry = setup_entry.runtime_data.history.entries[0]
-    assert phones.calls[0].data["data"]["image"] == entry["image"]
-    assert "authSig" not in entry["image"]
 
 
 async def test_video_filled_in_later(
