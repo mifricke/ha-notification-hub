@@ -28,9 +28,9 @@ MEDIA_URL = f"/api/{DOMAIN}/media"
 # Only file names created by this integration are served
 MEDIA_FILE_RE = re.compile(r"^\d{8}_\d{6}_\d{10}\.(jpg|mp4)$")
 # Short enough that a slow or sleeping camera does not hold the push back long
-SNAPSHOT_TIMEOUT = 5
+SNAPSHOT_TIMEOUT = 3
 # Critical pushes wait less for the camera: the alert matters more than the image
-SNAPSHOT_TIMEOUT_CRITICAL = 4
+SNAPSHOT_TIMEOUT_CRITICAL = 2
 # Signatures handed to the card are renewed when less than this is left
 CARD_SIGNATURE_LIFETIME = timedelta(hours=24)
 PRELOAD_ISSUE_PREFIX = "preload_stream_"

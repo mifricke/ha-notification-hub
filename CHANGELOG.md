@@ -8,9 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
-- A push with a camera waits at most 5 seconds for the snapshot instead of 10,
-  so a slow or sleeping camera holds it back less. Critical pushes keep their
-  limit of 4 seconds.
+- A push with a camera waits at most 3 seconds for the snapshot instead of 10,
+  a critical one at most 2 instead of 4, so a slow or unreachable camera holds
+  the push back less. Cameras usually deliver within well under a second.
 
 ### Removed
 
