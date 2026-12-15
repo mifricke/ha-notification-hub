@@ -46,7 +46,8 @@ up from the UI, without YAML.
   recorder exclusion, no 16 KB attribute limit), newest first, limited by a
   maximum age and a maximum number of entries (see *History limits*).
 - **Sensors:** time of the last notification and number of open critical
-  notifications; as diagnostic sensors the number of history entries and the
+  notifications (unconfirmed, also after the repetitions have ended, like the
+  card counts them); as diagnostic sensors the number of history entries and the
   age of the oldest entry in days (shows whether the history limits work).
 - **Do not disturb** switch: holds back every push except critical ones.
   Notifications are still recorded in the history.
@@ -214,7 +215,10 @@ users).
 ### `notification_hub.delete`
 
 Deletes one history entry (`time`: the entry's time stamp) or all entries
-(`all: true`).
+(`all: true`). Deleting an unconfirmed critical notification stops its
+repetitions and removes its push from the devices; it does not count as
+confirmed, so no event is fired. Running alarm delays cannot be deleted:
+`all` keeps them, and naming one fails with a readable message.
 
 ### `notification_hub.cancel_alarm`
 
@@ -244,8 +248,9 @@ Cancelling disarms the panel. When the delay ends, the push is removed from
 all devices and the entry, titled with the panel's name again, tells how it
 ended: *Disarmed by …* (device or user
 that cancelled, or Alarmo's user), *Alarm triggered* or *Alarm delay ended*
-(e.g. armed again). Messages of a triggered alarm are left to your own
-automations.
+(e.g. armed again). With [Status messages](#status-messages-of-alarm-panels)
+on (the default), the entry disappears instead and the message of the new
+state follows, e.g. *Alarm triggered!*.
 
 - **Remaining time:** Alarmo reports the remaining delay in its `delay`
   attribute, also when a second sensor shortens it; the push and the card then
@@ -290,7 +295,9 @@ default recipients), so automations for that are no longer needed:
   to 30 times, failed to arm: up to 50 times). The normal ones follow *Do not
   disturb* and *Privacy mode* like any other notification.
 - Only a change of the state is reported: arming (exit delay), changed
-  attributes and a panel that comes back after a restart are not.
+  attributes and a panel that comes back after a restart are not. A panel
+  that is briefly unavailable during an alarm delay is still reported when it
+  comes back, e.g. as triggered.
 - With more than one panel the message starts with the panel's name.
 
 ## Do not disturb and privacy mode

@@ -148,6 +148,9 @@
     "not_loaded": {
       "message": "Notification Hub is not set up."
     },
+    "alarm_running": {
+      "message": "A running alarm delay cannot be deleted. Cancel it or wait until it has ended."
+    },
     "delete_nothing": {
       "message": "Give either a time stamp (time) or set all."
     },
@@ -216,8 +219,8 @@
           "description": "Interval between repetitions. Only for priority “Critical”. Default: 2 minutes."
         },
         "max_repeats": {
-          "name": "Critical: maximum repetitions",
-          "description": "Stops after this, even without confirmation. Only for priority “Critical”. Default: 10."
+          "name": "Critical: maximum number of pushes",
+          "description": "Pushes in total, counting the first one; then it stops, even without confirmation. Only for priority “Critical”. Default: 10."
         },
         "save_to_history": {
           "name": "Save in history",

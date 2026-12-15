@@ -6,9 +6,12 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    mock_restore_cache,
+)
 
-from homeassistant.core import Context, HomeAssistant, ServiceCall
+from homeassistant.core import Context, HomeAssistant, ServiceCall, State
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util import dt as dt_util
 
@@ -313,6 +316,31 @@ async def test_unavailable_panel_keeps_the_delay(
     assert entry["status"] == ""
 
 
+async def test_running_delay_is_not_deleted(
+    hass: HomeAssistant, panel: FakePanel, setup_entry
+) -> None:
+    """The entry of a running delay stays: the card cancels with it."""
+    history = setup_entry.runtime_data.history
+    history.async_add(new_entry(time=history.unique_time(), title="a", message=""))
+    await _start(hass, panel, delay=30)
+    [alarm] = _alarm_entries(setup_entry)
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(
+            DOMAIN, "delete", {"time": alarm["time"]}, blocking=True
+        )
+    assert err.value.translation_key == "alarm_running"
+    await hass.services.async_call(DOMAIN, "delete", {"all": True}, blocking=True)
+    assert [e["id"] for e in history.entries] == [alarm["id"]]
+
+    # Once it has ended, it can be deleted like any other entry
+    panel.set("disarmed")
+    await hass.async_block_till_done()
+    await hass.services.async_call(
+        DOMAIN, "delete", {"time": alarm["time"]}, blocking=True
+    )
+    assert history.entries == []
+
+
 async def test_changed_delay_updates_quietly(
     hass: HomeAssistant, panel: FakePanel, setup_entry, phones
 ) -> None:
@@ -536,4 +564,22 @@ async def test_maintenance_mode_sends_alarm_delay_to_system_recipients(
     await _start(hass, panel, delay=30)
     panel.set("disarmed")
     await hass.async_block_till_done()
+    assert set(phones.sent_to()) == {"mobile_app_admin_phone"}
+
+
+async def test_maintenance_mode_restored_before_a_running_delay(
+    hass: HomeAssistant, panel: FakePanel, options: dict[str, Any], phones
+) -> None:
+    """A delay running at start already sees the maintenance mode."""
+    ends_at = (dt_util.utcnow() + timedelta(minutes=30)).isoformat()
+    mock_restore_cache(
+        hass,
+        [State("switch.notification_hub_maintenance_mode", "on", {"ends_at": ends_at})],
+    )
+    panel.set("pending", delay=30)
+    entry = MockConfigEntry(domain=DOMAIN, data={}, options=options)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.alarm.running_ids
     assert set(phones.sent_to()) == {"mobile_app_admin_phone"}

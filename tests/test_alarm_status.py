@@ -165,6 +165,21 @@ async def test_triggered_is_critical(
     assert ("Alarm triggered!", "Reason: Front door.") in _messages(phones)
 
 
+async def test_triggered_after_unavailable_panel(
+    hass: HomeAssistant, panel: Panel, setup_entry, phones
+) -> None:
+    """A panel briefly unavailable during the delay still reports the alarm."""
+    await _set(hass, panel, "armed_away")
+    await _set(hass, panel, "pending", delay=30)
+    await _set(hass, panel, "unavailable")
+    await _set(hass, panel, "triggered", open_sensors={DOOR: "on"})
+
+    [_armed, alarm] = _entries(setup_entry)
+    assert alarm["title"] == "Alarm triggered!"
+    assert alarm["priority"] == "critical"
+    assert ("Alarm triggered!", "Reason: Front door.") in _messages(phones)
+
+
 async def test_triggered_without_sensors(
     hass: HomeAssistant, panel: Panel, setup_entry
 ) -> None:

@@ -319,8 +319,13 @@ class AlarmManager:
             self.status_enabled
             and new is not None
             and old is not None
-            # Not when the panel comes back after a restart
-            and old.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+            # Not when the panel comes back after a restart, but when it was
+            # briefly unavailable during an alarm delay: the delay's entry is
+            # gone, so the message of the new state must follow
+            and (
+                old.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+                or active is not None
+            )
             and old.state != new.state
         ):
             self._status(entity_id, new, by, ended_delay=active is not None)

@@ -37,6 +37,7 @@ from .const import (
     DEFAULT_INTERVAL,
     DEFAULT_MAX_REPEATS,
     DOMAIN,
+    E_ID,
     PRIORITIES,
     PRIORITY_NORMAL,
     SERVICE_CANCEL_ALARM,
@@ -180,9 +181,16 @@ def async_setup_services(hass: HomeAssistant) -> None:
             if user is None or not user.is_admin:
                 raise Unauthorized(context=call.context)
 
+        # Running alarm delays stay: their entry is how the card cancels them
+        running = set(hub.alarm.running_ids)
         if call.data[ATTR_ALL]:
-            hub.history.async_clear()
+            hub.history.async_remove_matching(lambda e: e[E_ID] not in running)
         elif time := call.data.get(ATTR_TIME):
+            entry = hub.history.get(time)
+            if entry is not None and entry[E_ID] and entry[E_ID] in running:
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN, translation_key="alarm_running"
+                )
             hub.history.async_remove(time)
         else:
             raise ServiceValidationError(

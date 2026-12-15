@@ -6,7 +6,25 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Deleting an unconfirmed critical notification (action
+  `notification_hub.delete`) now stops its repetitions and removes its push
+  from the devices; before, it went on being pushed, without its image.
+- Running alarm delays are no longer deleted: `delete` with `all` keeps them,
+  and deleting one by its time stamp fails with a readable message.
+- A triggered alarm is reported also when the alarm panel was briefly
+  unavailable during the alarm delay; before, the delay's entry disappeared
+  and no *Alarm triggered!* followed.
+- An alarm delay that is running when Home Assistant starts respects the
+  maintenance mode from before the restart.
+
 ### Changed
+
+- The sensor *Open critical notifications* counts like the card: every
+  unconfirmed critical notification, also after its repetitions have ended.
+- The field *Critical: maximum number of pushes* (before: *maximum
+  repetitions*) says that the first push is counted.
 
 - A push with a camera waits at most 3 seconds for the snapshot instead of 10,
   a critical one at most 2 instead of 4, so a slow or unreachable camera holds

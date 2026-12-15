@@ -44,7 +44,6 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 DATA_CARD_URL = f"{DOMAIN}_card_url"
 
-# Daily removal of old snapshots and clips
 # The age and count limits are applied every hour at this minute
 CLEANUP_MINUTE = 17
 
@@ -82,7 +81,6 @@ async def async_setup_entry(
     await history.async_load()
     entry.runtime_data = hub
     await hub.critical.async_setup()
-    await hub.alarm.async_setup()
     async_remove_stale_issues(hass)
 
     async def _async_cleanup(_now: datetime | None = None) -> None:
@@ -98,6 +96,9 @@ async def async_setup_entry(
 
     await _async_register_card(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # After the switches: a delay running at start must see the restored
+    # maintenance mode before its first push
+    await hub.alarm.async_setup()
     # Open dashboard cards show the (reloaded) history again
     async_dispatcher_send(hass, SIGNAL_HISTORY_CHANGED)
     return True
