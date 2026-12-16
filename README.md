@@ -448,8 +448,6 @@ the same (authenticated connection, image and video paths come signed):
 - *Urgent* and *Critical* must be allowed in the iOS notification settings of
   the Home Assistant app (Settings → Notifications → Home Assistant →
   Time Sensitive / Critical Alerts).
-- Images in pushes are sometimes not shown by the companion app (a known app
-  issue). The image is still sent.
 
 ## Android notes
 
