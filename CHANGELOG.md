@@ -6,6 +6,14 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Critical notifications can only be deleted once they are confirmed.
+  Deleting an unconfirmed one by its time stamp (`notification_hub.delete`)
+  fails with a readable message, and `delete` with `all` keeps it; before,
+  both removed it and its push. The card already offered no delete button
+  for it.
+
 ### Added
 
 - The card shows three pulsing dots while a clip loads after tapping play,

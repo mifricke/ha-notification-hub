@@ -151,6 +151,9 @@
     "alarm_running": {
       "message": "A running alarm delay cannot be deleted. Cancel it or wait until it has ended."
     },
+    "critical_unconfirmed": {
+      "message": "An unconfirmed critical notification cannot be deleted. Confirm it first."
+    },
     "delete_nothing": {
       "message": "Give either a time stamp (time) or set all."
     },

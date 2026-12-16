@@ -48,6 +48,7 @@ from .const import (
     SOURCE_CARD,
 )
 from .hub import SendRequest
+from .store import is_unconfirmed
 
 if TYPE_CHECKING:
     from .hub import NotificationHub
@@ -181,15 +182,22 @@ def async_setup_services(hass: HomeAssistant) -> None:
             if user is None or not user.is_admin:
                 raise Unauthorized(context=call.context)
 
-        # Running alarm delays stay: their entry is how the card cancels them
+        # Running alarm delays stay: their entry is how the card cancels them.
+        # Critical notifications stay until somebody has confirmed them.
         running = set(hub.alarm.running_ids)
         if call.data[ATTR_ALL]:
-            hub.history.async_remove_matching(lambda e: e[E_ID] not in running)
+            hub.history.async_remove_matching(
+                lambda e: e[E_ID] not in running and not is_unconfirmed(e)
+            )
         elif time := call.data.get(ATTR_TIME):
             entry = hub.history.get(time)
             if entry is not None and entry[E_ID] and entry[E_ID] in running:
                 raise ServiceValidationError(
                     translation_domain=DOMAIN, translation_key="alarm_running"
+                )
+            if entry is not None and is_unconfirmed(entry):
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN, translation_key="critical_unconfirmed"
                 )
             hub.history.async_remove(time)
         else:
