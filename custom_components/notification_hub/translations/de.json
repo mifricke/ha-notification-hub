@@ -151,6 +151,9 @@
     "alarm_running": {
       "message": "Eine laufende Alarmverzögerung kann nicht gelöscht werden. Brich sie ab oder warte, bis sie vorbei ist."
     },
+    "critical_unconfirmed": {
+      "message": "Eine unbestätigte kritische Benachrichtigung kann nicht gelöscht werden. Bestätige sie zuerst."
+    },
     "delete_nothing": {
       "message": "Entweder einen Zeitstempel (time) angeben oder all einschalten."
     },

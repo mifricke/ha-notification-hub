@@ -139,8 +139,9 @@ reached first deletes first:
 Both delete the whole entry together with its snapshot and clip. Critical
 notifications that nobody has confirmed are never deleted by a limit; they
 still count towards the number, so other entries go in their place. Once
-confirmed, the next cleanup removes them like any other entry. Deleting by
-hand (card or `notification_hub.delete`) always works.
+confirmed, the next cleanup removes them like any other entry. They can be
+deleted by hand (card or `notification_hub.delete`) only once they are
+confirmed.
 
 The dashboard card's `max_entries` option is independent of this: it only
 limits how many of the stored entries the card shows before *Show older*.
@@ -215,10 +216,9 @@ users).
 ### `notification_hub.delete`
 
 Deletes one history entry (`time`: the entry's time stamp) or all entries
-(`all: true`). Deleting an unconfirmed critical notification stops its
-repetitions and removes its push from the devices; it does not count as
-confirmed, so no event is fired. Running alarm delays cannot be deleted:
-`all` keeps them, and naming one fails with a readable message.
+(`all: true`). Critical notifications can only be deleted once they are
+confirmed, and running alarm delays not at all: `all` keeps both, and naming
+one of them fails with a readable message.
 
 ### `notification_hub.cancel_alarm`
 
@@ -413,7 +413,8 @@ language and 12/24 hour setting.
   delete is checked again by the integration (option *Deleting only for
   administrators*). Older names of the option still work and are replaced when
   the card is edited: `admin_only` (up to 1.5, `true` = `admins`, `false` =
-  `all`) and `show_delete_button` (1.6).
+  `all`) and `show_delete_button` (1.6). Pinned entries (unconfirmed critical
+  notifications, running alarm delays) have no delete button.
 - **Download**: a small button in the top right corner of the media saves the
   clip if the entry has one, otherwise the snapshot. The file is named after
   the title and time of the entry, e.g. `front-door_2026-12-14_18-42.mp4`.

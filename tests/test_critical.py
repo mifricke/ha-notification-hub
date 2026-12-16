@@ -135,30 +135,36 @@ async def test_repeats_until_max_then_unconfirmed(
     assert hass.states.get(open_critical).state == "0"
 
 
-async def test_deleting_stops_the_repeats(
+async def test_unconfirmed_is_not_deleted(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, phones, setup_entry
 ) -> None:
-    """A deleted critical notification is no longer pushed and not confirmed."""
-    confirmed = async_capture_events(hass, "notification_hub_confirmed")
-    unconfirmed = async_capture_events(hass, "notification_hub_unconfirmed")
+    """An unconfirmed critical notification stays until it is confirmed."""
     notification_id = await _send_critical(hass, repeat_interval=2, max_repeats=5)
     hub = setup_entry.runtime_data
     [entry] = hub.history.entries
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(
+            DOMAIN, "delete", {"time": entry["time"]}, blocking=True
+        )
+    assert err.value.translation_key == "critical_unconfirmed"
+    await hass.services.async_call(DOMAIN, "delete", {"all": True}, blocking=True)
+    await _settle(hass)
+    assert [e["id"] for e in hub.history.entries] == [notification_id]
+    assert hub.critical.open_ids == [notification_id]
+    assert _clears(phones) == []
+
+    # Also after the repeat window it stays until confirmed
+    await _advance(hass, freezer, 20)
+    await hass.services.async_call(DOMAIN, "delete", {"all": True}, blocking=True)
+    assert [e["id"] for e in hub.history.entries] == [notification_id]
+
+    await hass.services.async_call(
+        DOMAIN, "confirm", {"id": notification_id}, blocking=True
+    )
     await hass.services.async_call(
         DOMAIN, "delete", {"time": entry["time"]}, blocking=True
     )
-    await _settle(hass)
-
-    assert hub.critical.open_ids == []
-    assert [c.data["data"]["tag"] for c in _clears(phones)] == [notification_id]
-    await _advance(hass, freezer, 20)
-    assert len(_pushes(phones)) == 1
-    assert confirmed == unconfirmed == []
-    assert (
-        hass.states.get("sensor.notification_hub_open_critical_notifications").state
-        == "0"
-    )
-    assert not hub.critical.can_confirm(notification_id)
+    assert hub.history.entries == []
 
 
 async def test_confirm_via_app(
