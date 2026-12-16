@@ -495,6 +495,7 @@ class NotificationHubCard extends HTMLElement {
       const cls = !e.status ? 'i-critical i-alarm' : ({ disarmed: 'i-ok', triggered: 'i-critical' }[e.status] || 'i-system');
       return `<div class="icon ${cls}"><ha-icon icon="${nhEscape(e.icon || 'mdi:shield-alert')}"></ha-icon></div>`;
     }
+    // Kept in step with auto_icon in sender.py, which sends the same symbol in the push
     const prio = e.priority || 'normal';
     let icon = 'mdi:bell-outline', iconClass = 'i-normal';
     if (prio === 'critical') {

@@ -11,6 +11,7 @@ from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.notification_hub.const import DOMAIN, PRIORITIES
 from custom_components.notification_hub.sender import (
+    auto_icon,
     build_push_data,
     resolve_recipient,
     resolve_recipients,
@@ -115,6 +116,20 @@ def test_push_data_per_priority() -> None:
     }
 
 
+def test_auto_icon_like_the_card() -> None:
+    """The push gets the symbol the card shows for an entry without icon."""
+    assert auto_icon("normal") == "mdi:bell-outline"
+    assert auto_icon("quiet") == "mdi:bell-sleep-outline"
+    assert auto_icon("urgent") == "mdi:alert-circle-outline"
+    assert auto_icon("critical") == "mdi:alert-octagon"
+    assert auto_icon("normal", system=True) == "mdi:cog-outline"
+    assert auto_icon("quiet", system=True) == "mdi:cog-outline"
+    assert auto_icon("urgent", system=True) == "mdi:alert-circle-outline"
+    assert auto_icon("urgent", media=True) == "mdi:cctv"
+    assert auto_icon("normal", system=True, media=True) == "mdi:cctv"
+    assert auto_icon("critical", media=True) == "mdi:alert-octagon"
+
+
 # --- the action -----------------------------------------------------------------
 
 
@@ -128,7 +143,11 @@ async def test_send_to_default_recipient(
     assert call.data == {
         "title": "Haustür",
         "message": "Es hat geklingelt",
-        "data": {"url": TAP, "clickAction": TAP},
+        "data": {
+            "url": TAP,
+            "clickAction": TAP,
+            "notification_icon": "mdi:bell-outline",
+        },
     }
     entries = _history(setup_entry)
     assert len(entries) == 1
@@ -165,6 +184,7 @@ async def test_system_message(hass: HomeAssistant, phones, setup_entry) -> None:
     await _send(hass, recipients=[b], system_message=True)
     assert phones.sent_to() == ["mobile_app_admin_phone"]
     assert _history(setup_entry)[0]["system"] is True
+    assert phones.calls[0].data["data"]["notification_icon"] == "mdi:cog-outline"
 
 
 async def test_failing_recipient_does_not_stop_others(
@@ -189,7 +209,10 @@ async def test_priority_in_push_and_history(
     assert entry["priority"] == priority
     data = phones.calls[0].data["data"]
     expected = build_push_data(
-        priority, tap_url=TAP, notification_id=entry["id"] or None
+        priority,
+        tap_url=TAP,
+        icon=auto_icon(priority),
+        notification_id=entry["id"] or None,
     )
     assert data == expected
     if priority == "critical":
@@ -217,8 +240,10 @@ async def test_icon_in_push_and_history(
     assert phones.calls[0].data["data"]["notification_icon"] == "mdi:garage-open"
     assert _history(setup_entry)[0]["icon"] == "mdi:garage-open"
 
+    # Without one the push gets the symbol the card picks; the entry stays
+    # empty so the card keeps choosing it
     await _send(hass, icon="")
-    assert "notification_icon" not in phones.calls[1].data["data"]
+    assert phones.calls[1].data["data"]["notification_icon"] == "mdi:bell-outline"
     assert _history(setup_entry)[0]["icon"] == ""
 
 
@@ -233,7 +258,7 @@ async def test_only_mdi_icons(hass: HomeAssistant, phones, setup_entry) -> None:
     assert _history(setup_entry) == []
     await _send(hass, icon="")
     await _send(hass, icon="mdi:numeric-1-box")
-    assert "notification_icon" not in phones.calls[0].data["data"]
+    assert phones.calls[0].data["data"]["notification_icon"] == "mdi:bell-outline"
     assert phones.calls[-1].data["data"]["notification_icon"] == "mdi:numeric-1-box"
 
 
@@ -251,7 +276,9 @@ async def test_no_tap_url(hass: HomeAssistant, phones, setup_entry) -> None:
     )
     await hass.async_block_till_done()
     await _send(hass)
-    assert "data" not in phones.calls[-1].data
+    data = phones.calls[-1].data["data"]
+    assert "url" not in data
+    assert "clickAction" not in data
 
 
 async def test_send_requires_loaded_entry(hass: HomeAssistant, setup_entry) -> None:

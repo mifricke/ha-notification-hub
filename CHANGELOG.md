@@ -13,6 +13,10 @@ All notable changes to this project are listed here. The format follows
   fails with a readable message, and `delete` with `all` keeps it; before,
   both removed it and its push. The card already offered no delete button
   for it.
+- Every push now carries the icon its entry shows in the card: the `icon`
+  given when sending, or else the card's automatic one (by priority, camera
+  snapshot or system message, e.g. `mdi:bell-outline` for a normal message).
+  Before, pushes without `icon` were sent without one.
 
 ### Added
 
