@@ -145,7 +145,7 @@ ha-card { padding: 16px 16px 6px; overflow: hidden; }
 .nh-error[hidden] { display: none; }
 .i-alarm { animation: nh-pulse 1.4s ease-in-out infinite; }
 @keyframes nh-pulse { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--nh-red) 0%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .i-alarm { animation: none; } .fill { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .i-alarm { animation: none; } .fill { transition: none; } .loader i { animation-duration: 2.4s; } }
 h3 { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--secondary-text-color); margin: 6px 2px 2px; }
 h3::after { content: ''; flex: 1; height: 1px; background: var(--nh-line); }
 .list .entry { margin: 0 0 10px; }
@@ -201,7 +201,7 @@ h3::after { content: ''; flex: 1; height: 1px; background: var(--nh-line); }
 .dur { padding: 3px 7px; border-radius: 8px; background: rgba(0, 0, 0, 0.45); }
 .dur:empty { display: none; }
 /* Glass buttons on the media */
-.download, .play span { color: #fff; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.3); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.download, .play span, .loader { color: #fff; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.3); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 /* Download button in the top right corner of a snapshot or clip; hidden while a clip plays. */
 .download { position: absolute; top: 8px; right: 8px; z-index: 2; width: 32px; height: 32px; box-sizing: border-box; border-radius: 10px; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 18px; -webkit-tap-highlight-color: transparent; }
 .video.playing .download, .video.seeking .download { display: none; }
@@ -210,6 +210,15 @@ h3::after { content: ''; flex: 1; height: 1px; background: var(--nh-line); }
 .play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .play span { width: 56px; height: 56px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 32px; }
 .video.playing .play, .video.seeking .play { display: none; }
+/* Three pulsing dots while the clip loads or buffers; shown after a short delay so fast clips do not flash it. */
+.loader { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none; align-items: center; gap: 7px; height: 36px; padding: 0 16px; box-sizing: border-box; border-radius: 999px; pointer-events: none; }
+.video.loading .loader { display: flex; animation: nh-show 0.2s 0.3s both; }
+.loader i { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: nh-dot 1.2s ease-in-out infinite; }
+.loader i:nth-child(2) { animation-delay: 0.15s; }
+.loader i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes nh-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nh-dot { 0%, 80%, 100% { opacity: 0.35; transform: translateY(0) scale(0.85); } 40% { opacity: 1; transform: translateY(-4px) scale(1); } }
+.video.seeking .loader { display: none; }
 .video .preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .video.started .preview { display: none; }
 .track { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.18); opacity: 0; transition: opacity 0.2s, height 0.15s; pointer-events: none; }
@@ -281,6 +290,9 @@ class NotificationHubCard extends HTMLElement {
           return;
         }
         box.classList.toggle('playing', !v.paused && !v.ended);
+        // Loading: from the tap until the first frame, and again while the clip buffers.
+        if (ev.type === 'play' || ev.type === 'waiting') box.classList.toggle('loading', !v.paused && !v.ended);
+        if (['playing', 'pause', 'ended', 'error'].includes(ev.type)) box.classList.remove('loading');
         // Hide the snapshot only once the video shows a frame (no black flash).
         if (ev.type === 'playing' || ev.type === 'seeked') box.classList.add('started');
         // At the end the snapshot comes back until the next tap starts the video again.
@@ -288,7 +300,7 @@ class NotificationHubCard extends HTMLElement {
         const bar = box.querySelector('.progress');
         if (bar) bar.style.width = v.duration && !v.ended ? `${(v.currentTime / v.duration) * 100}%` : '0';
       };
-      ['play', 'playing', 'pause', 'ended', 'seeked', 'timeupdate', 'loadedmetadata', 'durationchange']
+      ['play', 'playing', 'waiting', 'pause', 'ended', 'error', 'seeked', 'timeupdate', 'loadedmetadata', 'durationchange']
         .forEach((t) => this.shadowRoot.addEventListener(t, status, true));
       // Tap anywhere on the video = play/pause (click event, see _click), horizontal
       // swipe = seek. Taps go through the click event because it tolerates a slightly
@@ -526,7 +538,7 @@ class NotificationHubCard extends HTMLElement {
       ? `<div class="shade"></div><div class="cap"><span>${camera ? `<ha-icon icon="mdi:cctv"></ha-icon>${nhEscape(camera)}` : ''}</span>${e.video ? '<span class="dur"></span>' : ''}</div>`
       : '';
     if (e.video) {
-      return `<div class="media video" data-action="video"><video src="${nhEscape(e.video)}"${e.image ? ` poster="${nhEscape(e.image)}"` : ''} playsinline webkit-playsinline muted preload="metadata" disablepictureinpicture disableremoteplayback></video>${e.image ? `<img class="preview" src="${nhEscape(e.image)}" loading="lazy" alt="">` : ''}${cap}<div class="play"><span><ha-icon icon="mdi:play"></ha-icon></span></div><div class="track"><div class="progress"></div></div>${download}</div>`;
+      return `<div class="media video" data-action="video"><video src="${nhEscape(e.video)}"${e.image ? ` poster="${nhEscape(e.image)}"` : ''} playsinline webkit-playsinline muted preload="metadata" disablepictureinpicture disableremoteplayback></video>${e.image ? `<img class="preview" src="${nhEscape(e.image)}" loading="lazy" alt="">` : ''}${cap}<div class="play"><span><ha-icon icon="mdi:play"></ha-icon></span></div><div class="loader"><i></i><i></i><i></i></div><div class="track"><div class="progress"></div></div>${download}</div>`;
     }
     if (e.image) {
       return `<div class="media image"><a class="open" href="${nhEscape(e.image)}" target="_blank"><img src="${nhEscape(e.image)}" loading="lazy"></a>${cap}${download}</div>`;
@@ -764,7 +776,7 @@ class NotificationHubCard extends HTMLElement {
     if (action === 'video') {
       if (this._seekEnded && Date.now() - this._seekEnded < 500) return;
       const v = btn.querySelector('video');
-      if (v.paused || v.ended) v.play().catch(() => {}); else v.pause();
+      if (v.paused || v.ended) v.play().catch(() => btn.classList.remove('loading')); else v.pause();
       return;
     }
     if (action === 'filter') {

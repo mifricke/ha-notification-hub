@@ -427,6 +427,43 @@ test('video shows the snapshot again after the end', async () => {
   assert.ok(res.again);
 });
 
+test('video shows loading dots until the first frame and while buffering', async () => {
+  await openPage();
+  const e = entry({ image: '/a.jpg', video: '/a.mp4' });
+  const res = await shadow((l) => {
+    const state = new WeakMap();
+    Object.defineProperty(HTMLMediaElement.prototype, 'paused', { configurable: true, get() { return !state.get(this); } });
+    Object.defineProperty(HTMLMediaElement.prototype, 'ended', { configurable: true, get() { return false; } });
+    HTMLMediaElement.prototype.play = function () { state.set(this, true); this.dispatchEvent(new Event('play')); return Promise.resolve(); };
+    HTMLMediaElement.prototype.pause = function () { state.set(this, false); this.dispatchEvent(new Event('pause')); };
+    window.mount({});
+    window.push(l);
+    const box = window.card.shadowRoot.querySelector('.video');
+    const v = box.querySelector('video');
+    const loader = box.querySelector('.loader');
+    const shown = () => getComputedStyle(loader).display !== 'none';
+    const out = { before: shown() };
+    box.click();
+    out.afterTap = shown();
+    v.dispatchEvent(new Event('playing'));
+    out.afterFrame = shown();
+    v.dispatchEvent(new Event('waiting'));
+    out.buffering = shown();
+    v.dispatchEvent(new Event('playing'));
+    out.resumed = shown();
+    v.dispatchEvent(new Event('waiting'));
+    box.click();
+    out.paused = shown();
+    box.click();
+    v.dispatchEvent(new Event('error'));
+    out.error = shown();
+    return out;
+  }, [e]);
+  assert.deepEqual(res, {
+    before: false, afterTap: true, afterFrame: false, buffering: true, resumed: false, paused: false, error: false,
+  });
+});
+
 test('confirm button: open, confirming, failure, confirmed, expired', async () => {
   await openPage();
   const now = Date.now();
