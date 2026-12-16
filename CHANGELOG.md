@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The card shows three pulsing dots while a clip loads after tapping play,
+  and again while it buffers; before, the snapshot just stood still.
+
 ## [1.9.1] - 2026-12-15
 
 ### Fixed
