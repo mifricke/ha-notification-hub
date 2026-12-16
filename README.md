@@ -175,7 +175,7 @@ lose the missing image or video.
 |---|---|---|
 | `title` | Title (required) | |
 | `message` | Message (required) | |
-| `icon` | Material Design Icon such as `mdi:garage-open`, shown in the card instead of the automatic one and sent with the push; other icon sets are refused because the companion apps cannot show them. The colour in the card stays by priority | automatic |
+| `icon` | Material Design Icon such as `mdi:garage-open`, shown in the card instead of the automatic one and sent with the push; other icon sets are refused because the companion apps cannot show them. The colour in the card stays by priority. Without it the push carries the automatic icon of the card (by priority, camera or system message), so push and history always show the same symbol | automatic |
 | `recipients` | Companion app devices or notify services (`mobile_app_x` / `notify.mobile_app_x`). Empty = default recipients | |
 | `camera` | Camera whose snapshot is attached | |
 | `video` | Camera only: also record a clip that replaces the image in the history (the push always carries the image). Always shown in the action editor, switched on for new actions | off when left out |
@@ -459,8 +459,9 @@ the same (authenticated connection, image and video paths come signed):
   Android keeps the first setting of a channel.
 - Critical pushes use the app's `alarm_stream` channel, which plays the alarm
   sound even in Do Not Disturb. The *Confirm* button works like on iOS.
-- An `icon` given when sending is used as the small notification icon
-  (`notification_icon`).
+- Every push carries the icon of its history entry as small notification
+  icon (`notification_icon`): the one given when sending, or the card's
+  automatic one.
 - Alarm delays of alarm panels use the channel *Notification Hub alarm* with
   high importance and count down in the notification.
 - The Android support is built from the companion app documentation and has

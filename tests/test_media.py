@@ -112,6 +112,8 @@ async def test_snapshot_in_history_and_push(
     # server URL and its authentication
     assert phones.calls[0].data["data"]["image"] == entry["image"]
     assert "authSig" not in entry["image"]
+    # Like the card, the push shows the camera symbol
+    assert phones.calls[0].data["data"]["notification_icon"] == "mdi:cctv"
 
 
 async def test_critical_id_matches_files(
@@ -132,6 +134,7 @@ async def test_snapshot_failure(
     snapshot.side_effect = HomeAssistantError("camera offline")
     await _send(hass)
     assert phones.calls[0].data["data"].get("image") is None
+    assert phones.calls[0].data["data"]["notification_icon"] == "mdi:bell-outline"
     assert setup_entry.runtime_data.history.entries[0]["image"] == ""
 
 

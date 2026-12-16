@@ -95,6 +95,32 @@ ANDROID_CHANNEL_URGENT = "Notification Hub urgent"
 ANDROID_CHANNEL_CRITICAL = "alarm_stream"
 
 
+# Symbols the dashboard card shows for an entry without its own icon; kept in
+# step with ``_icon`` in frontend/notification-hub-card.js so the push shows the
+# same symbol as the history
+AUTO_ICON_CRITICAL = "mdi:alert-octagon"
+AUTO_ICON_MEDIA = "mdi:cctv"
+AUTO_ICON_URGENT = "mdi:alert-circle-outline"
+AUTO_ICON_SYSTEM = "mdi:cog-outline"
+AUTO_ICON_QUIET = "mdi:bell-sleep-outline"
+AUTO_ICON_NORMAL = "mdi:bell-outline"
+
+
+def auto_icon(priority: str, *, system: bool = False, media: bool = False) -> str:
+    """Return the symbol the card shows for an entry without its own icon."""
+    if priority == PRIORITY_CRITICAL:
+        return AUTO_ICON_CRITICAL
+    if media:
+        return AUTO_ICON_MEDIA
+    if priority == PRIORITY_URGENT:
+        return AUTO_ICON_URGENT
+    if system:
+        return AUTO_ICON_SYSTEM
+    if priority == PRIORITY_QUIET:
+        return AUTO_ICON_QUIET
+    return AUTO_ICON_NORMAL
+
+
 def build_push_data(
     priority: str,
     *,

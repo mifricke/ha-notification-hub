@@ -47,6 +47,7 @@ from .media import (
 )
 from .sender import (
     async_send_all,
+    auto_icon,
     build_push_data,
     confirm_title,
     resolve_recipients,
@@ -233,7 +234,16 @@ class NotificationHub:
             # Relative path: the companion app prefixes the server URL it is
             # currently connected with and authenticates the request itself
             image_url=image_path or None,
-            icon=request.icon or None,
+            # The push shows the same symbol as the history entry: the given
+            # icon, or the one the card picks by priority and media
+            icon=request.icon
+            or auto_icon(
+                request.priority,
+                system=request.system,
+                media=bool(
+                    image_path or (request.camera and request.video and request.store)
+                ),
+            ),
             notification_id=notification_id or None,
             confirm_label=confirm_title(self.hass.config.language),
         ):
