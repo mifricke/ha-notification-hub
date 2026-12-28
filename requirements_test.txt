@@ -1,5 +1,8 @@
 pytest-homeassistant-custom-component
 pytest-cov
+# habluetooth 10 dropped a function that the Bluetooth fixtures of
+# pytest-homeassistant-custom-component patch; remove once they are updated
+habluetooth<10
 # Requirements of the frontend and camera integrations, needed to set them up
 # or import them in tests; keep in step with their manifest.json
 home-assistant-frontend
