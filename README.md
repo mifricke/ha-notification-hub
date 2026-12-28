@@ -78,12 +78,14 @@ up from the UI, without YAML.
 
 ## Installation
 
-### HACS (custom repository)
+### HACS
 
-1. HACS → three-dot menu → *Custom repositories*.
-2. Add `https://github.com/mifricke/ha-notification-hub` with category
-   *Integration*.
-3. Install *Notification Hub* and restart Home Assistant.
+1. Open HACS and search for *Notification Hub*.
+2. Download it and restart Home Assistant.
+
+If the search does not find it, add
+`https://github.com/mifricke/ha-notification-hub` with category *Integration*
+under HACS → three-dot menu → *Custom repositories*, then search again.
 
 ### Manual
 
