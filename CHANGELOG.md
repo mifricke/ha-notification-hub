@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Notification Hub is now part of the HACS default catalog: it can be found
+  by searching in HACS, without adding a custom repository first.
+
 ## [1.9.2] - 2026-12-16
 
 ### Changed
